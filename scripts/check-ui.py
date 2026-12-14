@@ -1,7 +1,8 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
-import json
+import json, os
 root=Path(__file__).resolve().parents[1]
+BASE=os.environ.get('BASE_URL','http://localhost:3000/').rstrip('/')+'/'
 with sync_playwright() as p:
  browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox'])
  # Rasterize the app's own SVG for PWA/iOS install icons.
@@ -15,7 +16,7 @@ with sync_playwright() as p:
  context=browser.new_context(viewport={'width':1400,'height':1000})
  page=context.new_page()
  page.on('pageerror',lambda e:errors.append(str(e)))
- page.goto('http://localhost:3000/#/kit');page.evaluate('localStorage.clear()');page.reload();page.wait_for_selector('.kit-card')
+ page.goto(BASE+'#/kit');page.evaluate('localStorage.clear()');page.reload();page.wait_for_selector('.kit-card')
  assert page.locator('.kit-card').count()==4
  assert page.locator('.recent-row').count()==0
  page.get_by_role('button',name='편집',exact=True).click()
@@ -28,7 +29,7 @@ with sync_playwright() as p:
  page.get_by_role('button',name='완료',exact=True).click()
  page.reload();page.wait_for_selector('.kit-card')
  assert page.locator('.kit-card .app-copy strong').first.inner_text()=='NutriFit'
- page.goto('http://localhost:3000/#/apps')
+ page.goto(BASE+'#/apps')
  assert page.locator('.catalog-row').count()==9
  page.get_by_role('button',name='게임',exact=True).click()
  assert page.locator('.catalog-row').count()==3
@@ -39,7 +40,7 @@ with sync_playwright() as p:
  page.get_by_role('link',name='MINOVA 앱 소개',exact=True).click()
  page.get_by_role('heading',name='MINOVA',exact=True).wait_for()
  assert page.get_by_role('link',name='앱 열기',exact=True).get_attribute('href')=='https://minho-nim.github.io/MINOVA/'
- page.goto('http://localhost:3000/#/kit')
+ page.goto(BASE+'#/kit')
  with page.expect_popup() as popup:
   page.get_by_role('link',name='Valumin 열기 (새 탭)',exact=True).click()
  popup.value.close()
@@ -50,13 +51,13 @@ with sync_playwright() as p:
  for width in [320,400,768,1400]:
   page.set_viewport_size({'width':width,'height':900 if width<700 else 1000})
   for route,label in [('/kit','kit'),('/apps','apps'),('/app/valumin','detail'),('/settings','settings')]:
-   page.goto('http://localhost:3000/#'+route);page.reload();page.wait_for_timeout(150)
+   page.goto(BASE+'#'+route);page.reload();page.wait_for_timeout(150)
    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),f'overflow {width} {route}'
    broken=page.locator('img').evaluate_all('(imgs)=>imgs.filter(i=>!i.complete||i.naturalWidth===0).map(i=>i.src)')
    assert not broken,broken
    if width in [400,1400]:page.screenshot(path=str(root/f'artifacts/{label}-{width}.png'),full_page=True)
    results.append({'width':width,'route':route,'overflow':False,'broken_images':0})
- page.goto('http://localhost:3000/#/settings')
+ page.goto(BASE+'#/settings')
  page.get_by_role('button',name='어둡게',exact=True).click()
  assert page.evaluate('document.documentElement.dataset.theme')=='dark'
  page.get_by_role('button',name='밝게',exact=True).click()

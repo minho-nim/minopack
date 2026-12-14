@@ -5,4 +5,6 @@
 
 내 키트 담기·빼기·되돌리기·순서 이동, 최근 실행, 검색·분류, 앱 소개, 시스템/밝은/어두운 테마, JSON 백업·복원, PWA 설치 안내를 제공합니다. 초기 즐겨찾기는 추천 4개이며 최근 실행은 빈 상태로 시작합니다. 저장 실패는 화면에 알립니다. 프로덕션 빌드에는 오프라인 앱 셸과 업데이트 알림이 포함됩니다. 외부 앱의 오프라인 실행은 보장하지 않습니다.
 
-로그인·키트 서버 동기화는 후속 범위입니다. GitHub 저장소: https://github.com/minho-nim/minopack . 운영 배포는 하지 않았습니다. 원본 아이콘 출처와 별도 아이콘이 없는 앱의 처리 방식은 docs/icon-sources.md에 정리했습니다.
+로그인·키트 서버 동기화는 후속 범위입니다. GitHub 저장소: https://github.com/minho-nim/minopack . 앱 주소: https://minho-nim.github.io/minopack/ . main 변경 시 GitHub Actions에서 검사 후 Pages로 배포합니다. 원본 아이콘 출처와 별도 아이콘이 없는 앱의 처리 방식은 docs/icon-sources.md에 정리했습니다.
+
+GitHub Pages 빌드: `APP_BASE=/minopack/ npm run build`. 로컬 실행은 기본 `/` 경로를 사용합니다.
