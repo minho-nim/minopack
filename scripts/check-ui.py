@@ -45,6 +45,22 @@ with sync_playwright() as p:
   page.get_by_role('link',name='Valumin 열기 (새 탭)',exact=True).click()
  popup.value.close()
  assert page.locator('.recent-row').count()==1
+ # Launcher references: visible search, keyboard entry, and predictable recovery.
+ page.goto(BASE+'#/kit')
+ page.get_by_role('textbox',name='전체 앱 검색',exact=True).fill('운동')
+ page.wait_for_url('**/#/apps')
+ assert page.locator('.catalog-row').count()==1
+ assert '운동' in page.get_by_role('status').inner_text()
+ page.get_by_role('button',name='초기화',exact=True).click()
+ assert page.locator('.catalog-row').count()==9
+ page.goto(BASE+'#/kit');page.keyboard.press('Control+k')
+ page.wait_for_function("document.activeElement?.getAttribute('aria-label')==='앱 찾기'")
+ page.get_by_role('searchbox',name='앱 찾기').fill('없는앱')
+ page.keyboard.press('Escape')
+ assert page.get_by_role('searchbox',name='앱 찾기').input_value()==''
+ page.goto(BASE+'#/kit');page.get_by_role('button',name='편집',exact=True).click();page.keyboard.press('Escape')
+ page.get_by_role('button',name='편집',exact=True).wait_for()
+ assert page.get_by_role('button',name='편집',exact=True).evaluate('(e)=>e===document.activeElement')
  # Restore defaults for consistent deliverable screenshots.
  page.evaluate("localStorage.setItem('minopack:kit:v1',JSON.stringify({version:1,pinned:['valumin','nutrifit','musclemap','choicepilot'],recent:[],theme:'light'}))")
  results=[]
