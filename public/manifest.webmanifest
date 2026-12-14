@@ -6,8 +6,8 @@
   "start_url": "./#/kit",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f6f8",
-  "theme_color": "#f5f6f8",
+  "background_color": "#274862",
+  "theme_color": "#274862",
   "icons": [
     {
       "src": "./icons/minopack-192.png",

@@ -1,0 +1,251 @@
+html:has(#studio) {
+  scroll-snap-type: y mandatory;
+}
+body:has(#studio) #root,
+#studio {
+  min-height: 100dvh;
+  scroll-snap-align: start;
+}
+body.at-desk .navigation {
+  visibility: hidden;
+}
+body { --pan: 0; }
+.studio-view {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  opacity: clamp(0, calc(var(--pan) * 1.7 - 0.65), 1);
+  transform: translateY(calc((1 - var(--pan)) * 19%));
+  overflow:hidden;
+  pointer-events: none;
+}
+#studio:not([data-visible]) .studio-view {
+  visibility: hidden;
+}
+#studio[data-active] .studio-view {
+  pointer-events: auto;
+}
+body[data-still] .studio-view {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-view {
+    transform: none;
+  }
+}
+.desk-art {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max(100%, 135dvh);
+  height: min(100%, 75vw);
+}
+.interior {
+ position:absolute;inset:0;
+ background:url("/studio.webp") center/100% 100%;
+ clip-path:polygon(0 75%,9.3% 75%,7% 69%,7.1% 67%,14.6% 57%,15.9% 54%,17% 54%,18.1% 56.5%,20% 57%,22.3% 60%,21% 62%,16% 64%,15.7% 62%,16.1% 58.3%,15% 58.6%,8.7% 68.5%,10.1% 75%,19.3% 75%,19.5% 73.5%,23.5% 73.5%,23.8% 75%,25.5% 75%,25.5% 55.4%,53% 55.4%,53% 75%,55% 75%,55.3% 73.5%,59.1% 73.5%,59.4% 75%,87.6% 75%,91.5% 53%,94.8% 27%,97% 0,100% 0,100% 100%,0 100%);
+}
+.light-pool {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 13% 10% at 19% 62%, #ffe0a6c9, transparent),
+    radial-gradient(ellipse 22% 17% at 15% 88%, #ffc46fbf, transparent);
+  opacity: 0;
+  transition: opacity 0.35s;
+  mix-blend-mode: screen;
+}
+.illuminated .light-pool {
+  opacity: 1;
+}
+.object {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+}
+.object span {
+  opacity: 0;
+  transition: opacity 0.2s;
+  background: #0a223ada;
+  border-radius: 20px;
+  padding: 7px 12px;
+  white-space: nowrap;
+}
+.object:is(:hover, :focus-visible) span {
+  opacity: 1;
+}
+.monitor {
+  left: 25.5%;
+  top: 55%;
+  width: 27.5%;
+  height: 25%;
+}
+.lamp {
+  left: 7%;
+  top: 53%;
+  width: 16%;
+  height: 19%;
+}
+.paper {
+  left: 61%;
+  top: 84%;
+  width: 18%;
+  height: 11%;
+}
+.speaker,
+.second {
+  left: 54%;
+  top: 73%;
+  width: 7%;
+  height: 13%;
+}
+.second {
+  left: 18%;
+}
+.studio-back,
+.desk-tools,
+#studio [role="alert"] {
+  position: absolute;
+  top: max(22px, env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  background: #102d48c9;
+  backdrop-filter: blur(15px);
+  border-radius: 28px;
+  border: 1px solid #ffffff44;
+  box-shadow: 0 4px 18px #13314a24;
+}
+.studio-back {
+  left: 4%;
+  padding: 0 16px;
+  height: 48px;
+  gap: 6px;
+}
+.desk-tools {
+  right: 4%;
+  padding: 3px;
+}
+.desk-tools button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 22px;
+  padding: 0 14px;
+  min-height: 44px;
+}
+.desk-tools button:is(:hover, [aria-pressed="true"]),
+.studio-back:hover {
+  background: #fff;
+  color: #183553;
+}
+#studio [role="alert"] {
+  top: 23%;
+  left: 10%;
+  padding: 10px;
+}
+#studio dialog {
+  width: min(90%, 440px);
+  border: none;
+  border-radius: 20px;
+  background: #fffaf0;
+  color: #243647;
+  padding: 20px;
+}
+#studio dialog::backdrop {
+  background: #0c263b75;
+  backdrop-filter: blur(6px);
+}
+#studio dialog div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 18px;
+}
+#studio dialog button {
+  width: 44px;
+  height: 44px;
+}
+#studio textarea {
+  display: block;
+  width: 100%;
+  height: min(34dvh, 260px);
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid #ccc4af;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.7;
+  resize: none;
+  border-radius: 8px;
+  background: white;
+  color: #172b3c;
+}
+#studio dialog :focus-visible {
+  outline: 2px solid #23609b;
+}
+html:has(#studio dialog[open]) {
+  overflow: hidden;
+}
+@media (max-aspect-ratio: 1/1) {
+  .interior {
+    clip-path:polygon(0 58.8%,83% 58.8%,89% 35%,96.3% 0,100% 0,100% 100%,0 100%);
+    background-image: url("/studio-phone.webp");
+  }
+  .desk-art {
+    width: 100%;
+    height: clamp(105%, 147vw, 119%);
+    bottom: -5%;
+  }
+  .monitor {
+    left: 29%;
+    width: 39%;
+    top: 60%;
+    height: 12%;
+  }
+  .lamp {
+    left: 4%;
+    width: 23%;
+    top: 58%;
+    height: 10%;
+  }
+  .paper {
+    left: 62%;
+    top: 75%;
+    width: 27%;
+    height: 6%;
+  }
+  .speaker,
+  .second {
+    left: 68%;
+    top: 68%;
+    width: 12%;
+    height: 7%;
+  }
+  .second {
+    left: 17%;
+  }
+  .light-pool {
+    background:
+      radial-gradient(ellipse 18% 8% at 21% 64%, #ffdda8ce, transparent),
+      radial-gradient(ellipse 27% 10% at 18% 76%, #ffbd73cc, transparent);
+  }
+}
+@media (max-width: 720px), (max-aspect-ratio: 1/1) {
+  .desk-tools {
+    top: auto;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+  .desk-tools button {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 12px;
+    padding: 6px clamp(10px, 4vw, 18px);
+  }
+}

@@ -1,0 +1,41 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { atmosphere } from "../src/weather.mjs";
+test("서울 날씨 코드와 강수 종류", () => {
+  for (const [code, kind] of [
+    [0, "맑음"],
+    [1, "구름 조금"],
+    [2, "구름 많음"],
+    [3, "흐림"],
+    [48, "안개"],
+    [51, "비"],
+    [67, "비"],
+    [80, "비"],
+    [77, "눈"],
+    [85, "눈"],
+    [99, "뇌우"],
+  ]) {
+    const sky = atmosphere({ weather_code: code });
+    assert.equal(sky.kind, kind);
+    assert.equal(sky.strength > 0, code >= 51);
+  }
+  assert.equal(atmosphere(null).kind, "");
+  assert.equal(atmosphere({ weather_code: 100 }).strength, 0);
+});
+test("강수량과 풍속, 구름량에 맞춘 효과", () => {
+  const light = atmosphere({
+    weather_code: 61,
+    precipitation: 0.1,
+    wind_speed_10m: 2,
+  });
+  const heavy = atmosphere({
+    weather_code: 61,
+    precipitation: 4,
+    wind_speed_10m: 56,
+    cloud_cover: 96,
+  });
+  assert.ok(heavy.strength > light.strength && heavy.wind > light.wind);
+  assert.equal(heavy.strength, 1);
+  assert.equal(heavy.cloud, 0.96);
+  assert.equal(heavy.wind, 1);
+});

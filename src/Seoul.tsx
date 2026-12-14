@@ -1,0 +1,234 @@
+import { atmosphere } from "./weather.mjs";
+import type { CSSProperties } from "react";
+import { Traffic } from "./Traffic";
+import { solarTimes, sunlight } from "./daylight.mjs";
+import { useEffect, useState, useLayoutEffect } from "react";
+import {
+  Sun,
+  Moon,
+  Cloud,
+  CloudRain,
+  CloudSnow,
+  CloudFog,
+  CloudLightning,
+  CloudSun,
+} from "lucide-react";
+
+const endpoint =
+  "https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.978&current=temperature_2m,weather_code,cloud_cover,precipitation,wind_speed_10m&daily=sunrise,sunset&timezone=Asia%2FSeoul&forecast_days=1";
+const clock = new Intl.DateTimeFormat("ko-KR", {
+  timeZone: "Asia/Seoul",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+const day = new Intl.DateTimeFormat("ko-KR", {
+  timeZone: "Asia/Seoul",
+  month: "long",
+  day: "numeric",
+  weekday: "short",
+});
+const minutes = (t: string) =>
+  Number(t.slice(-5, -3)) * 60 + Number(t.slice(-2));
+type Weather = {
+  temp: number;
+  sky: ReturnType<typeof atmosphere>;
+  rise: number;
+  set: number;
+  expiry: number;
+};
+export function useSeoul() {
+  const [now, tick] = useState(Date.now);
+  const [weather, setWeather] = useState<Weather>();
+  useEffect(() => {
+    let controller: AbortController | undefined;
+    let last = 0;
+    async function refresh() {
+      if (document.hidden) return;
+      tick(Date.now());
+      if (!navigator.onLine || Date.now() - last < 900000) return;
+      last = Date.now();
+      controller?.abort();
+      const request = (controller = new AbortController());
+      const timeout = setTimeout(() => request.abort(), 8000);
+      try {
+        const res = await fetch(endpoint, {
+          signal: request.signal,
+          cache: "no-store",
+          credentials: "omit",
+          referrerPolicy: "no-referrer",
+        });
+        if (!res.ok) throw Error();
+        const { current, daily } = await res.json();
+        const expiry = Date.parse(current.time + "+09:00") + 3600000;
+        if (
+          !Number.isFinite(current.temperature_2m) ||
+          !Number.isFinite(current.weather_code) ||
+          !(expiry > Date.now())
+        )
+          throw Error();
+        if (request.signal.aborted) return;
+        setWeather({
+          temp: Math.round(current.temperature_2m),
+          sky: atmosphere(current),
+          rise: minutes(daily?.sunrise?.[0] ?? "invalid"),
+          set: minutes(daily?.sunset?.[0] ?? "invalid"),
+          expiry,
+        });
+      } catch {
+        last = Date.now() - 840000;
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+    function reconnect() {
+      last = 0;
+      void refresh();
+    }
+    refresh();
+    const timer = setInterval(refresh, 15000);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("online", reconnect);
+    return () => {
+      clearInterval(timer);
+      controller?.abort();
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("online", reconnect);
+    };
+  }, []);
+  const w = weather && weather.expiry > now ? weather : undefined;
+  const fallback = solarTimes(now);
+  const time = clock.format(now),
+    m = minutes(time),
+    rise = w && Number.isFinite(w.rise) ? w.rise : fallback.rise,
+    set = w && Number.isFinite(w.set) ? w.set : fallback.set;
+  const { night, gold } = sunlight(
+    m + new Date(now).getUTCSeconds() / 60,
+    rise,
+    set,
+  );
+  useLayoutEffect(() => {
+    document.body.style.setProperty("--night", String(night));
+    document.body.style.setProperty("--gold", String(gold));
+  }, [night, gold]);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      document.body.dataset.skyReady = "true";
+    }, 500);
+    return () => {
+      clearTimeout(timer);
+      delete document.body.dataset.skyReady;
+    };
+  }, []);
+  const phase =
+    m < rise - 30 || m >= set + 45
+      ? "night"
+      : m < rise + 105
+        ? "morning"
+        : m >= set - 40
+          ? "sunset"
+          : m >= set - 150
+            ? "afternoon"
+            : "day";
+  const sky = w?.sky ?? atmosphere(null);
+  const { kind } = sky;
+  const Icon =
+    kind === "눈"
+      ? CloudSnow
+      : kind === "비"
+        ? CloudRain
+        : kind === "뇌우"
+          ? CloudLightning
+          : kind === "안개"
+            ? CloudFog
+            : kind === "흐림"
+              ? Cloud
+              : phase === "night"
+                ? Moon
+                : kind !== "맑음"
+                  ? CloudSun
+                  : Sun;
+  return {
+    phase,
+    sky,
+    widget: (
+      <div className="seoul">
+        <span>서울</span>
+        <span className="date">{day.format(now)}</span>
+        <time>{time}</time>
+        {w && (
+          <a
+            href="https://open-meteo.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            title={kind + " · Open-Meteo"}
+            aria-label={"서울 " + kind + " " + w.temp + "도 · Open-Meteo"}
+          >
+            <Icon />
+            <span className="weather-name">{kind}</span>
+            {w.temp}°
+          </a>
+        )}
+      </div>
+    ),
+  };
+}
+
+export function Scene({
+  phase,
+  sky,
+  paused,
+}: {
+  phase: string;
+  sky: ReturnType<typeof atmosphere>;
+  paused: boolean;
+}) {
+  const { kind, wind, cloud, strength } = sky;
+  const snow = kind === "눈";
+  const weatherStyle = {
+    "--cloud": cloud,
+    "--cloud-speed": 210 - 145 * wind + "s",
+    "--drift-x": 2 + wind * 13 + "vw",
+    "--slant": 1 + wind * 9 + "deg",
+    "--wet": strength,
+    "--storm": kind === "뇌우" ? 1 : 0,
+    "--mist": kind === "안개" ? 0.82 : snow ? 0.46 : strength * 0.32,
+  } as CSSProperties;
+  return (
+    <div
+      aria-hidden="true"
+      className={"scene " + phase + (paused ? " paused" : "")}
+      data-weather={kind}
+      style={weatherStyle}
+    >
+      <div className="panorama">
+        <Traffic />
+        <div className="haze" />
+        <div className="air" />
+        <div className="lamps" />
+        <div className="river" />
+        {strength > 0 && (
+          <div className="drops">
+            {Array.from({ length: Math.round(36 + 104 * strength) }, (_, i) => (
+              <i
+                key={i}
+                style={
+                  {
+                    left: ((i * 61.8034) % 115) + "%",
+                    opacity: 0.35 + (i % 6) * 0.11,
+                    "--rest": ((i * 37) % 100) + "%",
+                    animationDelay: -(i * 0.873) + "s",
+                    animationDuration:
+                      (snow ? 8 - 3 * wind : 1.45 - 0.7 * strength) *
+                        (1 + (i % 7) / 10) +
+                      "s",
+                  } as CSSProperties
+                }
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

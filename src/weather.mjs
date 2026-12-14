@@ -1,0 +1,37 @@
+// Open-Meteo WMO codes. Precipitation is in mm per current reporting interval.
+export function atmosphere(current) {
+  const code = current?.weather_code;
+  let kind = "";
+  if (code === 0) kind = "맑음";
+  else if (code === 1) kind = "구름 조금";
+  else if (code === 2) kind = "구름 많음";
+  else if (code === 3) kind = "흐림";
+  else if ([45, 48].includes(code)) kind = "안개";
+  else if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code))
+    kind = "비";
+  else if ([71, 73, 75, 77, 85, 86].includes(code)) kind = "눈";
+  else if ([95, 96, 99].includes(code)) kind = "뇌우";
+  const clamp = (n) => Math.max(0, Math.min(1, n));
+  const wet = ["눈", "비", "뇌우"].includes(kind);
+  const minimum =
+    wet || kind === "안개" ? 0.75 : ([0, 0.1, 0.42, 0.8][code] ?? 0);
+  const cover = Number.isFinite(current?.cloud_cover)
+    ? clamp(current.cloud_cover / 100)
+    : minimum;
+  const cloud = kind ? Math.max(minimum, cover) : 0;
+  const wind = Number.isFinite(current?.wind_speed_10m)
+    ? clamp(current.wind_speed_10m / 40)
+    : 0.2;
+  const rate = Number.isFinite(current?.precipitation)
+    ? (current.precipitation * 3600) / (current.interval || 900)
+    : 0;
+  const intensity = [55, 57, 65, 67, 75, 82, 86, 95, 96, 99].includes(code)
+    ? 0.85
+    : [53, 63, 73, 81].includes(code)
+      ? 0.5
+      : 0.15;
+  const strength = wet
+    ? clamp(Math.max(intensity, Math.sqrt(Math.max(0, rate) / 10)))
+    : 0;
+  return { kind, cloud, wind, strength };
+}
