@@ -1,0 +1,102 @@
+{
+  "checks": [
+    {
+      "width": 320,
+      "route": "/kit",
+      "overflow": false,
+      "broken_images": 0
+    },
+    {
+      "width": 320,
+      "route": "/apps",
+      "overflow": false,
+      "broken_images": 0
+    },
+    {
+      "width": 320,
+      "route": "/app/valumin",
+      "overflow": false,
+      "broken_images": 0
+    },
+    {
+      "width": 320,
+      "route": "/settings",
+      "overflow": false,
+      "broken_images": 0
+    },
+    {
+      "width": 400,
+      "route": "/kit",
+      "overflow": false,
+      "broken_images": 0
+    },
+    {
+      "width": 400,
+      "route": "/apps",
+      "overflow": false,
+      "broken_images": 0
+    },
+    {
+      "width": 400,
+      "route": "/app/valumin",
+      "overflow": false,
+      "broken_images": 0
+    },
+    {
+      "width": 400,
+      "route": "/settings",
+      "overflow": false,
+      "broken_images": 0
+    },
+    {
+      "width": 768,
+      "route": "/kit",
+      "overflow": false,
+      "broken_images": 0
+    },
+    {
+      "width": 768,
+      "route": "/apps",
+      "overflow": false,
+      "broken_images": 0
+    },
+    {
+      "width": 768,
+      "route": "/app/valumin",
+      "overflow": false,
+      "broken_images": 0
+    },
+    {
+      "width": 768,
+      "route": "/settings",
+      "overflow": false,
+      "broken_images": 0
+    },
+    {
+      "width": 1400,
+      "route": "/kit",
+      "overflow": false,
+      "broken_images": 0
+    },
+    {
+      "width": 1400,
+      "route": "/apps",
+      "overflow": false,
+      "broken_images": 0
+    },
+    {
+      "width": 1400,
+      "route": "/app/valumin",
+      "overflow": false,
+      "broken_images": 0
+    },
+    {
+      "width": 1400,
+      "route": "/settings",
+      "overflow": false,
+      "broken_images": 0
+    }
+  ],
+  "page_errors": [],
+  "functional_checks": "pin, undo, ordering, persistence, search, filter, detail, external launch, recents, themes passed"
+}
