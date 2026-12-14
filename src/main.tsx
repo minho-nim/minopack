@@ -36,6 +36,8 @@ import {
 import { apps, type AppInfo } from "./data";
 import { KEY, defaults, normalize, move, opened } from "./state.mjs";
 import "./style.css";
+import { Panel } from "./Panel";
+import "./panel.css";
 type Kit = {
   version: number;
   pinned: string[];
@@ -467,16 +469,16 @@ function App() {
               );
             }}
           >
-            <Search />
+            <Search /><span className="dock-label">검색</span>
           </a>
-          {page==="kit" && !editing && <button className="icon-button studio-enter" aria-label="작업실" title="작업실" onClick={()=>moveToStudio(true)}><Monitor/></button>}
+          {page==="kit" && !editing && <button className="icon-button studio-enter" aria-label="작업실" title="작업실" onClick={()=>moveToStudio(true)}><Monitor/><span className="dock-label">작업실</span></button>}
           <button
             className="icon-button"
             aria-label="배경 감상"
             title="배경 감상"
             onClick={() => setWatch(true)}
           >
-            <Eye />
+            <Eye /><span className="dock-label">풍경</span>
           </button>
           <a
             className="icon-button"
@@ -484,7 +486,7 @@ function App() {
             aria-current={page === "settings" ? "page" : undefined}
             aria-label="설정"
           >
-            <Settings />
+            <Settings /><span className="dock-label">설정</span>
           </a>
         </div>
         </div>
@@ -626,8 +628,9 @@ function App() {
                 aria-pressed={editing}
               >
                 {editing ? <Check /> : <Pencil />}
-                {editing ? "완료" : "편집"}
+                <span>{editing ? "완료" : "편집"}</span>
               </button>
+              {!editing && <Panel/>}
             </div>
             {editing && (
               <div className="edit-note">
@@ -1102,7 +1105,7 @@ function App() {
                 구성을 저장해요. 다른 기기로 옮길 때는 백업 파일을 이용하세요.
               </p>
             </section>
-            <p className="version">미노팩 0.4.1</p>
+            <p className="version">미노팩 0.5.0</p>
           </>
         )}
       </main>
