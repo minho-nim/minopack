@@ -9,23 +9,23 @@
     sans-serif;
   color: white;
   background: #274862;
-  --shade: 0.31;
+  --shade: 0.14;
   --glass: rgba(14, 39, 61, 0.54);
   --edge: #ffffff29;
   --soft: #e4eef9;
   --gap: 10px;
 }
 :root[data-theme="dark"] {
-  --shade: 0.52;
+  --shade: 0.27;
   --glass: #0c2238ab;
 }
 :root[data-theme="light"] {
-  --shade: 0.24;
+  --shade: 0.08;
   --glass: #16344e9c;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] {
-    --shade: 0.48;
+    --shade: 0.23;
     --glass: #0c2238a8;
   }
 }
@@ -102,10 +102,10 @@ svg {
  opacity:var(--gold,0);
 }
 .air::after {
- background:linear-gradient(#051333e8,#132554bd 62%,#08122eca);
+ background:linear-gradient(#0b2052d4,#1c386e99 60%,#13254ba8);
  opacity:var(--night,0);
 }
-.interior .air::after {opacity:calc(.78 * var(--night,0))}
+.interior .air::after {opacity:calc(.64 * var(--night,0))}
 .lamps {
  opacity:calc(.55 * var(--night,0));
  transition:opacity 15s linear;
@@ -146,7 +146,7 @@ svg {
 .weather-name {display:none}
 [data-page="kit"] .weather-name {display:inline}
 .scene .panorama {
-  filter:saturate(calc(1 - .52 * var(--cloud) - .15 * var(--wet))) brightness(calc(1 - .12 * var(--cloud) - .12 * var(--wet) - .13 * var(--storm)));
+  filter:saturate(calc(1 - .32 * var(--cloud) - .08 * var(--wet))) brightness(calc(1 - .06 * var(--cloud) - .055 * var(--wet) - .055 * var(--storm)));
   transition:filter 3s ease;
 }
 .scene .drift {animation-duration:var(--cloud-speed)}
@@ -933,7 +933,7 @@ h2 {
   }
   .scene:after {
     background:
-      linear-gradient(#102b45aa, transparent 30%), rgb(13 35 59 / var(--shade));
+      linear-gradient(#102b45a6, transparent 24%), rgb(13 35 59 / var(--shade));
   }
 }
 @media (max-width: 375px) {
@@ -1095,7 +1095,7 @@ h2 {
 @media (min-width:741px) {
   .scene:has(~[data-page="kit"]) .panorama {transform:translate(-50%,-50%);}
   .scene:has(~[data-page="kit"]):after {
-    background:linear-gradient(240deg,#0c243dc4,transparent 46%),rgb(12 36 59 / calc(var(--shade) * .6));
+    background:radial-gradient(ellipse 43% 43% at 84% 12%,#103457aa,transparent),rgb(12 36 59 / calc(var(--shade) * .6));
   }
   .watch .scene:after {opacity:0;}
 }
@@ -1119,7 +1119,19 @@ h2 {
  background-size:100% 100%;
  translate:0 calc(-20% * max(0, (var(--pan) - .68) / .32));
 }
-.scene:after{opacity:calc(1 - var(--pan))}
+.scene:after{opacity:calc((1 - var(--pan)) * (1 - .75 * var(--night,0)));transition:background-color 1s}
+.scene .drift.far {top:27%;width:18%;opacity:.23;animation-duration:calc(1.42 * var(--cloud-speed));animation-delay:-80s}
+.riverside {
+ position:absolute;top:65.4%;left:0;width:100%;height:1%;
+ pointer-events:none;filter:drop-shadow(0 0 3px #ffbf79);
+}
+.riverside i {position:absolute;height:2px;background:#ffe3ac;border-radius:2px;transition:opacity 12s linear}
+@media(orientation:portrait){
+ .riverside{top:39.8%}
+ .riverside i{height:1.5px}
+}
+body:not([data-sky-ready]) .riverside i{transition:none}
+
 .track,.drift{position:absolute;pointer-events:none}
 .track{inset:0;width:100%;height:100%;stroke-width:1}
 .track.phone{display:none}
@@ -1142,5 +1154,5 @@ h2 {
 }
 .drift{top:13%;width:29%;left:-31%;opacity:.36;filter:blur(1.4px);animation:wind 173s linear infinite -115s}
 .drift svg{width:100%;height:auto}
-@keyframes wind{to{transform:translateX(465%)}}
+@keyframes wind{to{transform:translateX(135vw)}}
 body:not([data-sky-ready]) .panorama,body:not([data-sky-ready]) .haze,body:not([data-sky-ready]) .haze::before,body:not([data-sky-ready]) .air::before,body:not([data-sky-ready]) .air::after,body:not([data-sky-ready]) .lamps{transition:none}

@@ -1,6 +1,6 @@
 import { atmosphere } from "./weather.mjs";
 import type { CSSProperties } from "react";
-import { Traffic } from "./Traffic";
+import { Traffic, Riverside } from "./Traffic";
 import { solarTimes, sunlight } from "./daylight.mjs";
 import { useEffect, useState, useLayoutEffect } from "react";
 import {
@@ -107,10 +107,12 @@ export function useSeoul() {
     rise,
     set,
   );
+  const daylight = Math.max(0, Math.min(1, (m - rise) / (set - rise)));
   useLayoutEffect(() => {
+    document.body.style.setProperty("--sun-x", daylight * 100 + "%");
     document.body.style.setProperty("--night", String(night));
     document.body.style.setProperty("--gold", String(gold));
-  }, [night, gold]);
+  }, [night, gold, daylight]);
   useEffect(() => {
     const timer = setTimeout(() => {
       document.body.dataset.skyReady = "true";
@@ -206,6 +208,7 @@ export function Scene({
         <div className="haze" />
         <div className="air" />
         <div className="lamps" />
+        <Riverside />
         <div className="river" />
         {strength > 0 && (
           <div className="drops">

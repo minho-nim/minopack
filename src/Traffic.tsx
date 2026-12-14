@@ -30,7 +30,14 @@ function Rail({ portrait }: { portrait: boolean }) {
         </pattern>
       </defs>
       <g transform={`translate(${x} ${base})`}>
-        <g className="commuter">
+        <g
+          className="commuter"
+          onAnimationIteration={(event) => {
+            // Vary each crossing without resetting its position at the loop boundary.
+            const crossing = event.currentTarget.getAnimations()[0];
+            crossing?.updatePlaybackRate(0.82 + Math.random() * 0.36);
+          }}
+        >
           {Array.from({ length: 7 }, (_, i) => {
             const size = 1 / (1 + i * 0.18),
               next = 1 / (1 + (i + 1) * 0.18);
@@ -89,11 +96,40 @@ function Rail({ portrait }: { portrait: boolean }) {
     </svg>
   );
 }
+export function Riverside() {
+  // Fixed groups so that re-rendering the clock never relocates lights.
+  return (
+    <div className="riverside">
+      {Array.from({ length: 84 }, (_, i) => {
+        const threshold = 0.26 + ((i * 29) % 47) / 100;
+        return (
+          <i
+            key={i}
+            style={{
+              left: i * 1.18 + Math.sin(i) * 0.36 + 0.3 + "%",
+              top: Math.sin(i * 13) * 45 + "%",
+              width: 1 + (i % 4) + "px",
+              opacity: `clamp(0, (var(--night,0) - ${threshold}) * 3, ${0.35 + (i % 6) * 0.1})`,
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+}
 export function Traffic() {
   return (
     <>
       <Rail portrait={false} />
       <Rail portrait />
+      <div className="drift far">
+        <svg viewBox="0 0 260 40">
+          <path
+            fill="white"
+            d="M0 33Q25 31 48 24L77 22Q83 14 108 17Q134 6 152 12L197 9L179 15L250 8L172 20L103 23L58 30L62 26Z"
+          />
+        </svg>
+      </div>
       <div className="drift">
         <svg viewBox="0 0 400 80">
           <path

@@ -165,6 +165,7 @@ export function Studio({ phase, still }: { phase: string; still: boolean }) {
           <div className="interior">
             <div className="air" />
           </div>
+          <div className="sheer" aria-hidden="true" />
           <div className="light-pool" />
           {actions.map(({ id, label, run, pressed }) => (
             <button

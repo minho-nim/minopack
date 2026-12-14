@@ -249,3 +249,62 @@ html:has(#studio dialog[open]) {
     padding: 6px clamp(10px, 4vw, 18px);
   }
 }
+
+/* Leave the monitor emissive and keep warm bounce light on the wood. */
+.interior .air::after {
+  background:linear-gradient(#16254abf 40%,#192045dd 72%,#38233fab 94%,#291e3fc9);
+}
+.interior::after {
+  content:"";
+  position:absolute;
+  inset:55.9% 47.45% 21.2% 25.9%;
+  opacity:calc(.76 * var(--night,0));
+  background:inherit;
+  background-size:375.23% 436.68%;
+  background-position:35.31% 72.5%;
+  box-shadow:0 0 34px #badaff50;
+  transition:opacity 15s linear;
+}
+@media(max-aspect-ratio:1/1) {
+  .interior::after {
+    inset:60.6% 32.3% 28.7% 29.9%;
+    background-size:264.55% 934.58%;
+    background-position:48.07% 67.86%;
+  }
+}
+body:not([data-sky-ready]) .interior::after {transition:none}
+
+/* A light, translucent fold in front of the fixed window frame. */
+.sheer {
+  position:absolute;
+  top:0;
+  right:0;
+  width:16%;
+  height:80%;
+  pointer-events:none;
+  background:linear-gradient(102deg, #fffdf1e0, #fff7eb57 58%, #fffef333);
+  opacity:calc(.7 - .42 * var(--night,0));
+  clip-path:polygon(81% 0,96% 0,68% 49%,41% 85%,34% 99%,15% 97%,37% 68%,59% 40%);
+}
+@media(max-aspect-ratio:1/1){
+  .sheer{width:30%;height:70%}
+}
+@keyframes breeze {
+  22%,76% {clip-path:polygon(81% 0,96% 0,68% 49%,41% 85%,34% 99%,15% 97%,37% 68%,59% 40%)}
+  39% {clip-path:polygon(81% 0,96% 0,64% 49%,34% 83%,23% 98%,6% 96%,33% 67%,58% 40%)}
+  53% {clip-path:polygon(81% 0,96% 0,65% 49%,39% 84%,29% 99%,11% 97%,36% 68%,59% 40%)}
+  63% {clip-path:polygon(81% 0,96% 0,64% 49%,37% 83%,26% 98%,9% 96%,34% 67%,58% 40%)}
+}
+.interior::before {
+  content:"";
+  position:absolute;
+  inset:83% 0 4%;
+  background:linear-gradient(112deg,transparent 35%,#74564d24 41%,transparent 57%);
+  background-size:180% 100%;
+  background-position:var(--sun-x,50%) 50%;
+  opacity:calc(1 - var(--night,0));
+}
+@media(prefers-reduced-motion:no-preference) {
+  body.at-desk:not([data-still]) .sheer {animation:breeze 14s ease-in-out infinite}
+  body:not([data-still]) .interior::before {transition:background-position 15s linear}
+}
