@@ -8,3 +8,5 @@
 로그인·키트 서버 동기화는 후속 범위입니다. GitHub 저장소: https://github.com/minho-nim/minopack . 앱 주소: https://minho-nim.github.io/minopack/ . main 변경 시 GitHub Actions에서 검사 후 Pages로 배포합니다. 원본 아이콘 출처와 별도 아이콘이 없는 앱의 처리 방식은 docs/icon-sources.md에 정리했습니다.
 
 GitHub Pages 빌드: `APP_BASE=/minopack/ npm run build`. 로컬 실행은 기본 `/` 경로를 사용합니다.
+
+0.3.0에서는 트레이·앱 선반, 내 앱/전체 앱 탭, 아이콘/목록 전환, 담은 앱 필터, Ctrl/⌘+K 검색, Esc 편집 종료, 손상 저장 데이터 보존과 원본 내려받기를 지원합니다. 실행 링크는 위 GitHub Pages 주소를 이용하세요. Cloud 미리보기 주소는 계정별 접근 제한이 있을 수 있습니다.
