@@ -22,7 +22,7 @@ with sync_playwright() as p:
  page.get_by_role('button',name='편집',exact=True).click()
  page.get_by_role('button',name='Valumin 뒤로 이동',exact=True).click()
  assert page.locator('.editing-app strong').first.inner_text()=='NutriFit'
- page.get_by_role('button',name='Valumin 내 키트에서 빼기',exact=True).click()
+ page.get_by_role('button',name='Valumin 내 앱에서 빼기',exact=True).click()
  assert page.locator('.kit-card').count()==3
  page.get_by_role('button',name='되돌리기',exact=True).click()
  assert page.locator('.kit-card').count()==4
