@@ -1,4 +1,6 @@
-import type { AppInfo } from "./data";
+import {DeskSlider} from "./DeskSlider";
+import {readLevels} from "./studioLevels.mjs";
+import {apps,type AppInfo} from "./data";
 import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -13,6 +15,7 @@ import {
 } from "lucide-react";
 import "./studio.css";
 
+const levelsKey="minopack:studio-levels:v1";
 const noteKey = "minopack:studio-note";
 export function moveToStudio(open: boolean) {
   const target = document.getElementById(open ? "studio" : "root");
@@ -69,10 +72,42 @@ export function Studio({ phase, time, wind, still, pinned, link }: StudioProps) 
   const section = useRef<HTMLElement>(null),
     dialog = useRef<HTMLDialogElement>(null);
   const stop = useRef<() => void>(undefined);
-  const [brightness, light] = useState(0);
-  const [drawn, draw] = useState(false);
-  const lit = brightness > 0;
-  const lampLabel = ["조명", "약한 빛", "밝은 빛"][brightness];
+  const monitor=useRef<HTMLDialogElement>(null);
+  const [levels,setLevels]=useState(()=>{
+    try{return readLevels(JSON.parse(localStorage.getItem(levelsKey)??"null"))}
+    catch{return readLevels(null)}
+  });
+  const [saveError,setSaveError]=useState(false);
+  const {lamp:brightness,curtain}=levels;
+  const lit=brightness>0;
+  const drawn=curtain>0;
+  const update=(key:"lamp"|"curtain",value:number)=>setLevels(prev=>
+    prev[key]===value?prev:{...prev,[key]:value});
+  const cycleLamp=()=>update("lamp",brightness<50?50:brightness<100?100:0);
+  const cycleCurtain=()=>update("curtain",drawn?0:100);
+  const pending=useRef<typeof levels|null>(null);
+  const initial=useRef(levels);
+  function flushLevels(){
+    if(!pending.current)return;
+    try{
+      localStorage.setItem(levelsKey,JSON.stringify(pending.current));
+      pending.current=null;
+      setSaveError(false);
+    }catch{setSaveError(true)}
+  }
+  useEffect(()=>{
+    window.addEventListener("pagehide",flushLevels);
+    return ()=>{
+      window.removeEventListener("pagehide",flushLevels);
+      flushLevels();
+    };
+  },[]);
+  useEffect(()=>{
+    if(levels===initial.current)return;
+    pending.current=levels;
+    const timer=setTimeout(flushLevels,180);
+    return ()=>clearTimeout(timer);
+  },[levels]);
   const [playing, music] = useState(false);
   const [saved, setSaved] = useState(false);
   const [note, write] = useState(""),
@@ -149,7 +184,7 @@ export function Studio({ phase, time, wind, still, pinned, link }: StudioProps) 
   }, [still]);
   useEffect(() => {
     function leave(event: KeyboardEvent) {
-      if (event.key === "Escape" && section.current?.hasAttribute("data-active") && !dialog.current?.open)
+      if (event.key === "Escape" && section.current?.hasAttribute("data-active") && !dialog.current?.open && !monitor.current?.open)
         moveToStudio(false);
     }
     window.addEventListener("keydown", leave);
@@ -157,12 +192,10 @@ export function Studio({ phase, time, wind, still, pinned, link }: StudioProps) 
   }, []);
   const actions = [
     {
-      label: "전체 앱",
+      label: "모니터",
       id: "monitor",
       icon: LayoutGrid,
-      run: () => {
-        location.hash = "#/apps";
-      },
+      run: () => monitor.current?.showModal(),
     },
     {
       label: "메모",
@@ -178,17 +211,17 @@ export function Studio({ phase, time, wind, still, pinned, link }: StudioProps) 
       pressed: playing,
     },
     {
-      label: lampLabel,
+      label: lit ? brightness+"%" : "조명",
       id: "lamp",
       icon: LampDesk,
-      run: () => light((level) => (level + 1) % 3),
+      run: cycleLamp,
       pressed: lit,
     },
     {
       label: "커튼",
       id: "curtain",
       icon: Blinds,
-      run: () => draw(!drawn),
+      run: cycleCurtain,
       pressed: drawn,
     },
   ];
@@ -196,7 +229,7 @@ export function Studio({ phase, time, wind, still, pinned, link }: StudioProps) 
     <section id="studio" ref={section} aria-label="내 작업실">
       <div className={"studio-view " + phase + (lit ? " illuminated" : "")}>
         <div className="desk-art" data-playing={playing} data-drawn={drawn}
-          style={{"--lamp": [0,.48,1][brightness], "--breeze": (19 - 10 * wind) + "s"} as CSSProperties}>
+          style={{"--lamp": brightness/100, "--closed":curtain/100, "--breeze": (19 - 10 * wind) + "s"} as CSSProperties}>
           <div className="drape" aria-hidden="true"><div /></div>
           <div className="interior">
             <div className="air"><div className="morning-light" /></div>
@@ -204,18 +237,20 @@ export function Studio({ phase, time, wind, still, pinned, link }: StudioProps) 
           <div className="sheer" aria-hidden="true" />
           <div className="light-pool" />
           <div className="desk-screen">
-            <button onClick={() => { location.hash = "#/apps"; }} aria-label="모니터에서 전체 앱 열기">
+            <button onClick={()=>monitor.current?.showModal()} aria-label="모니터 확대">
               <time>{time}</time>
             </button>
             {pinned.length > 0 && <div className="screen-dock" role="group" aria-label="즐겨찾는 앱">
               {pinned.slice(0,4).map(app => <div key={app.id} title={app.name}>{link(app)}</div>)}
             </div>}
           </div>
-          {actions.filter(a=>a.id!=="monitor").map(({ id, label, run, pressed }) => (
+          <DeskSlider id="lamp" value={brightness} change={v=>update("lamp",v)} cycle={cycleLamp}/>
+          <DeskSlider id="curtain" value={curtain} change={v=>update("curtain",v)} cycle={cycleCurtain}/>
+          {actions.filter(a=>a.id==="speaker"||a.id==="paper").map(({ id, label, run, pressed }) => (
             <button
               key={id}
               className={"object " + id}
-              aria-label={id==="lamp" ? "조명 밝기 변경 · " + (lit ? label : "꺼짐") : label}
+              aria-label={label}
               aria-pressed={pressed}
               onClick={run}
             >
@@ -244,10 +279,25 @@ export function Studio({ phase, time, wind, still, pinned, link }: StudioProps) 
             </button>
           ))}
         </div>
+        {saveError && !audioError && <p role="alert">조명과 커튼 설정을 이 기기에 저장할 수 없어요.</p>}
         {audioError && (
           <p role="alert">이 브라우저에서 음악을 재생할 수 없어요.</p>
         )}
       </div>
+      <dialog ref={monitor} className="monitor-view" aria-label="작업실 모니터"
+        onClick={e=>{if(e.target===e.currentTarget)monitor.current?.close()}}>
+        <section>
+          <header><strong>내 작업실</strong><time>서울 {time}</time>
+            <button aria-label="모니터 닫기" onClick={()=>monitor.current?.close()}><X/></button>
+          </header>
+          {[{title:"즐겨찾기",items:pinned},{title:pinned.length?"다른 앱":"전체 앱",items:apps.filter(a=>!pinned.includes(a))}].map(({title,items})=>
+            items.length>0 && <section key={title}>
+              <h2>{title}</h2>
+              <ul>{items.map(app=><li key={app.id}>{link(app)}</li>)}</ul>
+            </section>)}
+          <a href="#/apps">전체 앱 관리 <LayoutGrid/></a>
+        </section>
+      </dialog>
       <dialog ref={dialog} aria-label="작업실 메모">
         <div>
           <strong>작업실 메모</strong>
