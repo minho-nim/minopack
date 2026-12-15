@@ -46,6 +46,6 @@ export function Riverside() {
     </div>
   );
 }
-export function Traffic() {
-  return <><Rail portrait={false}/><Rail portrait/></>;
+export function Traffic({portrait}:{portrait:boolean}) {
+  return <Rail key={String(portrait)} portrait={portrait}/>;
 }

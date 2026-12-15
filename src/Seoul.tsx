@@ -9,7 +9,7 @@ import { Landscape } from "./Landscape";
 import {Traffic, Riverside} from "./Traffic";
 import {Reflections} from "./Reflections";
 import { solarTimes, sunlight } from "./daylight.mjs";
-import { memo, useEffect, useState, useLayoutEffect, useRef } from "react";
+import { memo, useMemo, useEffect, useState, useLayoutEffect, useRef } from "react";
 import {
   Sun,
   Moon,
@@ -120,7 +120,7 @@ export function useSeoul(settings:Scenery) {
     rise = w && Number.isFinite(w.rise) ? w.rise : fallback.rise,
     set = w && Number.isFinite(w.set) ? w.set : fallback.set;
   const m = sceneTime(settings.time, actual, rise, set);
-  const sky = sceneSky(settings.weather, w?.sky ?? clearSky);
+  const sky = useMemo(()=>sceneSky(settings.weather, w?.sky ?? clearSky),[settings.weather,w?.sky]);
   // Manual changes need immediate feedback. Keep slow solar transitions afterwards.
   useLayoutEffect(()=>{
     const body=document.body;
@@ -128,7 +128,7 @@ export function useSeoul(settings:Scenery) {
     const timer=setTimeout(()=>delete body.dataset.skyPreview,550);
     return ()=>{clearTimeout(timer);delete body.dataset.skyPreview};
   },[settings.time,settings.weather]);
-  const { night, dawn, morning, sunset } = sunlight(
+  const { night, dawn, morning, sunset, gold } = sunlight(
     m + new Date(now).getUTCSeconds() / 60,
     rise,
     set,
@@ -136,6 +136,8 @@ export function useSeoul(settings:Scenery) {
   const daylight = Math.max(0, Math.min(1, (m - rise) / (set - rise)));
   useLayoutEffect(() => {
     document.body.style.setProperty("--sun-x", daylight * 100 + "%");
+    document.body.style.setProperty("--glint-x", (42 + 18 * daylight) + "%");
+    document.body.style.setProperty("--gold", String(gold * (1 - sky.cloud)));
     document.body.style.setProperty("--night", String(night));
     // Office lights dim between 22:00 and 02:00, continuously across midnight.
     const late = (m + 120) % 1440;
@@ -145,7 +147,7 @@ export function useSeoul(settings:Scenery) {
     document.body.style.setProperty("--dawn", String(dawn * warmth));
     document.body.style.setProperty("--morning", String(morning * warmth));
     document.body.style.setProperty("--sunset", String(sunset * warmth));
-  }, [night, dawn, morning, sunset, daylight, sky.cloud, m]);
+  }, [night, dawn, morning, sunset, gold, daylight, sky.cloud, m]);
   useEffect(() => {
     const timer = setTimeout(() => {
       document.body.dataset.skyReady = "true";
@@ -233,6 +235,13 @@ export const Scene = memo(function Scene({
     media.addEventListener("change", resize);
     return () => media.removeEventListener("change", resize);
   }, []);
+  const [portrait,setPortrait]=useState(()=>matchMedia("(orientation:portrait)").matches);
+  useLayoutEffect(()=>{
+    const orientation=matchMedia("(orientation:portrait)");
+    const sync=()=>setPortrait(orientation.matches);
+    orientation.addEventListener("change",sync);
+    return ()=>orientation.removeEventListener("change",sync);
+  },[]);
   const density = sceneDensity(strength, compact || settings.power);
   const pace = settings.motion === "calm" ? .55 : 1;
   const drops = Math.ceil(density.drops * pace * (settings.power ? .4 : 1));
@@ -243,7 +252,7 @@ export const Scene = memo(function Scene({
     // Update the rate on the running animation. Changing duration/direction
     // would move a car or a wave to a different point on every forecast.
     const media=matchMedia("(prefers-reduced-motion: reduce)");
-    const portrait=matchMedia("(orientation:portrait)");
+
     function sync(){
       const groups:[string,number][]=[
         [".commuter",rates.train],[".bridge-auto,.sedan",rates.road],
@@ -270,12 +279,12 @@ export const Scene = memo(function Scene({
     }
     sync();
     media.addEventListener("change",sync);
-    portrait.addEventListener("change",sync);
+
     return ()=>{
       media.removeEventListener("change",sync);
-      portrait.removeEventListener("change",sync);
+
     };
-  },[rates.ferry,rates.train,rates.road,rates.current,rates.surface,rates.shimmer,compact,pace,kind,drops,settings.train,settings.cars,settings.ferry,settings.power]);
+  },[rates.ferry,rates.train,rates.road,rates.current,rates.surface,rates.shimmer,portrait,compact,pace,kind,drops,settings.train,settings.cars,settings.ferry,settings.power]);
   const weatherStyle = {
     filter: settings.brightness===100 ? undefined : `brightness(${settings.brightness}%)`,
     "--cloud": cloud,
@@ -300,20 +309,22 @@ export const Scene = memo(function Scene({
     >
       <div className="panorama" ref={panorama}>
         <Landscape speed={rates.clouds * pace} dayIndex={dayIndex} />
-        <Current />
-        <Traffic />
+        <div className="river-glow" />
+        {!settings.power && <Current />}
+        <Traffic portrait={portrait}/>
         <div className="haze" />
         {kind === "안개" && <div className="river-fog" />}
         <div className="air">
           <div className="dawn-band" />
           <div className="morning-light" />
+          <div className="low-sun" />
         </div>
         <div className="lamps" />
         <Riverside />
         <CityLife />
-        <Reflections />
-        <Ferry />
-        <div className="river">
+        {!settings.power && <Reflections />}
+        {settings.ferry && <Ferry />}
+        {!settings.power && <div className="river">
           {Array.from({length: density.ripples}, (_, i) => (
             <i key={i} style={{
               left: (i * 37.37 % 96) + "%",
@@ -323,8 +334,8 @@ export const Scene = memo(function Scene({
               animationDirection: i % 2 ? "alternate" : "alternate-reverse",
             }}/>
           ))}
-        </div>
-        {strength > 0 && !snow && (
+        </div>}
+        {!settings.power && strength > 0 && !snow && (
           <div className="river impacts">
             {Array.from({ length: Math.round((compact ? 12 : 25) * strength) + 3 }, (_, i) => (
               <b key={i} style={{

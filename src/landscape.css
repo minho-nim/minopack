@@ -48,7 +48,7 @@ body[data-still] .panorama {--depth:0}
 .reflections g:nth-child(3){animation-delay:-1.1s;animation-direction:alternate-reverse}
 .reflections path {transition:opacity 55s linear}
 .reflections .solar {stroke:#fffde3;opacity:calc(.74 * (1 - var(--night,0)))}
-.reflections .amber {stroke:#ffcb81;opacity:var(--sunset,0)}
+.reflections .amber {stroke:#ffdc96;opacity:var(--gold,0);transition-property:opacity,transform}
 body:not([data-sky-ready]) .reflections path {transition:none}
 @keyframes glitter {
   0% {transform:translate(-2px,0);opacity:.12}
@@ -56,5 +56,27 @@ body:not([data-sky-ready]) .reflections path {transition:none}
   100% {transform:translate(4px,-1px);opacity:.28}
 }
 @media (orientation:portrait) {
-  .reflections {left:13%;width:64%;top:50.4%;height:10%;stroke-width:2}
+  .reflections {left:18%;width:64%;top:50.4%;height:10%;stroke-width:2}
 }
+
+.river-shade,.river-glow {
+ position:absolute;inset:57.7% 0 27%;
+ mask-image:linear-gradient(transparent,#000 18%,#000 75%,transparent);
+ overflow:hidden;transition:opacity 55s linear;
+}
+.river-shade {opacity:calc(.25 * (1 - var(--night,0)) * (1 - var(--cloud)))}
+.shade-strip {height:100%;filter:blur(6px)}
+.river-glow {
+ background:radial-gradient(ellipse 9% 85% at var(--glint-x,50%) 44%,#ffda91a6,transparent);
+ opacity:var(--gold,0);
+}
+.low-sun {
+ position:absolute;inset:0;
+ background:radial-gradient(ellipse 30% 13% at var(--glint-x,50%) calc(var(--horizon) - 7%),#ffdfad4a,transparent);
+ opacity:var(--gold,0);transition:opacity 55s linear;
+}
+@media(orientation:portrait){
+ .river-shade,.river-glow {inset:50.3% 0 39%}
+}
+body:not([data-sky-ready]) :is(.low-sun,.river-shade,.river-glow){transition:none}
+body[data-sky-preview] :is(.low-sun,.river-shade,.river-glow){transition-duration:.32s}

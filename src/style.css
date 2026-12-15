@@ -115,12 +115,6 @@ body:not([data-sky-ready]) :is(.dawn-band,.morning-light,.river),body:not([data-
 }
 .panorama {--horizon:55%}
 @media(orientation:portrait){.panorama{--horizon:49%}}
-.river:not(.impacts)::before {
- content:"";position:absolute;inset:0;
- background:radial-gradient(ellipse 26% 90% at 65% 50%,#ffbe7980,transparent);
- opacity:var(--sunset,0);
- transition:opacity 55s linear;
-}
 .air::after {
  background:linear-gradient(#0b2052d4,#1c386e99 60%,#13254ba8);
  opacity:var(--night,0);

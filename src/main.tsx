@@ -43,6 +43,7 @@ import "./panel.css";
 import "./library.css";
 import {SceneryControls,useScenery} from "./Scenery";
 type Kit = {
+  board?: {groups:string[];compact:boolean};
   version: number;
   pinned: string[];
   recent: string[];
@@ -400,7 +401,10 @@ function App() {
         sky={sky}
         paused={hidden || motion === "off"}
       />
-      {page==="kit" && !editing && !watch && <Board open={boardOpen && !error} setOpen={setBoardOpen} panel={panel} pinned={pinned} widget={widget} link={appLink} still={motion==="off"} />}
+      {page==="kit" && !editing && !watch && <Board layout={kit.board}
+        onLayout={board=>setKit(k=>({...k,board}))}
+        onSort={pinned=>setKit(k=>({...k,pinned}))}
+        open={boardOpen && !error} setOpen={setBoardOpen} panel={panel} pinned={pinned} widget={widget} link={appLink} still={motion==="off"} />}
       {page==="kit" && !editing && !watch && <Studio phase={phase} time={time} wind={sky.wind} pinned={pinned} link={appLink} still={motion==="off"}/>}
       {watch && (
         <button

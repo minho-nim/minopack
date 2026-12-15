@@ -5,6 +5,7 @@ import {paint} from "./paint";
 import "./landscape.css";
 
 export function Landscape({speed,dayIndex}:{speed:number,dayIndex:number}) {
+  const shade=useRef<HTMLDivElement>(null);
   const root=useRef<HTMLDivElement>(null);
   const [generation,refresh]=useState(0);
   useEffect(()=>{
@@ -33,6 +34,7 @@ export function Landscape({speed,dayIndex}:{speed:number,dayIndex:number}) {
         if (id!==request) return;
         const layers=paint(source,phone,dayIndex,seasonal,skyline);
         node.dataset.phone=String(phone);
+        shade.current!.replaceChildren();
         layers.forEach(({canvas,clouds},i)=>{
           const layer=node.children[i];
           layer.replaceChildren(canvas);
@@ -44,6 +46,20 @@ export function Landscape({speed,dayIndex}:{speed:number,dayIndex:number}) {
             copy.getContext("2d")!.drawImage(tile,0,0);
             band.append(tile,copy);
             layer.append(band);
+            if (n===1) {
+              // Project the same moving cloud silhouettes onto the river at low resolution.
+              const strip=document.createElement("canvas");
+              strip.width=384;
+              strip.height=48;
+              const ctx=strip.getContext("2d");
+              if(!ctx)return;
+              for(const x of [0,192])ctx.drawImage(tile,x,0,192,48);
+              ctx.globalCompositeOperation="source-in";
+              ctx.fillStyle="#163e64";
+              ctx.fillRect(0,0,384,48);
+              strip.className="cloud-band shade-strip";
+              shade.current!.append(strip);
+            }
           });
         });
         node.dataset.painted="";
@@ -75,5 +91,6 @@ export function Landscape({speed,dayIndex}:{speed:number,dayIndex:number}) {
   return <div ref={root} className="landscape">
     {planes.map(name=><div key={name} className={"plane "+name}
       style={{"--wide-edge":landscape[name],"--tall-edge":portrait[name]} as CSSProperties}/>)}
+    <div className="river-shade" ref={shade}/>
   </div>;
 }

@@ -23,7 +23,7 @@ test("새벽과 아침, 저녁 빛은 서로 다른 시간에 부드럽게 변�
   assert.equal(light(337).dawn, 1);
   assert.equal(light(385).morning, 1);
   assert.equal(light(1080).sunset, 1);
-  for (const key of ["dawn","morning","sunset"]) {
+  for (const key of ["dawn","morning","sunset","gold"]) {
     assert.equal(light(0)[key], 0);
     assert.equal(light(720)[key], 0);
     for (let m=1; m<1440; m++)

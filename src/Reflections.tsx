@@ -14,14 +14,14 @@ export function flecks(x:number, y:number, spread:number, length:number, count:n
 
 const waves=[0,1,2].map(phase=>({
   sun:flecks(468,7,52,141,35,phase)+flecks(385,8,22,92,14,phase),
-  dusk:flecks(537,5,43,129,32,phase)
+  dusk:flecks(500,5,34,129,32,phase)
 }));
 
 export function Reflections() {
   return <svg className="reflections" viewBox="0 0 1000 160" preserveAspectRatio="none">
     {waves.map((paths,i)=><g key={i}>
       <path className="solar" d={paths.sun}/>
-      <path className="amber" d={paths.dusk}/>
+      <path style={{transform:"translateX(calc(var(--glint-x,50%) - 50%))"}} className="amber" d={paths.dusk}/>
     </g>)}
   </svg>;
 }

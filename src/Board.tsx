@@ -1,14 +1,19 @@
+import {BoardOrder} from "./BoardOrder";
+import {boardLayout} from "./state.mjs";
 import {matchesApp} from "./appSearch.mjs";
 import {useLayoutEffect,useRef,useState,type ReactNode,type PointerEvent} from "react";
-import {ChevronDown,ChevronUp,Star,Search,ArrowUpRight,LayoutGrid,Sun,X} from "lucide-react";
+import {ChevronDown,ChevronUp,Star,Search,ArrowUpRight,LayoutGrid,SlidersHorizontal,X} from "lucide-react";
 import {BoardDim,type usePanel} from "./Panel";
 import {apps,type AppInfo} from "./data";
 import "./board.css";
 
-type Props={open:boolean,setOpen:(show:boolean)=>void,panel:ReturnType<typeof usePanel>,pinned:AppInfo[],widget:ReactNode,link:(app:AppInfo)=>ReactNode,still:boolean};
-export function Board({open,setOpen,panel,pinned,widget,link,still}:Props){
+type Layout={groups:string[],compact:boolean};
+type Props={layout?:Layout,onLayout:(board:Layout)=>void,onSort:(ids:string[])=>void,open:boolean,setOpen:(show:boolean)=>void,panel:ReturnType<typeof usePanel>,pinned:AppInfo[],widget:ReactNode,link:(app:AppInfo)=>ReactNode,still:boolean};
+export function Board({layout,onLayout,onSort,open,setOpen,panel,pinned,widget,link,still}:Props){
   const sheet=useRef<HTMLDialogElement>(null);
   const field=useRef<HTMLInputElement>(null);
+  const pressed=useRef(0);
+  const board:Layout=boardLayout(layout);
   const start=useRef<number|null>(null);
   const trigger=useRef<HTMLButtonElement>(null);
   const wasOpen=useRef(false);
@@ -29,7 +34,7 @@ export function Board({open,setOpen,panel,pinned,widget,link,still}:Props){
   const [offset,setOffset]=useState<number|null>(null);
   const skipClick=useRef(false);
   const remaining=apps.filter(a=>!pinned.includes(a));
-  const groups=[{name:"즐겨찾기",items:pinned},...["생활","건강","도구","게임"].map(name=>({
+  const groups=[{name:"즐겨찾기",items:pinned},...board.groups.map(name=>({
     name,items:remaining.filter(a=>a.category===name)
   }))];
   const key=query.trim().toLowerCase();
@@ -55,13 +60,18 @@ export function Board({open,setOpen,panel,pinned,widget,link,still}:Props){
     start.current=null;
     setOffset(null);
     skipClick.current=Math.abs(dy)>6;
-    if(e.type!=="pointercancel" && (open?-dy:dy)>52)toggle(!open,Math.min(innerHeight,Math.abs(dy)));
+    const distance=Math.min(innerHeight,open?-dy:dy);
+    const flick=distance>22 && distance/(e.timeStamp-pressed.current)>.45;
+    if(e.type!=="pointercancel" && (distance>52 || flick))toggle(!open,distance);
+    else if(open && distance>5 && !still && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+      sheet.current?.animate([{clipPath:"inset(0 0 "+distance+"px 0)"},{clipPath:"inset(0)"}],{duration:160,easing:"ease-out"});
   }
   const grip=<button ref={open?undefined:trigger} type="button" className="board-grip" aria-expanded={open} aria-controls="board"
     aria-label={open?"대시보드 접기":"대시보드 펼치기"}
     onPointerDown={e=>{
       if(!e.isPrimary||e.button!==0)return;
       skipClick.current=false;
+      pressed.current=e.timeStamp;
       start.current=e.clientY;
       e.currentTarget.setPointerCapture(e.pointerId);
     }}
@@ -85,7 +95,15 @@ export function Board({open,setOpen,panel,pinned,widget,link,still}:Props){
       }}
       onKeyDown={e=>{
         if(e.nativeEvent.isComposing)return;
-        if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){
+        if(["ArrowDown","ArrowUp"].includes(e.key) &&
+           (e.target===field.current || (e.target as Element).closest(".board-cards .launch"))){
+          const links=[...e.currentTarget.querySelectorAll<HTMLAnchorElement>(".board-cards .launch")];
+          const current=links.indexOf(e.target as HTMLAnchorElement);
+          const next=current+(e.key==="ArrowDown"?1:-1);
+          e.preventDefault();
+          if(next<0)field.current?.focus();
+          else links[next]?.focus();
+        } else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){
           e.preventDefault();
           field.current?.select();
           field.current?.focus();
@@ -115,12 +133,21 @@ export function Board({open,setOpen,panel,pinned,widget,link,still}:Props){
             {query ? <button aria-label="검색어 지우기" onClick={()=>{search("");field.current?.focus()}}><X/></button>
               : <kbd>{navigator.userAgent.includes("Mac")?"⌘ K":"Ctrl K"}</kbd>}
           </div>
-          <button type="button" className="dim-trigger" aria-label="배경 밝기 조절"
-            title="배경 밝기 조절" aria-expanded={adjust} onClick={()=>setAdjust(!adjust)}><Sun/></button>
+          <button type="button" className="dim-trigger" aria-label="대시보드 설정"
+            title="대시보드 설정" aria-expanded={adjust} onClick={()=>setAdjust(!adjust)}><SlidersHorizontal/></button>
           <a href="#/apps"><LayoutGrid/>전체 앱</a>
         </div>
-        {adjust&&<BoardDim {...panel}/>}
-        <div className="board-grid">
+        {adjust&&<div className="board-options">
+          <BoardDim {...panel}/>
+          <label><input type="checkbox" checked={board.compact}
+            onChange={e=>onLayout({...board,compact:e.target.checked})}/>작은 카드</label>
+          <BoardOrder title="즐겨찾기 순서" items={pinned.map(a=>a.name)}
+            save={names=>onSort(names.map(name=>pinned.find(a=>a.name===name)!.id))}/>
+          <BoardOrder title="그룹 순서" items={board.groups}
+            save={groups=>onLayout({...board,groups})}/>
+          <button onClick={()=>{setAdjust(false);sheet.current?.querySelector<HTMLButtonElement>(".dim-trigger")?.focus()}}>완료</button>
+        </div>}
+        <div className="board-grid" data-compact={board.compact}>
           {(key?[{name:"검색 결과",items:matches}]:groups).map(({name,items})=>items.length>0&&(
             <section key={name} className={name==="즐겨찾기"?"wide-group favorites":key?"wide-group":""}>
               <h2>{name==="즐겨찾기"&&<Star/>}{name}<small>{items.length}</small></h2>
