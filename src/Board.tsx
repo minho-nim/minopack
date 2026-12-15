@@ -1,4 +1,3 @@
-import {Daily,useDaily} from "./Daily";
 import {BoardOrder} from "./BoardOrder";
 import {boardLayout,boardOrder,cardStyle,sizes,details} from "./state.mjs";
 import {matchesApp} from "./appSearch.mjs";
@@ -20,9 +19,8 @@ function Choices({label,values,current,change}:{
       onClick={()=>change(value)}>{value}</button>)}
   </div>;
 }
-type Props={launch:(id:string)=>void,layout?:Layout,onLayout:(board:Layout)=>void,onSort:(ids:string[])=>void,open:boolean,setOpen:(show:boolean)=>void,panel:ReturnType<typeof usePanel>,pinned:AppInfo[],widget:ReactNode,link:(app:AppInfo)=>ReactNode,still:boolean};
-export function Board({launch,layout,onLayout,onSort,open,setOpen,panel,pinned,widget,link,still}:Props){
-  const {enabled,controls}=useDaily();
+type Props={layout?:Layout,onLayout:(board:Layout)=>void,onSort:(ids:string[])=>void,open:boolean,setOpen:(show:boolean)=>void,panel:ReturnType<typeof usePanel>,pinned:AppInfo[],widget:ReactNode,link:(app:AppInfo)=>ReactNode,still:boolean};
+export function Board({layout,onLayout,onSort,open,setOpen,panel,pinned,widget,link,still}:Props){
   const sheet=useRef<HTMLDialogElement>(null);
   const field=useRef<HTMLInputElement>(null);
   const pressed=useRef(0);
@@ -199,7 +197,6 @@ export function Board({launch,layout,onLayout,onSort,open,setOpen,panel,pinned,w
             </div>
             <Choices label="카드 크기" values={sizes} current={current.size} change={size=>customize({size})}/>
             <Choices label="표시 정보" values={details} current={current.info} change={info=>customize({info})}/>
-            {controls}
           </div>
           <div className="board-defaults">
             <label><input type="checkbox" checked={board.compact}
@@ -211,7 +208,6 @@ export function Board({launch,layout,onLayout,onSort,open,setOpen,panel,pinned,w
           </div>
           <button className="board-done" onClick={done}>완료</button>
         </div>}
-        {open&&!key&&!adjust&&enabled.length>0&&<Daily key={enabled.join()} enabled={enabled} launch={launch}/>}
         <div className="board-grid" data-compact={board.compact}>
           {(key?[{name:"검색 결과",items:matches}]:visible).map(({name,items},index)=>{
             const {size,info}=cardStyle(board,name);
