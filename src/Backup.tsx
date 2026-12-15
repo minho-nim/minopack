@@ -19,10 +19,11 @@ function Summary({data}:{data:BackupData}){
     <dt>즐겨찾기</dt><dd>{names.join(" · ")||"없음"}</dd>
     <dt>최근 실행</dt><dd>{kit.recent.length}개</dd>
     <dt>테마</dt><dd>{kit.theme==="system"?"기기 설정":kit.theme==="light"?"밝게":"어둡게"}</dd>
+    {kit.home&&<><dt>홈</dt><dd>{kit.home.start} 시작 · 시계 {kit.home.size} / {kit.home.align} · 내 앱 {kit.home.placement}</dd></>}
     {kit.board&&<><dt>대시보드</dt><dd>{kit.board.compact?"작은 카드":"기본 카드"}<br/>{kit.board.groups.join(" → ")}</dd></>}
     {data.version===2&&<>
       <dt>전체 앱</dt><dd>{data.view==="grid"?"격자":"목록"}</dd>
-      <dt>패널</dt><dd>{data.panel.dark?"어둡게":"밝게"} · 불투명도 {data.panel.opacity}% · 흐림 {data.panel.blur}px · 배경 어둡기 {data.panel.dim}%</dd>
+      <dt>패널</dt><dd>{data.panel.auto?"자동":data.panel.dark?"어둡게":"밝게"} · 불투명도 {data.panel.opacity}% · 흐림 {data.panel.blur}px · 배경 어둡기 {data.panel.dim}%</dd>
       <dt>서울 배경</dt><dd>시간 {data.scene.time} · 계절 {data.scene.season} · 날씨 {data.scene.weather}<br/>밝기 {data.scene.brightness}%</dd>
       <dt>움직임</dt><dd>{data.scene.motion==="auto"?"기본":data.scene.motion==="calm"?"잔잔하게":"정지"} · 저전력 {data.scene.power?"켬":"끔"}<br/>
         {[data.scene.train&&"기차",data.scene.cars&&"자동차",data.scene.ferry&&"유람선"].filter(Boolean).join(" · ")||"교통수단 숨김"}</dd>
@@ -73,8 +74,9 @@ export function Backup({settings,apply}:{settings:Settings;apply:(s:Settings,ful
   function restore(){
     if(!preview)return;
     const full=preview.version===2;
-    const kit=preview.version===1 && !preview.kit.board && settings.kit.board
-      ?{...preview.kit,board:settings.kit.board}:preview.kit;
+    const kit={...preview.kit,
+      home:preview.kit.home??settings.kit.home,
+      board:preview.kit.board??settings.kit.board};
     const next=preview.version===2?{kit,view:preview.view,panel:preview.panel,scene:preview.scene}:{...settings,kit};
     try{
       const previous=replaceSettings(localStorage,entries({...preview,kit},overwrite));

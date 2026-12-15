@@ -8,13 +8,13 @@ export const keys={
 };
 export const limit=1024*1024;
 export const sizeError="1MB 이하의 파일만 복원할 수 있어요.";
-export const originalPanel={opacity:61,blur:21,dark:false,dim:0};
+export const originalPanel={opacity:61,blur:21,dark:false,dim:0,auto:true};
 export function readPanel(value){
   function level(key,min,max){
     const n=value?.[key];
     return Number.isInteger(n)&&n>=min&&n<=max?n:originalPanel[key];
   }
-  return {opacity:level("opacity",30,100),blur:level("blur",0,36),dark:value?.dark===true,dim:level("dim",0,80)};
+  return {opacity:level("opacity",30,100),blur:level("blur",0,36),dark:value?.dark===true,auto:typeof value?.auto==="boolean"?value.auto:!value?.dark,dim:level("dim",0,80)};
 }
 
 export function snapshot(settings,storage,includeNote){
@@ -46,7 +46,7 @@ export function parseBackup(data,ids){
   check(raw.board!==undefined);
   check(["grid","list"].includes(data.view));
   check(data.note===undefined||typeof data.note==="string");
-  return {version:2,kit,view:data.view,panel:checked(data.panel,readPanel(data.panel)),
+  return {version:2,kit,view:data.view,panel:checked({...data.panel,auto:data.panel?.auto??false},readPanel({...data.panel,auto:data.panel?.auto??false})),
     scene:checked(data.scene,readScenery(data.scene)),studio:checked(data.studio,readLevels(data.studio)),
     ...(data.note?{note:data.note}:{})};
 }

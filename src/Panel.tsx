@@ -23,6 +23,21 @@ export function Panel({v,set}:ReturnType<typeof usePanel>){
  const trigger=useRef<HTMLButtonElement>(null)
  function finish(){toggle(false);trigger.current?.focus()}
  const root=useRef<HTMLDivElement>(null)
+ useLayoutEffect(()=>{
+   if(!open)return;
+   const box=root.current!.querySelector<HTMLElement>(".adjust")!;
+   function fit(){
+     box.style.translate="none";
+     const {top,bottom}=box.getBoundingClientRect();
+     const safeTop=document.querySelector(".board-grip")?.getBoundingClientRect().bottom??10;
+     const safeEnd=document.querySelector(".navigation")?.getBoundingClientRect().top??innerHeight;
+     const shift=Math.max(safeTop+4-top,Math.min(0,safeEnd-6-bottom));
+     box.style.translate="0 "+shift+"px";
+   }
+   fit();
+   window.addEventListener("resize",fit);
+   return ()=>window.removeEventListener("resize",fit);
+ },[open])
  useEffect(()=>{
  if (!open) return
  function close(e:PointerEvent){if(!root.current?.contains(e.target as Node))toggle(false)}
@@ -35,7 +50,7 @@ export function Panel({v,set}:ReturnType<typeof usePanel>){
  <button ref={trigger} aria-label="패널 조절" title="패널 조절" className="tune" aria-expanded={open} onClick={()=>toggle(!open)}><SlidersHorizontal/></button>
  {open&&<section className="adjust" aria-label="패널 모양">
  <header><b>패널 모양</b><button className="done" onClick={finish}><Check/>완료</button></header>
- <div className="tones">{[false,true].map(dark=><button key={String(dark)} aria-pressed={dark===v.dark} onClick={()=>set({...v,dark})}>{dark?<Moon/>:<Sun/>}{dark?"어둡게":"밝게"}</button>)}</div>
+ <div className="tones"><button aria-pressed={v.auto} onClick={()=>set({...v,auto:true,dark:false})}>자동</button>{[false,true].map(dark=><button key={String(dark)} aria-pressed={!v.auto&&dark===v.dark} onClick={()=>set({...v,dark,auto:false})}>{dark?<Moon/>:<Sun/>}{dark?"어둡게":"밝게"}</button>)}</div>
  {(["opacity","blur"] as const).map(k=><label key={k}>{k==="opacity"?"불투명도":"배경 흐림"}<output>{v[k]}{k==="opacity"?"%":"px"}</output><input type="range" aria-label={k==="opacity"?"불투명도":"배경 흐림"} min={k==="opacity"?30:0} max={k==="opacity"?100:36} value={v[k]} onChange={e=>set({...v,[k]:e.target.valueAsNumber})}/></label>)}
  <button className="reset" onClick={()=>set(originalPanel)}><RotateCcw/>기본값으로</button>
  </section>}

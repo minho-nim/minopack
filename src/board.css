@@ -16,7 +16,8 @@ html:has(#board[open]) {overflow:hidden}
 }
 #board::backdrop{background:transparent}
 #board[data-pulling=true]:not([open]){display:block;pointer-events:none;z-index:6}
-#root:has(#board[open],#board[data-pulling=true]) > :is(main,.topbar){visibility:hidden}
+#root:has(#board[open]) > :is(main,.topbar){visibility:hidden}
+#root:has(#board[data-pulling=true]) > :is(main,.topbar){visibility:visible;pointer-events:none}
 #board .board-grip{top:auto;bottom:max(10px,env(safe-area-inset-bottom))}
 #board .board-grip:before{background:#112f49ed}
 .board-content {

@@ -16,6 +16,7 @@ export function Board({layout,onLayout,onSort,open,setOpen,panel,pinned,widget,l
   const board:Layout=boardLayout(layout);
   const start=useRef<number|null>(null);
   const trigger=useRef<HTMLButtonElement>(null);
+  const pointerClose=useRef(false);
   const wasOpen=useRef(false);
   useLayoutEffect(()=>{
     const dialog=sheet.current!;
@@ -23,9 +24,11 @@ export function Board({layout,onLayout,onSort,open,setOpen,panel,pinned,widget,l
       if(!dialog.open) dialog.showModal();
       dialog.focus({preventScroll:true});
       dialog.scrollTop=0;
+      pointerClose.current=false;
     } else if(wasOpen.current) {
       dialog.close();
-      trigger.current?.focus({preventScroll:true});
+      if(!pointerClose.current)trigger.current?.focus({preventScroll:true});
+      pointerClose.current=false;
     }
     wasOpen.current=open;
   },[open]);
@@ -49,7 +52,7 @@ export function Board({layout,onLayout,onSort,open,setOpen,panel,pinned,widget,l
     if (slide) {
       const transition = dialog.animate(
         [{clipPath:"inset(0 0 "+startEdge+" 0)"},{clipPath:"inset(0 0 "+endEdge+" 0)"}],
-        {duration:show?280:200,easing:"cubic-bezier(.2,.7,.3,1)"}
+        {duration:Math.max(100,(show?310:240)*(1-distance/innerHeight)),easing:"cubic-bezier(.2,.7,.3,1)"}
       );
       transition.onfinish=done;
     } else done();
@@ -93,7 +96,9 @@ export function Board({layout,onLayout,onSort,open,setOpen,panel,pinned,widget,l
         clipPath:offset===null||still||matchMedia("(prefers-reduced-motion: reduce)").matches
           ? undefined : "inset(0 0 "+(open?offset+"px":"calc(100% - "+offset+"px)")+" 0)"
       }}
+      onPointerDownCapture={()=>{pointerClose.current=true}}
       onKeyDown={e=>{
+        pointerClose.current=false;
         if(e.nativeEvent.isComposing)return;
         if(["ArrowDown","ArrowUp"].includes(e.key) &&
            (e.target===field.current || (e.target as Element).closest(".board-cards .launch"))){

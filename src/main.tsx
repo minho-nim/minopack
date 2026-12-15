@@ -43,7 +43,11 @@ import "./panel.css";
 import "./library.css";
 import {SceneryControls,useScenery} from "./Scenery";
 import {Backup} from "./Backup";
+import {HomeSettings,type HomeOptions} from "./Home";
+import {homeOptions} from "./home.mjs";
+import "./home.css";
 export type Kit = {
+  home?:HomeOptions;
   board?: {groups:string[];compact:boolean};
   version: number;
   pinned: string[];
@@ -117,7 +121,7 @@ function App() {
   const panel = usePanel();
   const scenery = useScenery();
   const {motion} = scenery.value;
-  const { phase, time, sky, widget, dayIndex } = useSeoul(scenery.value);
+  const { phase, time, sky, widget, homeClock, dayIndex } = useSeoul(scenery.value);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [watch, setWatch] = useState(false),
     [hidden, setHidden] = useState(document.hidden);
@@ -151,7 +155,17 @@ function App() {
     [error, setError] = useState(loadError),
     [install, setInstall] = useState<any>(null),
     [update, setUpdate] = useState<ServiceWorker | null>(null);
-  const [boardOpen, setBoardOpen] = useState(route === "#/kit" && !error);
+  const home=homeOptions(kit.home);
+  const [boardOpen, setBoardOpen] = useState(route === "#/kit" && !error && home.start==="대시보드");
+  useEffect(()=>{
+    if(route!=="#/kit"||error)return;
+    history.scrollRestoration="manual";
+    const frame=requestAnimationFrame(()=>{
+      if(home.start==="작업실")document.getElementById("studio")?.scrollIntoView({behavior:"instant"});
+      else window.scrollTo(0,0);
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[]);
   const initialKit = useRef(kit);
   const [view, setView] = useState<"grid" | "list">(readView),
     [pinnedOnly, setPinnedOnly] = useState(false);
@@ -398,12 +412,13 @@ function App() {
       >
         본문으로 건너뛰기
       </a>
-      <header className="topbar" data-page={page}>
+      <header className="topbar" data-page={page} data-align={home.align} data-placement={home.placement}
+        data-size={home.size} data-night={phase==="night" && panel.v.auto}>
         <a className="brand" href="#/kit">
           <img src={import.meta.env.BASE_URL + "icons/minopack.svg"} width="28" height="28" alt="" />
           <span>미노팩</span>
         </a>
-        {page === "kit" && widget}
+        {page === "kit" && homeClock}
         <div className="navigation">
         <nav className="desktop-nav" aria-label="주 메뉴">
           {nav}
@@ -616,7 +631,7 @@ function App() {
           </section>
         ) : page === "kit" ? (
           <>
-            <section className="kit-panel">
+            <section className="kit-panel" data-count={editing?0:pinned.length}>
             <div className="page-heading">
               <div>
                 <h1>내 앱</h1>
@@ -947,6 +962,7 @@ function App() {
         ) : (
           <>
             <h1 className="settings-name">설정</h1>
+            <HomeSettings value={home} save={home=>setKit(k=>({...k,home}))}/>
             <SceneryControls key={restores} settings={scenery} panel={panel}
               preview={()=>{previewScroll.current=window.scrollY;setWatch(true)}}/>
             <section className="settings-section">

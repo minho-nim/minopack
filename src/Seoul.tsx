@@ -1,3 +1,5 @@
+import {HomeClock} from "./Home";
+import {nextHours} from "./home.mjs";
 import "./surfaces.css";
 import {sceneDay,sceneTime,sceneSky} from "./scenery.mjs";
 import type {Scenery} from "./Scenery";
@@ -24,7 +26,7 @@ import {
 
 const clearSky = atmosphere(null);
 const endpoint =
-  "https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.978&current=temperature_2m,weather_code,cloud_cover,precipitation,wind_speed_10m,wind_direction_10m&daily=sunrise,sunset&timezone=Asia%2FSeoul&forecast_days=1";
+  "https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.978&current=temperature_2m,weather_code,cloud_cover,precipitation,wind_speed_10m,wind_direction_10m&daily=sunrise,sunset&timezone=Asia%2FSeoul&hourly=temperature_2m,weather_code&forecast_days=2";
 const clock = new Intl.DateTimeFormat("ko-KR", {
   timeZone: "Asia/Seoul",
   hour: "2-digit",
@@ -45,6 +47,7 @@ type Weather = {
   rise: number;
   set: number;
   expiry: number;
+  hourly: unknown;
 };
 export function useSeoul(settings:Scenery) {
   const [now, tick] = useState(Date.now);
@@ -68,7 +71,7 @@ export function useSeoul(settings:Scenery) {
           referrerPolicy: "no-referrer",
         });
         if (!res.ok) throw Error();
-        const { current, daily } = await res.json();
+        const { current, daily, hourly } = await res.json();
         const expiry = Date.parse(current.time + "+09:00") + 3600000;
         if (
           !Number.isFinite(current.temperature_2m) ||
@@ -82,7 +85,7 @@ export function useSeoul(settings:Scenery) {
           sky: atmosphere(current),
           rise: minutes(daily?.sunrise?.[0] ?? "invalid"),
           set: minutes(daily?.sunset?.[0] ?? "invalid"),
-          expiry,
+          expiry,hourly,
         });
       } catch {
         last = Date.now() - 840000;
@@ -179,7 +182,7 @@ export function useSeoul(settings:Scenery) {
           ? CloudLightning
           : kind === "안개"
             ? CloudFog
-            : kind === "흐림"
+            : kind === "흐림" || kind==="구름 많음"
               ? Cloud
               : actual < rise - 30 || actual >= set + 45
                 ? Moon
@@ -191,6 +194,8 @@ export function useSeoul(settings:Scenery) {
     time,
     dayIndex: sceneDay(settings.season,seoulDay(now)),
     sky,
+    homeClock:<HomeClock now={now} time={time} date={day.format(now)} hours={nextHours(w?.hourly,now)}
+      weather={w?<><Icon/>{w.temp}°</>:"날씨"}/>,
     widget: (
       <div className="seoul">
         <span>서울</span>
