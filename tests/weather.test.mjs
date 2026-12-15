@@ -87,3 +87,10 @@ test("비와 눈은 구름과 같은 방향으로 내리고 빗줄기 기울기�
   assert.ok(snow.drift>rain.drift);
   assert.equal(fall(63,180).drift,0);
 });
+
+test("유람선은 안개와 강수에 감속하고 뇌우에는 멈춘다",()=>{
+  const speed=weather_code=>motionRates(atmosphere({weather_code})).ferry;
+  assert.ok(speed(0)>speed(45));
+  assert.ok(speed(61)>speed(65) && speed(65)>0);
+  assert.equal(speed(95),0);
+});

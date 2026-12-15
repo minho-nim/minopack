@@ -1,3 +1,4 @@
+import {Ferry} from "./Ferry";
 import {seoulDay} from "./season.mjs";
 import {Current, CityLife} from "./Waterfront";
 import { atmosphere, sceneDensity, motionRates, precipitationMotion } from "./weather.mjs";
@@ -231,6 +232,7 @@ export const Scene = memo(function Scene({
     function sync(){
       const groups:[string,number][]=[
         [".commuter",rates.train],[".bridge-auto,.sedan",rates.road],
+        [".sailing,.wake path",rates.ferry],
         [".channel,.shallows",rates.current],[".breeze",rates.surface],
         [".reflections g,.river i,.light-trails path",rates.shimmer]
       ];
@@ -257,7 +259,7 @@ export const Scene = memo(function Scene({
       media.removeEventListener("change",sync);
       portrait.removeEventListener("change",sync);
     };
-  },[rates.train,rates.road,rates.current,rates.surface,rates.shimmer,compact]);
+  },[rates.ferry,rates.train,rates.road,rates.current,rates.surface,rates.shimmer,compact]);
   const weatherStyle = {
     "--cloud": cloud,
     "--wind": wind,
@@ -289,6 +291,7 @@ export const Scene = memo(function Scene({
         <Riverside />
         <CityLife />
         <Reflections />
+        <Ferry />
         <div className="river">
           {Array.from({length: density.ripples}, (_, i) => (
             <i key={i} style={{

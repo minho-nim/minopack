@@ -62,6 +62,7 @@ export function motionRates({wind,crosswind,strength,kind}) {
     surface: drift*1.8,
     current: .92 + .26*strength,
     shimmer: .85 + .65*wind,
+    ferry: kind==="뇌우" ? 0 : 1-visibility-.22*strength-.08*wind,
     road: 1-visibility-drag*strength,
     train: 1-.08*strength
   };
