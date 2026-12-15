@@ -82,8 +82,10 @@ export function Car({index,bridge=false,inbound=false,slope=0}:{
       <circle cx={x} cy="-1.65" r="1.05" fill="#97a6ac"/>
     </g>)}
     <path d={`M-12 -3l${-depth*.24} ${-rise*.24} M${-12-depth} ${-3-rise}l${depth*.24} ${rise*.24}`} stroke={left?"#fff4c6":"#fa694e"} strokeWidth="1.4"/>
-    <g className="headlights">
-      <circle cx={front*12} cy="-3" r="1.55" fill="#fff7c5"/>
+    <g className="headlights" transform={`scale(${front} 1)`}>
+      <path className="beam" d="M12 -4L39 -4Q45 -1 38 2L12 -2Z" fill="url(#head-beam)" />
+      <circle cx="-12" cy="-3.5" r="1.65" fill="#ff6348"/>
+      <circle cx="12" cy="-3" r="1.55" fill="#fff7c5"/>
     </g>
   </g>;
 }

@@ -49,7 +49,6 @@ body[data-still] .panorama {--depth:0}
 .reflections path {transition:opacity 55s linear}
 .reflections .solar {stroke:#fffde3;opacity:calc(.74 * (1 - var(--night,0)))}
 .reflections .amber {stroke:#ffcb81;opacity:var(--sunset,0)}
-.reflections .windows {stroke:#ffe195;opacity:calc(var(--night,0) * .72);stroke-width:1.8}
 body:not([data-sky-ready]) .reflections path {transition:none}
 @keyframes glitter {
   0% {transform:translate(-2px,0);opacity:.12}

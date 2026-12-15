@@ -125,7 +125,7 @@ body:not([data-sky-ready]) :is(.dawn-band,.morning-light,.river),body:not([data-
  background:linear-gradient(#0b2052d4,#1c386e99 60%,#13254ba8);
  opacity:var(--night,0);
 }
-.panorama .air::after {opacity:calc(var(--night,0) * (1 - .56 * var(--sunset,0)))}
+.panorama .air::after {background:linear-gradient(#071435ed,#163566b5 var(--horizon),#0b2042bf);opacity:calc(var(--night,0) * (1 - .56 * var(--sunset,0)))}
 .interior .air::after {opacity:calc(.64 * var(--night,0))}
 .lamps {
  opacity:calc(.55 * var(--night,0));

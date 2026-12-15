@@ -126,11 +126,15 @@ export function useSeoul() {
   useLayoutEffect(() => {
     document.body.style.setProperty("--sun-x", daylight * 100 + "%");
     document.body.style.setProperty("--night", String(night));
+    // Office lights dim between 22:00 and 02:00, continuously across midnight.
+    const late = (m + 120) % 1440;
+    const occupancy = late < 240 ? 1 - late / 300 : Math.min(1, .2 + (late - 240) / 300);
+    document.body.style.setProperty("--occupancy", String(occupancy));
     const warmth = 1 - 0.72 * sky.cloud;
     document.body.style.setProperty("--dawn", String(dawn * warmth));
     document.body.style.setProperty("--morning", String(morning * warmth));
     document.body.style.setProperty("--sunset", String(sunset * warmth));
-  }, [night, dawn, morning, sunset, daylight, sky.cloud]);
+  }, [night, dawn, morning, sunset, daylight, sky.cloud, m]);
   useEffect(() => {
     const timer = setTimeout(() => {
       document.body.dataset.skyReady = "true";

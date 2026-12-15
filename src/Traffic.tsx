@@ -1,11 +1,9 @@
 import {Train} from "./Vehicles";
-import {Bridge} from "./Bridge";
+import {Bridge,bridgeView} from "./Bridge";
 // Track coordinates are in the original wallpaper pixels. Scale around
 // the vanishing point so the cars stay on the rails as they approach.
 function Rail({ portrait }: { portrait: boolean }) {
-  const [width, height, x, y, slope] = portrait
-    ? [941, 1672, 436, 939, 0.31]
-    : [1672, 941, 636, 658, 0.241];
+  const {width,height,vanishing:x,origin:y,slope}=bridgeView(portrait);
   const id = portrait ? "phone" : "wide";
   const base = y - x * slope;
   return (
@@ -14,7 +12,7 @@ function Rail({ portrait }: { portrait: boolean }) {
       viewBox={`0 0 ${width} ${height}`}
       preserveAspectRatio="none"
     >
-      <Bridge phone={portrait} origin={y} slope={slope} vanishing={x}>
+      <Bridge phone={portrait}>
         <g transform={`translate(${x} ${base})`}>
           <g className="commuter outbound">
             <Train distance={x} slope={slope-17/x} outbound/>

@@ -1,3 +1,4 @@
+import {Night} from "./Night";
 import {drivePlan} from "./traffic.mjs";
 import {Car} from "./Vehicles";
 import {memo, type CSSProperties} from "react";
@@ -29,32 +30,10 @@ export const Current=memo(function Current() {
   </svg>;
 });
 
-// Bounds measured in each original composition.
-const windows=[
-  [[116,490,12,18],[305,470,26,31],[349,462,21,40],[389,494,21,12],
-    [933,486,16,24],[963,500,16,11],[1281,495,10,15],[1397,491,27,15]],
-  [[100,805,14,9],[154,805,15,12],[202,786,14,27],[229,781,15,33],
-    [254,804,16,14],[481,808,13,12],[614,799,12,16],[818,804,8,10]]
-];
-function makeLights(blocks:number[][]) {
-  const groups=["","","",""];
-  blocks.forEach(([x,y,width,height],b)=>{
-    for(let i=0;i<width-2;i+=5) for(let j=0;j<height;j+=6) {
-      const seed=(b*37+i*13+j*17+i*j)%23;
-      if(seed<11) groups[seed%4]+="M"+(x+i)+" "+(y+j)+"h2.6";
-    }
-  });
-  return groups;
-}
-const lights=windows.map(makeLights);
-
 export const CityLife=memo(function CityLife(){
   return <>{["wide","tall"].map((view,i)=>
     <svg key={view} className={"bank "+view} viewBox={i?"0 0 941 1672":"0 0 1672 941"} preserveAspectRatio="none">
-      <g className="offices">
-        {lights[i].map((d,j)=><path key={j} d={d} strokeWidth="2.3" stroke={j===2?"#e6f6ff":"#ffda92"}
-          style={{opacity:"clamp(0, (var(--night,0) - "+(.16+j*.15)+") * 3, .85)"}}/>)}
-      </g>
+      <Night phone={Boolean(i)}/>
       {!i && <defs><clipPath id="road-behind-roofs" clipPathUnits="userSpaceOnUse">
         <path d="M0 0H1672V870L1496 801 1158 818V941H494V823L196 799 0 890Z"/>
       </clipPath></defs>}

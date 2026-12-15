@@ -3,17 +3,22 @@ import {Car} from "./Vehicles";
 import type {ReactNode} from "react";
 
 // The railway, two road lanes and girder share a vanishing point.
-export function Bridge({phone,origin,slope,vanishing,children}:{
-  phone:boolean;origin:number;slope:number;vanishing:number;children:ReactNode;
-}) {
+export function bridgeView(phone:boolean) {
+  // Positions of the existing pier shafts on the two seasonal paintings.
+  const piers=phone?[46,124,176,217,249,277,300,320,336,350,362]
+    :[63,183,259,325,389,433,467,492,513,529];
+  return phone
+    ? {width:941,height:1672,vanishing:436,origin:939,slope:.31,piers}
+    : {width:1672,height:941,vanishing:636,origin:658,slope:.241,piers};
+}
+
+export function Bridge({phone,children}:{phone:boolean;children:ReactNode}) {
+  const {origin,slope,vanishing,piers}=bridgeView(phone);
   const landing=phone?367:538;
   const end=phone?384:564;
   const y=(x:number,d:number)=>origin-slope*x+d*(1-x/vanishing);
   const strip=(a:number,b:number,to=end,from=0)=>
     `M${from} ${y(from,a)}L${to} ${y(to,a)}L${to} ${y(to,b)}L${from} ${y(from,b)}Z`;
-  // Positions of the existing pier shafts on the two seasonal paintings.
-  const piers=phone?[46,124,176,217,249,277,300,320,336,350,362]
-    :[63,183,259,325,389,433,467,492,513,529];
   const wire=piers.filter((_,i)=>i<5||i%2===0);
   const contact=(height:number)=>wire.map((x,i)=>{
     const a=wire[i-1]??-55;
