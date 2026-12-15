@@ -1,5 +1,5 @@
 // Approximate lunar elongation from mean angles at J2000 and the largest
-// longitude corrections. The artwork uses a fixed position, not an ephemeris.
+// longitude corrections. The artwork uses an illustrative arc, not an ephemeris.
 export function moonPhase(epoch) {
   const d = epoch / 86400000 - 10957.5;
   const rad = Math.PI / 180;
@@ -20,4 +20,10 @@ export function newYear(epoch) {
   const local = new Date(epoch + 9*3600000);
   return local.getUTCMonth() === 0 && local.getUTCDate() === 1 &&
     local.getUTCHours() === 0 && local.getUTCMinutes() < 5;
+}
+
+// Keep the moon clear of the central clock while it rises and sets.
+export function moonTop(epoch) {
+  const hour=((epoch/3600000+9+12)%24)-12;
+  return 12+Math.min(12,hour*hour*.23);
 }

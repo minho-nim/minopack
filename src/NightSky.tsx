@@ -1,11 +1,11 @@
-import {moonPhase,newYear} from "./nightSky.mjs";
+import {moonPhase,newYear,moonTop} from "./nightSky.mjs";
 import "./nightSky.css";
 
 export function NightSky({epoch, cloud, moving}:{epoch:number; cloud:number; moving:boolean}) {
   if (cloud >= .75) return null;
   const moon = moonPhase(epoch);
   return <div className="night-sky" style={{opacity:1-cloud/.75}}>
-    {moon.light>.01 && <svg className="lunar-disc" viewBox="0 0 40 40">
+    {moon.light>.01 && <svg className="lunar-disc" style={{top:moonTop(epoch)+"%"}} viewBox="0 0 40 40">
       <path fill="#fff4d7" d={moon.path} transform={moon.waxing?undefined:"translate(40 0) scale(-1 1)"}/>
     </svg>}
     {moving && cloud<.32 && <i className="shooting-star"/>}
