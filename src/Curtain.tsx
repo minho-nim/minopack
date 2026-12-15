@@ -5,10 +5,14 @@ import "./curtain.css";
 
 type Props={value:number;change:(v:number)=>void;cycle:()=>void;still:boolean;power:boolean;wind:number};
 type Grab={id:number;x:number;y:number;row:number;level:number;range:number;lift:number;tension:number;right:number;lastX:number;lastY:number;vertical:number;lastTime:number;speed:number;next:number};
-// Uneven seams and light/shadow planes follow the folds of the painted curtain.
-const pleats=[0,.095,.24,.34,.43,.58,.65,.84,.91,1];
-const tones=["#fff5e1","#ffe7c8","#d9ccca","#fff2d8","#fff6e6","#cec4c6","#ffebd0","#ecdad1","#fff0d6"];
-const opacity=[.96,.86,.76,.91,.82,.8,.88,.75,.89];
+// Each ridge is defined at the rail and at the hem. Offsetting the two
+// produces long, tapered planes of light as the curtain gathers on the right.
+const ridges=[0,.08,.2,.3,.4,.55,.68,.79,.91,1];
+const gathered=[0,.14,.28,.37,.48,.6,.69,.79,.87,1];
+// A common tint at shared seams keeps the shading continuous when unfolded.
+const tint=["#fffaf1","#fff3d9","#cfc0bf","#fff7e9","#fff3dc",
+  "#c6b8bc","#fff4df","#ffebce","#c2b8bb","#fff4e2"];
+const density=[.56,.32,.52,.45,.36,.46,.49,.32,.48,.38];
 const clamp=(v:number)=>Math.min(1,Math.max(0,v));
 const round=(v:number)=>Math.round(v*10)/10;
 
@@ -27,53 +31,60 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
   useLayoutEffect(()=>{level.current=shown;wake.current()},[shown]);
   useLayoutEffect(()=>{
     const cloth=svg.current!,button=handle.current!,studio=cloth.closest("#studio")!;
-    const paths=Array.from(cloth.querySelectorAll("path"));
+    const shape=cloth.querySelector<SVGPathElement>(".veil")!;
+    const reverse=cloth.querySelector<SVGPathElement>(".reverse")!;
+    const bottom=cloth.querySelector<SVGPathElement>(".hem")!;
+    const edgeLight=cloth.querySelector<SVGPathElement>(".selvedge")!;
+    const paint=cloth.querySelectorAll<SVGPathElement>(".wash");
     const rows=clothRows();
     const reduced=matchMedia("(prefers-reduced-motion:reduce)");
     let width=0,height=0,phone=false,frame=0,last=0,until=0;
     let center=.5;
     function draw(){
-      const opening=1-level.current/100;
-      const curl=opening*.72+.28;
+      // Use the simulated width, including overshoot, for the fabric's shape.
+      const spread=curtainWidth(1,phone,1);
+      const openness=clamp((spread-rows[16].x/width)/(spread-curtainWidth(1,phone,0)));
       const point=(x:number,y:number)=>round(x)+","+round(y);
-      const seam=(u:number)=>rows.map(({x,y,pinch},i)=>{
-        const t=i/16;
-        const slant=Math.sin(u*Math.PI)*t*(1-t)*(.45*opening+.16*Math.sin(9*u+3*t));
-        const fold=gatherFold(u+slant,center,pinch);
-        const px=width-x*(1-fold);
-        const roll=u<.35?Math.sin(u/.35*Math.PI)*.035:0;
-        const hem=.986-curl*(.085*(1-u)+roll)+.005*Math.sin(u*15);
-        const gripWeight=1-Math.min(1,Math.abs(u-center)*1.45);
-        const py=t*height*hem+y*(.62*(1-u)+.38*gripWeight);
-        return {x:px,y:py};
-      });
-      const seams=pleats.map(seam);
-      const tail=seams.map(line=>line[16]);
-      // A turned-back corner catches cooler light below the leading fold.
-      const corner=tail[0],turn=tail[3],drop=height*.048*curl;
-      const lip=point(corner.x+(turn.x-corner.x)*.74,corner.y+drop*.82);
-      paths[0].setAttribute("d",`M${point(corner.x,corner.y)} Q${point(corner.x,corner.y+drop*.4)} ${lip} L${point(turn.x,turn.y)} Q${point((turn.x+corner.x)/2,corner.y-drop*1.7)} ${point(corner.x,corner.y)} Z`);
-      const trace=(line:typeof corner[])=>line.map(p=>point(p.x,p.y)).join("L");
-      let left=trace(seams[0]);
-      for(let i=0;i<tones.length;i++){
-        const a=tail[i],b=tail[i+1];
-        const hem=point((a.x+b.x)/2,(a.y+b.y)/2+height*(i<3?-.004:.005)*curl);
-        const right=seams[i+1];
-        paths[i+1].setAttribute("d","M"+left+"Q"+hem+" "+trace(right.slice().reverse())+"Z");
-        left=trace(right);
+      type Point={x:number;y:number};
+      const xy=(p:Point)=>point(p.x,p.y);
+      const mix=(a:Point,b:Point,f:number)=>({x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f});
+      function trace(line:Point[]){
+        // Quadratic segments share tangents at the midpoints of each spring.
+        let d=xy(line[0]);
+        for(let i=1;i<line.length-2;i++){
+          d+="Q"+xy(line[i])+" "+xy(mix(line[i],line[i+1],.5));
+        }
+        return d+"Q"+xy(line[line.length-2])+" "+xy(line[line.length-1]);
       }
-      // Tapered paint strokes run along the folds, not across the room.
-      const brush=(j:number,k:number,from:number,to:number)=>{
-        const a=seams[j].slice(from,to+1),b=seams[k];
-        const inner=a.map((p,n)=>{
-          const q=b[n+from],mix=.6*Math.sin(Math.PI*n/(to-from));
-          return {x:p.x+(q.x-p.x)*mix,y:p.y+(q.y-p.y)*mix};
-        });
-        return "M"+trace(a)+"L"+trace(inner.reverse())+"Z";
-      };
-      paths[10].setAttribute("d",brush(2,1,1,15));
-      paths[11].setAttribute("d",brush(4,5,4,16));
-      paths[12].setAttribute("d",brush(7,6,0,13));
+      const seams=ridges.map((u,j)=>rows.map(({x,y,pinch},i)=>{
+        const t=i/16;
+        const drape=openness*(gathered[j]-u)*(1-t);
+        const arc=Math.sin(Math.PI*u)*t*(1-t)*(.32*openness+.13*Math.sin(10*u+3*t));
+        const fold=gatherFold(u+drape+arc,center,pinch);
+        const grip=1-Math.min(1,Math.abs(u-center)*1.45);
+        const hem=.977-(.017+.076*openness)*(1-u)+.009*Math.sin(17*u);
+        return {x:width-x*(1-fold),y:t*height*hem+y*(.62*(1-u)+.38*grip)};
+      }));
+      const tail=seams.map(line=>line[16]);
+      const [a,,b,c,d,,e,,f,g]=tail;
+      const depth=Math.min(height*.024,rows[16].x*.102)*(.27+.73*openness);
+      // The first fold rolls back into the main fabric instead of ending in
+      // a separate tube. Both faces follow the same curved edge.
+      const bend=(p:Point,h:number)=>point(p.x,p.y+depth*h);
+      const lead="M"+trace(seams[0]);
+      const lip="C"+bend(mix(a,b,.16),-.45)+" "+bend(b,-1.14)+" "+bend(c,-.73);
+      const rim=lip+"C"+bend(mix(c,d,.3),-.45)+" "+bend(mix(c,d,.32),.12)+" "+xy(d)
+        +"C"+bend(mix(d,e,.4),-.08)+" "+bend(mix(d,e,.79),.47)+" "+xy(e)
+        +"S"+bend(mix(e,f,.64),.05)+" "+xy(f)+"Q"+bend(mix(f,g,.57),.22)+" "+xy(g);
+      reverse.setAttribute("d","M"+xy(a)+lip+"Q"+bend(c,.25)+" "+bend(mix(b,c,.38),.31)
+        +"Q"+bend(mix(a,b,.24),.06)+" "+xy(a)+"Z");
+      shape.setAttribute("d",lead+rim+"L"+trace(seams[9].slice().reverse())+"Z");
+      edgeLight.setAttribute("d",lead+lip);
+      bottom.setAttribute("d","M"+xy(a)+rim);
+      paint.forEach((path,index)=>{
+        const side=seams[index],next=seams[index+1];
+        path.setAttribute("d","M"+trace(side)+"L"+trace(next.slice().reverse())+"Z");
+      });
       const widest=Math.max(...rows.map(r=>r.x+6),44);
       button.style.width=widest+"px";
       const edge=seams[0].map(p=>round(Math.max(0,widest-Math.max(44,width-p.x+6)))+"px "+round(p.y)+"px");
@@ -152,18 +163,32 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
   return <>
     <svg ref={svg} className="linen" aria-hidden="true" style={{"--airtime":(13-5*wind)+"s"} as CSSProperties}>
       <defs>
-        {tones.map((color,i)=><linearGradient key={color} id={"fold-"+i} x1="0" y1="0" x2=".95" y2=".12">
-          <stop stopColor={color}/>
-          <stop offset=".58" stopColor={color} stopOpacity=".94"/>
-          <stop offset="1" stopColor={tones[i+1]??color} stopOpacity=".88"/>
-        </linearGradient>)}
+        <linearGradient id="linen-day" x1="0" x2=".22" y1="0" y2="1">
+          <stop stopColor="#fffaf0" stopOpacity=".72"/>
+          <stop offset=".45" stopColor="#fff3de" stopOpacity=".54"/>
+          <stop offset=".79" stopColor="#fff1df" stopOpacity=".6"/>
+          <stop offset="1" stopColor="#ffe7cc" stopOpacity=".75"/>
+        </linearGradient>
+        <linearGradient id="linen-shade" x1="0" x2=".83" y1=".18" y2=".62">
+          <stop stopColor="#ffe9d6" stopOpacity=".8"/>
+          <stop offset=".68" stopColor="#decaba" stopOpacity=".79"/>
+          <stop offset="1" stopColor="#b5a2a0" stopOpacity=".84"/>
+        </linearGradient>
+        {ridges.slice(1).map((u,i)=>
+          <linearGradient key={u} id={"pleat-"+i} x1="0" x2="1" y1="0" y2=".08">
+            <stop stopColor={tint[i]} stopOpacity={density[i]}/>
+            <stop offset="1" stopColor={tint[i+1]} stopOpacity={density[i+1]}/>
+          </linearGradient>)}
+        <clipPath id="linen-outline"><use href="#linen-body"/></clipPath>
       </defs>
       <g className="fabric" strokeLinejoin="round">
-        <path fill="#b4a4a2" fillOpacity=".67" stroke="#fff0d8" strokeWidth="1"/>
-        {tones.map((color,i)=><path key={color} fill={"url(#fold-"+i+")"} fillOpacity={opacity[i]} stroke={color} strokeOpacity=".8" strokeWidth=".85"/>)}
-        <path fill="#fffaf1" opacity=".38"/>
-        <path fill="#ffdfb6" opacity=".25"/>
-        <path fill="#fffaf0" opacity=".48"/>
+        <path className="reverse" fill="url(#linen-shade)" stroke="none"/>
+        <path className="veil" id="linen-body" fill="url(#linen-day)"/>
+        <g clipPath="url(#linen-outline)">
+          {ridges.slice(1).map((u,i)=><path key={u} className="wash" fill={"url(#pleat-"+i+")"}/>)}
+        </g>
+        <path className="hem" fill="none" stroke="#ffebd2" opacity=".66" strokeWidth="1.8"/>
+        <path className="selvedge" fill="none" stroke="#fff9e9" strokeWidth="1.1" opacity=".94"/>
       </g>
     </svg>
     <button ref={handle} className="object curtain" role="slider" aria-label="커튼 닫힘"

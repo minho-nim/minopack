@@ -58,3 +58,17 @@
  .linen,.object.curtain {right:calc((100% - 100vw) / 2)}
  .linen {width:100vw;clip-path:polygon(0 0,100% 0,100% 100%,64% 100%,64% 90%,55% 90%,55% 67.5%,0 67.5%)}
 }
+
+/* Warm translucent linen at sunset, cool shadows beside the lamp at night. */
+.linen #linen-day stop {
+ transition:stop-color 5s ease;
+}
+.linen #linen-day stop:nth-child(2) {
+ stop-color:color-mix(in srgb,#fff3de,#ffb77e calc(var(--gold,0) * 68%));
+}
+.linen #linen-day stop:last-child {
+ stop-color:color-mix(in srgb,#ffe7cc,#ffb964 calc(var(--lamp,0) * var(--night,0) * 80%));
+}
+@media(prefers-reduced-motion:reduce){
+ .linen #linen-day stop {transition:none}
+}
