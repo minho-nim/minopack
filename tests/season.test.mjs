@@ -27,3 +27,14 @@ test("서울 날짜에 맞는 계절 원화와 환절기 혼합",()=>{
   assert.deepEqual(autumn.map(p=>p.name),["seoul","autumn"]);
   assert.ok(autumn[1].opacity>0 && autumn[1].opacity<1);
 });
+
+import {blossom} from "../src/season.mjs";
+test("벚꽃은 윤년에도 4월 초에 가장 짙고 봄 이외에는 보이지 않는다",()=>{
+  for(const year of [2026,2028]){
+    const day=Date.UTC(year,3,8)/86400000;
+    assert.equal(blossom(day),1);
+    assert.ok(blossom(day+6)>.5);
+    assert.equal(blossom(day+15),0);
+    assert.equal(blossom(day-90),0);
+  }
+});

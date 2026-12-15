@@ -35,9 +35,10 @@ export function Landscape({speed,dayIndex}:{speed:number,dayIndex:number}) {
         const layers=paint(source,phone,dayIndex,seasonal,skyline);
         node.dataset.phone=String(phone);
         shade.current!.replaceChildren();
-        layers.forEach(({canvas,clouds},i)=>{
+        layers.forEach(({canvas,clouds,cover},i)=>{
           const layer=node.children[i];
           layer.replaceChildren(canvas);
+          if(cover)layer.append(cover);
           clouds?.forEach((tile,n)=>{
             const band=document.createElement("div");
             band.className="cloud-band "+(n?"close":"distant");

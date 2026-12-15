@@ -40,3 +40,11 @@ export function seasonLayers(day) {
   }
   return [{name:"winter",opacity:1}];
 }
+
+// A short bloom around early April. The manual spring preset uses April 14.
+export function blossom(day) {
+  const year = new Date(day*86400000).getUTCFullYear();
+  const distance = Math.abs(day - Date.UTC(year,3,8)/86400000);
+  const t = Math.max(0,1-distance/15);
+  return t*t*(3-2*t);
+}

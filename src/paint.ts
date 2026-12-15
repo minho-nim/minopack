@@ -1,4 +1,4 @@
-import {foliage} from "./season.mjs";
+import {foliage,blossom} from "./season.mjs";
 import {scanlines} from "./landscape.mjs";
 
 function surface(width:number, height:number) {
@@ -91,6 +91,7 @@ function openRiver(ctx:CanvasRenderingContext2D,phone:boolean,start:number) {
 // backing strip are kept for each layer. No per-frame pixel reads.
 export function paint(image:HTMLImageElement, phone:boolean, dayIndex:number, seasonal:{image:HTMLImageElement,opacity:number}[], skyline:HTMLImageElement|null) {
   const w=image.naturalWidth,h=image.naturalHeight;
+  const bloom=blossom(dayIndex);
   const [red,green,blue,grey]=foliage(dayIndex);
   const edges=scanlines(phone,w,h);
   const cuts=[new Uint16Array(w), ...edges, new Uint16Array(w).fill(h)];
@@ -162,17 +163,26 @@ export function paint(image:HTMLImageElement, phone:boolean, dayIndex:number, se
       // Restrict the seasonal tint to vegetation, preserving glass and blue water.
       for (let y=first;y<last;y++) {
         const island=skyline && x>(phone?590:1160) && y+start>=bank && y+start<(phone?894:597);
-        if (!island && (!phone || y+start<1220)) continue;
+        // The Yongsan plate replaces parts of the seasonal paintings.
+        // Bring its wooded hill and tree line into the same calendar.
+        const far=skyline && y+start>=topEdge && y+start<bank;
+        if (!island && !far && (!phone || y+start<1220)) continue;
         const i=(y*w+x)*4, p=data.data;
         const r=p[i],g=p[i+1],b=p[i+2];
         const hill=index===1 && x/w>.55 && x/w<.82;
         const mask=clamp((g-r-3)/16)*clamp((g-b+(hill?26:4))/15);
         if (!mask) continue;
         const mean=(r+g*2+b)/4;
-        const scale=mask*(island ? .82 : hill ? .58 : 1);
+        const scale=mask*(island ? .82 : hill ? .62 : far ? .72 : 1);
         p[i]+=scale*(red+(mean-r)*grey);
         p[i+1]+=scale*(green+(mean-g)*grey);
         p[i+2]+=scale*(blue+(mean-b)*grey);
+        if (bloom && (island || (far && y+start>bank-(phone?11:19)))) {
+          const flowers=bloom*mask*clamp(Math.sin(x*.105)+Math.cos(y*.31)-.48)*.68;
+          p[i]+=(250-r)*flowers;
+          p[i+1]+=(203-g)*flowers;
+          p[i+2]+=(214-b)*flowers;
+        }
       }
       for (let y=0;y<first;y++) pixels[y*w+x]=0;
       // Continue the texture into the occluded area, reflecting only local
@@ -183,6 +193,32 @@ export function paint(image:HTMLImageElement, phone:boolean, dayIndex:number, se
       }
     }
     ctx.putImageData(data,0,0);
-    return {canvas};
+    if (index!==4) return {canvas};
+    // Sample the narrow grass strip once. Dark trunks and shrubs remain
+    // visible through snow and the curved road stays clear.
+    const topRow=phone?1060:700, rows=phone?70:96;
+    const cover=surface(w,rows);
+    const frost=cover.createImageData(w,rows);
+    for(let x=0;x<w;x++){
+      const u=x/w;
+      const edge=phone?7*(2*u-1)**2:Math.pow((u-.55),2)*128;
+      const far=(phone?1076:738)-edge*.55;
+      const close=(phone?1125:788)-edge;
+      for(let y=topRow;y<topRow+rows;y++){
+        const offset=((y-start)*w+x)*4;
+        const luma=(data.data[offset]+data.data[offset+1]*2+data.data[offset+2])/4;
+        const alpha=clamp((luma-88)/98)*clamp((y-far)/5)*clamp((close-y)/7);
+        const pos=((y-topRow)*w+x)*4;
+        frost.data[pos]=240;
+        frost.data[pos+1]=247;
+        frost.data[pos+2]=255;
+        frost.data[pos+3]=alpha*255;
+      }
+    }
+    cover.putImageData(frost,0,0);
+    cover.canvas.className="park-snow";
+    cover.canvas.style.top=topRow/h*100+"%";
+    cover.canvas.style.height=rows/h*100+"%";
+    return {canvas,cover:cover.canvas};
   });
 }

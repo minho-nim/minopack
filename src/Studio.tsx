@@ -60,6 +60,8 @@ function startMusic(ctx: AudioContext) {
 }
 
 type StudioProps = {
+  sky:{kind:string;strength:number;cloud:number};
+  power:boolean;
   phase: string;
   time: string;
   wind: number;
@@ -68,7 +70,7 @@ type StudioProps = {
   link: (app: AppInfo) => ReactNode;
 };
 
-export function Studio({ phase, time, wind, still, pinned, link }: StudioProps) {
+export function Studio({ sky, power, phase, time, wind, still, pinned, link }: StudioProps) {
   const section = useRef<HTMLElement>(null),
     dialog = useRef<HTMLDialogElement>(null);
   const stop = useRef<() => void>(undefined);
@@ -228,8 +230,13 @@ export function Studio({ phase, time, wind, still, pinned, link }: StudioProps) 
   return createPortal(
     <section id="studio" ref={section} aria-label="내 작업실">
       <div className={"studio-view " + phase + (lit ? " illuminated" : "")}>
-        <div className="desk-art" data-playing={playing} data-drawn={drawn}
-          style={{"--lamp": brightness/100, "--closed":curtain/100, "--breeze": (19 - 10 * wind) + "s"} as CSSProperties}>
+        <div className="desk-art" data-power={power} data-playing={playing} data-drawn={drawn}
+          style={{"--overcast":sky.cloud, "--lamp": brightness/100, "--closed":curtain/100, "--breeze": (19 - 10 * wind) + "s"} as CSSProperties}>
+          {(sky.kind==="비" || sky.kind==="뇌우") && <div className="window-rain" aria-hidden="true">
+            {Array.from({length:power?12:Math.round(22+sky.strength*52)},(_,i)=>
+              <i key={i} style={{left:(i*61.803%99)+"%",top:(i*37.73%97)+"%",
+                width:2+(i*17%5)+"px",animationDuration:13+i%13+"s",animationDelay:-i*2.17+"s"}}/>)}
+          </div>}
           <div className="drape" aria-hidden="true"><div /></div>
           <div className="interior">
             <div className="air"><div className="morning-light" /></div>

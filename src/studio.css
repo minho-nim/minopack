@@ -473,3 +473,42 @@ body[data-still] #studio * {animation:none;transition:none}
  .monitor-view .app-icon {width:25px}
  .monitor-view .word-symbol {font-size:9px}
 }
+
+/* Glass sits behind the curtain. Reflections stay inside the monitor bezel. */
+.window-rain {position:absolute;inset:0 0 25%;overflow:hidden;pointer-events:none}
+@media(max-aspect-ratio:1/1){.window-rain {bottom:41%}}
+.window-rain i {
+ position:absolute;aspect-ratio:.85;border-radius:60% 42% 54% 48%;
+ background:linear-gradient(160deg,#082b4b66,transparent 48%,#effaff7d);
+ box-shadow:inset 0 -1px 1px #fff9,0 1px 1px #00203d52;
+ opacity:.58;
+}
+@media(prefers-reduced-motion:no-preference){
+ body.at-desk:not([data-still]) [data-power=false] .window-rain i:nth-child(5n) {
+   animation-name:glass-slide;animation-iteration-count:infinite;
+ }
+}
+@keyframes glass-slide {
+ 0%,100%{opacity:0}
+ 12%,49%{opacity:.65;transform:translateY(0)}
+ 56%,69%{transform:translateY(14px) scaleY(1.27)}
+ 90%{opacity:.45;transform:translate(-1px,56px) scaleY(1.6)}
+ 100%{transform:translate(-2px,82px)}
+}
+.interior .air::before {background:linear-gradient(115deg,#ffc88c8c,#f8b6853b 54%,#74437c44)}
+.interior .air {background:rgb(41 67 92 / calc(.14 * var(--overcast)))}
+.desk-art::after {
+ content:"";position:absolute;pointer-events:none;inset:83.3% 0 1%;
+ background:linear-gradient(110deg,transparent 36%,#303b5e54 56%,transparent 61%,#4445644a 67%,#39425b77);
+ transform-origin:right center;transform:scaleX(calc(.35 + .65 * var(--closed)));
+ opacity:calc(var(--closed) * (1 - var(--night,0)) * (1 - var(--overcast)));
+ transition:transform .8s,opacity .6s;
+}
+@media(max-aspect-ratio:1/1){.desk-art::after{inset:75% 3% 16%}}
+.desk-screen::after {
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(113deg,transparent 50%,#deefff40 66%,#fffffa4d 72%,transparent 72.5%,transparent 74%,#fff7e938 75%,transparent 95%);
+ opacity:calc(.52 * (1 - var(--night,0)) * (1 - .68 * var(--closed)));
+ transition:opacity .7s;
+}
+.desk-art:has([data-dragging=true])::after {transition:none}

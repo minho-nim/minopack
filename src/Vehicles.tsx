@@ -83,6 +83,10 @@ export function Car({index,bridge=false,inbound=false,slope=0}:{
     </g>)}
     <path d={`M-12 -3l${-depth*.24} ${-rise*.24} M${-12-depth} ${-3-rise}l${depth*.24} ${rise*.24}`} stroke={left?"#fff4c6":"#fa694e"} strokeWidth="1.4"/>
     <g className="headlights" transform={`scale(${front} 1)`}>
+      <g className="wet-lights">
+        <ellipse cx="16" cy="3" rx="9" ry="1.6" fill="#ffedbd"/>
+        <ellipse cx="-13" cy="3" rx="4" ry="1.3" fill="#ff6449"/>
+      </g>
       <path className="beam" d="M12 -4L39 -4Q45 -1 38 2L12 -2Z" fill="url(#head-beam)" />
       <circle cx="-12" cy="-3.5" r="1.65" fill="#ff6348"/>
       <circle cx="12" cy="-3" r="1.55" fill="#fff7c5"/>

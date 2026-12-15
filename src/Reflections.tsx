@@ -6,7 +6,7 @@ export function flecks(x:number, y:number, spread:number, length:number, count:n
     const n=i*3+phase;
     const depth=((n*37)%101)/101;
     const left=x+Math.sin(n*19.7+x)*spread*(.3+depth);
-    const width=(2+depth*13)*(.55+.45*Math.sin(n*7.3));
+    const width=(2+depth*Math.min(13,spread*1.5))*(.55+.45*Math.sin(n*7.3));
     d+="M"+left.toFixed(1)+" "+(y+length*depth).toFixed(1)+"h"+width.toFixed(1);
   }
   return d;

@@ -19,7 +19,7 @@ const windows=blocks.map(([x,y,w],i)=>{
   }
   return <g key={x} style={{opacity:`clamp(0,(var(--night,0) - ${.12+i*17%51/100}) * 3,1)`}}>
     {panes.map((d,j)=><path key={j} d={d} stroke={["#ffd494","#fff0cc","#c3e8ff"][j]}
-      opacity={j===0?".75":"var(--occupancy,1)"}/>)}
+      opacity={j===0?".75":`clamp(0,(var(--occupancy,1) - ${(i*7+j*3)%10/20}) * 1.7,1)`}/>)}
   </g>;
 });
 
@@ -31,7 +31,7 @@ export function Night({phone}:{phone:boolean}) {
   const lastPier=piers[piers.length-1];
   const water=phone?844:549;
   const sources=blocks.filter(([x])=>x>=576 && x<(phone?875:1140))
-    .map(([x,,w])=>[(x+w/2)*(phone?941/1450:1),water,6,18+(x*13)%63]);
+    .map(([x,,w])=>[(x+w/2)*(phone?941/1450:1),water,4+x%9,12+(x*13)%63]);
   // Start below each pier, and stop short of the near shore.
   for(const x of piers.slice(phone?1:2)) {
     const start=y(x,91);
@@ -69,9 +69,14 @@ export function Night({phone}:{phone:boolean}) {
         <ellipse cy="-4" rx="36" ry="6" fill={`url(#${glow})`} opacity=".55"/>
         <ellipse cy="36" rx="18" ry="21" fill={`url(#${glow})`} opacity=".72"/>
       </g>)}
+      <g opacity="var(--occupancy,1)">
+        {sources.slice(0,phone?6:10).map(([x,start,w,len])=>
+          <ellipse key={x} cx={x} cy={start+len*.36} rx={w*2} ry={len*.85}
+            fill={`url(#${glow})`} opacity=".22"/>)}
+      </g>
       <g className="light-trails" strokeWidth="1.5" strokeLinecap="round">
         {phases.map(p=><path key={p} stroke={p===2?"#bbddff":"#ffce86"}
-          d={sources.map(([x,start,w,len])=>flecks(x,start,w,len,10,p)).join("")}/>)}
+          d={sources.map(([x,start,w,len],i)=>flecks(x,start,w,len,4+(i*13)%9,p+3*i)).join("")}/>)}
       </g>
       <g className="boulevard">
         {(phone?[[366,1006],[733,1010]]:[[660,668],[1317,674]]).map(([x,h])=>

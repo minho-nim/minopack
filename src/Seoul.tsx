@@ -1,3 +1,4 @@
+import "./surfaces.css";
 import {sceneDay,sceneTime,sceneSky} from "./scenery.mjs";
 import type {Scenery} from "./Scenery";
 import {Ferry} from "./Ferry";
@@ -309,6 +310,7 @@ export const Scene = memo(function Scene({
     >
       <div className="panorama" ref={panorama}>
         <Landscape speed={rates.clouds * pace} dayIndex={dayIndex} />
+        {strength>0 && <div className={"street-surface "+(snow?"snow":"rain")}/>}
         <div className="river-glow" />
         {!settings.power && <Current />}
         <Traffic portrait={portrait}/>
