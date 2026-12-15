@@ -18,7 +18,8 @@
 }
 .linen {
  pointer-events:none;
- opacity:calc(.95 - .17 * var(--night,0));
+ clip-path:polygon(0 0,100% 0,100% 100%,59.3% 100%,59.1% 89.6%,55% 89.6%,55% 100%,53% 100%,53% 67.5%,25.5% 67.5%,25.5% 100%,23.8% 100%,23.8% 89.6%,19.3% 89.6%,19.3% 100%,10% 100%,8.7% 83.5%,15% 71.5%,16.1% 71%,15.7% 75.6%,16% 78%,21% 75.6%,22.3% 73%,20% 69.5%,18.1% 68.9%,17% 66%,15.9% 66%,14.6% 69.5%,7.1% 81.7%,7% 84%,9% 100%,0 100%);
+ opacity:calc(.98 - .17 * var(--night,0));
  filter:brightness(calc(1 - .58 * var(--night,0) - .12 * var(--overcast)));
  transform-origin:100% 0;
 }
@@ -38,7 +39,7 @@
  }
  .sill::before {height:5%}
  .linen,.object.curtain {height:69.5%}
- .linen {clip-path:polygon(0 0,100% 0,100% 100%,68.4% 100%,68.4% 86.3%,0 86.3%)}
+ .linen {clip-path:polygon(0 0,100% 0,100% 100%,68.4% 100%,68.4% 86.3%,29% 86.3%,29% 100%,10% 100%,6% 94%,13% 89%,16% 93%,26% 90%,23% 86%,18% 85%,15% 85%,5% 93%,4% 94%,9% 100%,0 100%)}
 }
 @media(prefers-reduced-motion:no-preference){
  body.at-desk:not([data-still]) .desk-art[data-power=false]:not(:has(.curtain[data-dragging=true])) .linen .fabric {
@@ -55,5 +56,5 @@
 /* Keep the fabric reachable when a landscape crop hides the right wall. */
 @media(min-aspect-ratio:1001/1000) and (max-aspect-ratio:135/100){
  .linen,.object.curtain {right:calc((100% - 100vw) / 2)}
- .linen {width:100vw;clip-path:polygon(0 0,100% 0,100% 100%,60% 100%,60% 67%,0 67%)}
+ .linen {width:100vw;clip-path:polygon(0 0,100% 0,100% 100%,64% 100%,64% 90%,55% 90%,55% 67.5%,0 67.5%)}
 }

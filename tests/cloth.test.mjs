@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {advanceCloth,clothRows,gatherFold,releaseCloth} from "../src/cloth.mjs";
+import {advanceCloth,clothRows,gatherFold,releaseCloth,curtainWidth,liftRow} from "../src/cloth.mjs";
 
 test("커튼을 당긴 지점이 먼저 움직이고 놓으면 주름이 가라앉는다",()=>{
  const rows=clothRows(),targets=rows.map(()=>({x:100,y:0}));
@@ -45,4 +45,18 @@ test("밑단이 늦게 따라오며, 놓기 직전 속도와 방향으로 관성
  assert.ok(kick(900)>kick(100));
  assert.ok(kick(-900)<0);
  assert.ok(kick(900,450)<1);
+});
+
+test("커튼은 창 너비 대부분을 덮고 아래를 잡을수록 더 높이 올라간다",()=>{
+ for(const phone of [true,false]){
+  assert.ok(curtainWidth(1,phone,0)>curtainWidth(0,phone,0));
+  assert.ok(curtainWidth(.5,phone,1)>.9);
+ }
+ assert.equal(Math.abs(liftRow(0,.75,-250,600)),0);
+ assert.ok(liftRow(.75,.75,-250,600)<-180);
+ assert.ok(liftRow(.2,.2,-250,600)>-100);
+ const rows=clothRows();
+ releaseCloth(rows,12,0,0,-850);
+ assert.ok(rows[16].vy<0);
+ assert.equal(rows[0].vy,0);
 });

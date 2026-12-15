@@ -10,13 +10,13 @@ export function gatherFold(u,center,pinch){
 }
 
 // Ignore old motion if the hand stopped before letting go.
-export function releaseCloth(rows,row,speed,age){
+export function releaseCloth(rows,row,speed,age,vertical=0){
   const impulse=220*Math.tanh(speed/950)*Math.exp(-Math.max(0,age)/75);
   rows.forEach((r,i)=>{
     const t=i/(rows.length-1);
     const weight=t*(.6+.4*Math.exp(-((i-row)**2)/16));
     r.vx+=impulse*weight;
-    r.vy-=Math.abs(impulse)*weight*t*.72;
+    r.vy+=(320*Math.tanh(vertical/900)*Math.exp(-Math.max(0,age)/75)-Math.abs(impulse)*.72)*weight*t;
   });
 }
 
@@ -37,4 +37,21 @@ export function advanceCloth(rows,targets,held,dt){
     r.x=Math.max(12,r.x+r.vx*dt);
     r.y+=r.vy*dt;
   }
+}
+
+// The gathered edge follows the slanted cut in the studio illustration.
+export function curtainWidth(t,portrait,amount){
+  const open=portrait ? .044+.12*t+.104*t**4 : .03+.064*t+.043*t**4;
+  return open+(.94-open)*amount;
+}
+
+// Pull the material above the grip taut, allowing the portion below to hang.
+// The grip stays on the same row even as it travels towards the rail.
+export function liftRow(t,grip,dy,height){
+  const at=Math.max(.04,grip);
+  const limit=height*(dy<0?at*.78:.16);
+  const travel=limit*Math.tanh(dy/limit);
+  if(t<=at)return travel*t/at;
+  const free=(t-at)/Math.max(.01,1-at);
+  return travel*(1-(dy<0 ? .24 : .92)*free**1.45);
 }

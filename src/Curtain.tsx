@@ -1,12 +1,14 @@
 import {useLayoutEffect,useRef,useState,type PointerEvent,type CSSProperties} from "react";
 import {clampLevel,stepLevel} from "./studioLevels.mjs";
-import {clothRows,advanceCloth,gatherFold,releaseCloth} from "./cloth.mjs";
+import {clothRows,advanceCloth,gatherFold,releaseCloth,curtainWidth,liftRow} from "./cloth.mjs";
 import "./curtain.css";
 
 type Props={value:number;change:(v:number)=>void;cycle:()=>void;still:boolean;power:boolean;wind:number};
-type Grab={id:number;x:number;y:number;row:number;level:number;range:number;lift:number;tension:number;right:number;top:number;height:number;lastX:number;lastTime:number;speed:number;next:number};
-const pleats=[0,.19,.29,.48,.72,.84,1];
-const tones=["#fff3dc","#f8e8d8","#fff5e5","#ffecd4","#fff8eb","#f7e3ce"];
+type Grab={id:number;x:number;y:number;row:number;level:number;range:number;lift:number;tension:number;right:number;lastX:number;lastY:number;vertical:number;lastTime:number;speed:number;next:number};
+// Uneven seams and light/shadow planes follow the folds of the painted curtain.
+const pleats=[0,.095,.24,.34,.43,.58,.65,.84,.91,1];
+const tones=["#fff5e1","#ffe7c8","#d9ccca","#fff2d8","#fff6e6","#cec4c6","#ffebd0","#ecdad1","#fff0d6"];
+const opacity=[.96,.86,.76,.91,.82,.8,.88,.75,.89];
 const clamp=(v:number)=>Math.min(1,Math.max(0,v));
 const round=(v:number)=>Math.round(v*10)/10;
 
@@ -15,7 +17,7 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
   const handle=useRef<HTMLButtonElement>(null);
   const grab=useRef<Grab|null>(null);
   const moved=useRef(false);
-  const release=useRef<{row:number;speed:number;age:number}|null>(null);
+  const release=useRef<{row:number;speed:number;vertical:number;age:number}|null>(null);
   // Preview locally during a gesture. Persist one value only after release.
   const [preview,setPreview]=useState<number|null>(null);
   const dragging=preview!==null;
@@ -31,28 +33,51 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
     let width=0,height=0,phone=false,frame=0,last=0,until=0;
     let center=.5;
     function draw(){
-      // Folds fan out towards the free edge. The lifted corner has a rolled hem.
-      const lines=(u:number)=>rows.map(({x,y,pinch},i)=>{
-        const t=i/(rows.length-1);
-        const normal=u+.035*Math.sin(11*u+4*t)*Math.sin(Math.PI*u)*t;
-        const fold=gatherFold(normal,center,pinch);
+      const opening=1-level.current/100;
+      const curl=opening*.72+.28;
+      const point=(x:number,y:number)=>round(x)+","+round(y);
+      const seam=(u:number)=>rows.map(({x,y,pinch},i)=>{
+        const t=i/16;
+        const slant=Math.sin(u*Math.PI)*t*(1-t)*(.45*opening+.16*Math.sin(9*u+3*t));
+        const fold=gatherFold(u+slant,center,pinch);
         const px=width-x*(1-fold);
-        const py=t*height*(.92+.065*u)+y*(1-u)+height*t**6*(.009*Math.sin(u*18));
-        return round(px)+","+round(py);
+        const roll=u<.35?Math.sin(u/.35*Math.PI)*.035:0;
+        const hem=.986-curl*(.085*(1-u)+roll)+.005*Math.sin(u*15);
+        const gripWeight=1-Math.min(1,Math.abs(u-center)*1.45);
+        const py=t*height*hem+y*(.62*(1-u)+.38*gripWeight);
+        return {x:px,y:py};
       });
-      // Adjacent panels share a seam. Sample each seam just once per frame.
-      let left=lines(0);
-      for(let i=0;i<paths.length;i++){
-        const mid=(pleats[i]+pleats[i+1])/2;
-        const right=lines(pleats[i+1]);
-        const hemX=width-rows[16].x*(1-mid);
-        const hemY=height*(.945+.061*mid)+rows[16].y*(1-mid);
-        paths[i].setAttribute("d","M"+left.join("L")+"Q"+round(hemX)+","+round(hemY)+" "+right.slice().reverse().join("L")+"Z");
-        left=right;
+      const seams=pleats.map(seam);
+      const tail=seams.map(line=>line[16]);
+      // A turned-back corner catches cooler light below the leading fold.
+      const corner=tail[0],turn=tail[3],drop=height*.048*curl;
+      const lip=point(corner.x+(turn.x-corner.x)*.74,corner.y+drop*.82);
+      paths[0].setAttribute("d",`M${point(corner.x,corner.y)} Q${point(corner.x,corner.y+drop*.4)} ${lip} L${point(turn.x,turn.y)} Q${point((turn.x+corner.x)/2,corner.y-drop*1.7)} ${point(corner.x,corner.y)} Z`);
+      const trace=(line:typeof corner[])=>line.map(p=>point(p.x,p.y)).join("L");
+      let left=trace(seams[0]);
+      for(let i=0;i<tones.length;i++){
+        const a=tail[i],b=tail[i+1];
+        const hem=point((a.x+b.x)/2,(a.y+b.y)/2+height*(i<3?-.004:.005)*curl);
+        const right=seams[i+1];
+        paths[i+1].setAttribute("d","M"+left+"Q"+hem+" "+trace(right.slice().reverse())+"Z");
+        left=trace(right);
       }
-      const widest=Math.max(...rows.map(r=>r.x),44);
+      // Tapered paint strokes run along the folds, not across the room.
+      const brush=(j:number,k:number,from:number,to:number)=>{
+        const a=seams[j].slice(from,to+1),b=seams[k];
+        const inner=a.map((p,n)=>{
+          const q=b[n+from],mix=.6*Math.sin(Math.PI*n/(to-from));
+          return {x:p.x+(q.x-p.x)*mix,y:p.y+(q.y-p.y)*mix};
+        });
+        return "M"+trace(a)+"L"+trace(inner.reverse())+"Z";
+      };
+      paths[10].setAttribute("d",brush(2,1,1,15));
+      paths[11].setAttribute("d",brush(4,5,4,16));
+      paths[12].setAttribute("d",brush(7,6,0,13));
+      const widest=Math.max(...rows.map(r=>r.x+6),44);
       button.style.width=widest+"px";
-      button.style.setProperty("--edge",rows.map((r,i)=>round(Math.max(0,widest-Math.max(44,r.x+7)))+"px "+i*100/16+"%").join(","));
+      const edge=seams[0].map(p=>round(Math.max(0,widest-Math.max(44,width-p.x+6)))+"px "+round(p.y)+"px");
+      button.style.setProperty("--edge",edge.join(","));
     }
     function tick(now:number){
       frame=0;
@@ -68,19 +93,17 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
       }
       const speed=moving&&!quiet?held.speed*Math.exp(-Math.max(0,now-held.lastTime)/85):0;
       if(release.current){
-        const {row,speed,age}=release.current;
-        if(!quiet)releaseCloth(rows,row,speed,age);
+        const {row,speed,age,vertical}=release.current;
+        if(!quiet)releaseCloth(rows,row,speed,age,vertical);
         release.current=null;
       }
       const targets=rows.map((_,i)=>{
         const t=i/16;
-        const gather=phone ? .09+.15*t**1.45 : .045+.085*t**1.45;
-        const span=(phone ? .60 : .435)-gather;
-        const lift=held?held.lift*Math.exp(-((i-held.row)**2)/23)*Math.min(1,t*4):0;
-        const tension=held?held.tension*Math.exp(-((i-held.row)**2)/15):0;
+        const lift=held?liftRow(t,held.row/16,held.lift,height):0;
+        const tension=held?held.tension*Math.exp(-((i-held.row)**2)/20)*Math.min(1,t*5):0;
         const pinch=moving?Math.exp(-((i-held.row)**2)/10)*Math.min(1,t*6):0;
-        const flutter=18*Math.tanh(Math.abs(speed)/900)*t**3*(1-pinch);
-        return {x:Math.max(22,width*(gather+span*amount)+Math.abs(lift)*.25+tension),
+        const flutter=28*Math.tanh(Math.abs(speed)/900)*t**3*(1-pinch);
+        return {x:Math.max(22,width*curtainWidth(t,phone,amount)+Math.abs(lift)*.14+tension),
           y:lift-flutter,pinch};
       });
       if(!last||quiet||now>=until){
@@ -121,7 +144,7 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
     if(!g||g.id!==e.pointerId)return;
     grab.current=null;
     if(e.type==="pointerup"&&moved.current){
-      release.current={row:g.row,speed:g.speed,age:e.timeStamp-g.lastTime};
+      release.current={row:g.row,speed:g.speed,vertical:g.vertical,age:e.timeStamp-g.lastTime};
       change(g.next);
     }
     setPreview(null);wake.current();
@@ -129,16 +152,18 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
   return <>
     <svg ref={svg} className="linen" aria-hidden="true" style={{"--airtime":(13-5*wind)+"s"} as CSSProperties}>
       <defs>
-        <linearGradient id="linen-light" x1="0" y1="0" x2="1" y2=".02">
-          <stop stopColor="#fffbf2" stopOpacity=".89"/>
-          <stop offset=".19" stopColor="#fff9ed" stopOpacity=".93"/>
-          <stop offset=".31" stopColor="#fff7ea" stopOpacity=".82"/>
-          <stop offset=".43" stopColor="#fff5e7" stopOpacity=".75"/>
-          <stop offset=".86" stopColor="#d3cdd1" stopOpacity=".62"/>
-        </linearGradient>
+        {tones.map((color,i)=><linearGradient key={color} id={"fold-"+i} x1="0" y1="0" x2=".95" y2=".12">
+          <stop stopColor={color}/>
+          <stop offset=".58" stopColor={color} stopOpacity=".94"/>
+          <stop offset="1" stopColor={tones[i+1]??color} stopOpacity=".88"/>
+        </linearGradient>)}
       </defs>
-      <g className="fabric">
-        {tones.map(color=><path key={color} fill="url(#linen-light)" stroke={color} strokeOpacity=".66" strokeWidth=".8"/>)}
+      <g className="fabric" strokeLinejoin="round">
+        <path fill="#b4a4a2" fillOpacity=".67" stroke="#fff0d8" strokeWidth="1"/>
+        {tones.map((color,i)=><path key={color} fill={"url(#fold-"+i+")"} fillOpacity={opacity[i]} stroke={color} strokeOpacity=".8" strokeWidth=".85"/>)}
+        <path fill="#fffaf1" opacity=".38"/>
+        <path fill="#ffdfb6" opacity=".25"/>
+        <path fill="#fffaf0" opacity=".48"/>
       </g>
     </svg>
     <button ref={handle} className="object curtain" role="slider" aria-label="커튼 닫힘"
@@ -149,9 +174,9 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
         const rect=svg.current!.getBoundingClientRect();
         const y=clamp((e.clientY-rect.top)/rect.height);
         const phone=matchMedia("(max-aspect-ratio:1/1)").matches;
-        const span=phone ? .51-.15*y**1.45 : .39-.085*y**1.45;
+        const span=curtainWidth(y,phone,1)-curtainWidth(y,phone,0);
         grab.current={id:e.pointerId,x:e.clientX,y:e.clientY,level:value,row:y*16,lift:0,tension:0,
-          right:rect.right,top:rect.top,height:rect.height,lastX:e.clientX,lastTime:e.timeStamp,
+          right:rect.right,lastX:e.clientX,lastY:e.clientY,vertical:0,lastTime:e.timeStamp,
           speed:0,next:value,range:rect.width*span};
         moved.current=false;e.currentTarget.setPointerCapture(e.pointerId);
       }}
@@ -164,13 +189,14 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
         const dt=Math.max(4,e.timeStamp-g.lastTime);
         const velocity=(g.lastX-e.clientX)*1000/dt;
         g.speed+=(velocity-g.speed)*(1-Math.exp(-dt/42));
+        g.vertical+=((e.clientY-g.lastY)*1000/dt-g.vertical)*(1-Math.exp(-dt/42));
+        g.lastY=e.clientY;
         g.lastTime=e.timeStamp;
         g.lastX=e.clientX;
-        g.lift=45*Math.tanh(dy/55);
-        g.row=16*clamp((e.clientY-g.top-g.lift*.7)/g.height);
+        g.lift=dy;
         const next=clampLevel(g.level+100*dx/g.range);
         const excess=dx-(next-g.level)*g.range/100;
-        g.tension=32*Math.tanh(excess/60);
+        g.tension=68*Math.tanh(excess/72);
         g.next=next;setPreview(next);wake.current();
       }}
       onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}
