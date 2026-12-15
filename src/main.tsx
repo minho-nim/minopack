@@ -1,3 +1,4 @@
+import {matchesApp} from "./appSearch.mjs";
 import { Board } from "./Board";
 import { Studio, moveToStudio } from "./Studio";
 import { Scene, useSeoul } from "./Seoul";
@@ -39,6 +40,7 @@ import { KEY, defaults, normalize, move, opened } from "./state.mjs";
 import "./style.css";
 import { BoardDim, Panel, usePanel } from "./Panel";
 import "./panel.css";
+import "./library.css";
 import {SceneryControls,useScenery} from "./Scenery";
 type Kit = {
   version: number;
@@ -328,9 +330,7 @@ function App() {
     (a) =>
       (!pinnedOnly || kit.pinned.includes(a.id)) &&
       (filter === "전체" || a.category === filter) &&
-      (a.name + " " + a.short + " " + a.description)
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()),
+      matchesApp(a,query),
   );
   const nav = (
     <>
@@ -378,8 +378,10 @@ function App() {
   );
   const quick = (a: AppInfo) => (
     <div className="quick">
-      <a href={"#/app/" + a.id}>앱 소개</a>
+      <span>{a.category}</span>
+      <a href={"#/app/" + a.id} aria-label={a.name+" 앱 소개"}>앱 소개</a>
       <a
+        aria-label={a.name+" 열기 (새 탭)"}
         href={a.url}
         target="_blank"
         rel="noopener noreferrer"
@@ -832,18 +834,11 @@ function App() {
           <>
             <button
               className="filter-toggle"
-              onClick={() => {
-                if (toolsOpen) {
-                  setQuery("");
-                  setPinnedOnly(false);
-                  setFilter("전체");
-                }
-                setToolsOpen(!toolsOpen);
-              }}
+              onClick={() => setToolsOpen(!toolsOpen)}
               aria-expanded={toolsOpen}
             >
               {toolsOpen ? <X /> : <List />}
-              {toolsOpen ? "닫기" : "필터"}
+              {toolsOpen ? "접기" : (query || pinnedOnly || filter!=="전체") ? "필터 적용 중" : "필터"}
             </button>
             <div className={"tools " + (toolsOpen ? "expanded" : "")}>
               <div className="page-heading library-heading">
@@ -855,7 +850,7 @@ function App() {
                   <Search />
                   <input
                     aria-label="앱 찾기"
-                    placeholder="앱 이름이나 용도 검색"
+                    placeholder="이름, 분류, 용도 검색"
                     type="search"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
@@ -932,7 +927,7 @@ function App() {
             </div>
             {visible.length ? (
               <div className={"catalog view-" + view}>
-                {visible.map((a, i) => (
+                {visible.map(a => (
                   <article className="catalog-row" key={a.id}>
                     {appLink(a)}
                     <div className="row-controls">
@@ -946,7 +941,7 @@ function App() {
                       </a>
                       {add(a)}
                     </div>
-                    {view === "grid" && i < 2 && quick(a)}
+                    {view === "grid" && quick(a)}
                   </article>
                 ))}
               </div>

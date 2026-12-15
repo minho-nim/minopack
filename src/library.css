@@ -1,0 +1,42 @@
+/* Shared rhythm for the compact list and app grid. */
+[data-page=apps] ~ main .catalog .catalog-row {
+ border-radius:10px;padding:6px 8px;
+ background:rgb(var(--sheet)/max(.64,var(--panel-alpha)));
+ box-shadow:0 2px 6px #102e4a12;
+}
+.catalog .launch {min-height:48px;gap:12px;padding:4px;overflow-wrap:anywhere}
+.catalog .row-controls .icon-button {min-width:44px;min-height:44px}
+[data-page=apps] ~ main .tools :is(.filters,.search,.browse-tools) {border-radius:10px}
+[data-page=apps] ~ main .tools button {border-radius:7px;min-height:44px}
+.catalog-summary .catalog-count {min-width:0;overflow-wrap:anywhere}
+.catalog-summary .text-button {flex:none;min-height:44px}
+@media(min-width:741px) {
+ .catalog.view-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .catalog.view-grid .catalog-row:nth-child(n) {grid-column:auto}
+ .catalog.view-grid .row-controls a {display:none}
+ .catalog.view-grid .launch {padding:8px;min-height:64px}
+ .catalog.view-grid .app-icon {width:40px}
+ .catalog.view-grid .quick {
+  margin:4px 4px 0;gap:4px;border-top:1px solid var(--edge);font-size:13px;
+ }
+ .catalog.view-grid .quick span {margin-right:auto;padding-left:4px;color:var(--soft)}
+ [data-page=apps] ~ main .catalog .quick a {
+  flex:none;min-height:44px;padding:0 12px;border-radius:6px;background:none;font-weight:550;
+ }
+ [data-page=apps] ~ main .catalog .quick a:hover {background:var(--edge)}
+ .catalog.view-list .app-copy>span:not(.long-purpose) {display:none}
+ .catalog.view-list .long-purpose {display:block}
+ .catalog.view-list .launch {padding:6px 10px}
+}
+@media(min-width:1050px) {
+ .catalog.view-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:740px) {
+ [data-page=apps] ~ main .catalog .catalog-row {padding:4px 2px 4px 8px}
+ .catalog .launch {min-height:50px;gap:10px}
+ .catalog .app-icon {width:34px}
+ .catalog .app-copy {line-height:1.4}
+ .filter-toggle {min-height:44px}
+ .tools.expanded .filters {gap:0}
+ .tools .filters button {flex:1;padding:0 2px}
+}
