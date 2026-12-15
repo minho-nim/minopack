@@ -1,6 +1,6 @@
 .han {
-  position:absolute;left:0;top:67.7%;width:100%;height:17%;
-  clip-path:polygon(34% 0,69% 0,69% 32%,100% 35%,100% 71%,88% 85%,64% 98%,42% 86%,23% 55%);
+  position:absolute;left:0;top:57.9%;width:100%;height:15.5%;
+  clip-path:polygon(34% 0,69% 0,69% 40%,100% 43%,100% 71%,88% 85%,64% 98%,42% 86%,23% 55%);
   mask-image:linear-gradient(transparent,#000 12% 75%,transparent);
 }
 .han g {animation:downstream 85s linear infinite;transition:opacity 5s,fill 50s}
@@ -16,14 +16,13 @@
 .boulevard {transform:translateY(calc(-3.2% * var(--depth)))}
 .sedan {animation:drive linear infinite}
 @keyframes drive {
-  0% {transform:translate(113px,791px);opacity:0}
-  4% {opacity:1}
-  17% {transform:translate(380px,808px)}
-  42% {transform:translate(775px,839px)}
-  61% {transform:translate(1070px,853px)}
-  76% {transform:translate(1300px,845px)}
-  89% {transform:translate(1510px,826px)}
-  100% {transform:translate(1690px,803px)}
+  0% {transform:translate(-24px,775px)}
+  15% {transform:translate(234px,797px)}
+  32% {transform:translate(526px,814px)}
+  50% {transform:translate(836px,824px)}
+  65% {transform:translate(1094px,823px)}
+  82% {transform:translate(1387px,812px)}
+  100% {transform:translate(1696px,789px)}
 }
 @media(orientation:portrait) {
   .bank.wide {display:none}
@@ -31,14 +30,26 @@
   .offices {transform:translateY(calc(.25% * var(--depth)))}
   .boulevard {transform:translateY(calc(-1.7% * var(--depth)))}
   .sedan {animation-name:drive-tall}
-  .han {top:41.1%;height:9%;clip-path:polygon(47% 0,56% 0,56% 46%,100% 46%,100% 77%,43% 91%,16% 91%)}
+  .han {top:50.4%;height:10.5%;clip-path:polygon(47% 0,56% 0,56% 46%,100% 46%,100% 77%,43% 91%,16% 91%)}
 }
 @keyframes drive-tall {
-  from {transform:translate(-16px,886px)}
-  28% {transform:translate(256px,897px)}
-  50% {transform:translate(470px,900px)}
-  to {transform:translate(958px,880px)}
+  from {transform:translate(-16px,1169px)}
+  28% {transform:translate(256px,1174px)}
+  50% {transform:translate(470px,1177px)}
+  to {transform:translate(958px,1171px)}
 }
 @media(prefers-reduced-motion:reduce) {.sedan {display:none}}
 body:not([data-sky-ready]) :is(.offices path,.headlights,.han g) {transition:none}
 .sedan path:first-child {opacity:calc(1 - .55 * var(--night,0))}
+.bridge-auto {animation:bridge-drive 22s linear infinite}
+@keyframes bridge-drive {
+  0% {transform:scale(.17);opacity:0}
+  5% {transform:scale(.18);opacity:1}
+  25% {transform:scale(.22)}
+  50% {transform:scale(.30)}
+  70% {transform:scale(.41)}
+  85% {transform:scale(.58)}
+  94% {transform:scale(.79)}
+  100% {transform:scale(1.08)}
+}
+@media(prefers-reduced-motion:reduce) {.bridge-auto {display:none}}

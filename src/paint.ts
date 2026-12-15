@@ -35,7 +35,7 @@ function skyLayers(ctx:CanvasRenderingContext2D, edge:Uint16Array, phone:boolean
     const base = [0,1,2].map(c=>rows.reduce((s,r)=>s+r[c],0)/rows.length);
     for (let x=0;x<w;x++) {
       const i=(y*w+x)*4;
-      const tower = phone ? x/w>.686 && x/w<.75 : x/w>.635 && x/w<.68;
+      const tower = phone ? x/w>.728 && x/w<.78 : x/w>.635 && x/w<.68;
       const clearance = tower ? 14 : 5;
       const visible = clamp((edge[x]-y-clearance)/10);
       const red = pixels[i]-base[0];
@@ -68,7 +68,7 @@ function skyLayers(ctx:CanvasRenderingContext2D, edge:Uint16Array, phone:boolean
 
 // Rasterise once on load or rotation. Only the visible band and a small
 // backing strip are kept for each layer. No per-frame pixel reads.
-export function paint(image:HTMLImageElement, phone:boolean, dayIndex:number) {
+export function paint(image:HTMLImageElement, phone:boolean, dayIndex:number, seasonal:{image:HTMLImageElement,opacity:number}[]) {
   const w=image.naturalWidth,h=image.naturalHeight;
   const [red,green,blue,grey]=foliage(dayIndex);
   const edges=scanlines(phone,w,h);
@@ -80,6 +80,25 @@ export function paint(image:HTMLImageElement, phone:boolean, dayIndex:number) {
     const end=Math.min(h,Math.max(...bottom)+bleed);
     const ctx=surface(w,end-start);
     ctx.drawImage(image,0,-start);
+    // Keep the tower, bridge, road and the new alley on the same master plate.
+    if (index) {
+      ctx.save();
+      ctx.translate(0,-start);
+      ctx.beginPath();
+      if (phone) {
+        ctx.rect(0,769,w,69);
+        ctx.rect(0,838,w,285);
+      } else {
+        ctx.rect(0,447,w,340);
+        ctx.rect(0,855,w,h-855);
+      }
+      ctx.clip();
+      for (const {image:plate,opacity} of seasonal) {
+        ctx.globalAlpha=opacity;
+        ctx.drawImage(plate,0,0);
+      }
+      ctx.restore();
+    }
     const canvas=ctx.canvas;
     canvas.style.top=start/h*100+"%";
     canvas.style.height=(end-start)/h*100+"%";
@@ -89,9 +108,7 @@ export function paint(image:HTMLImageElement, phone:boolean, dayIndex:number) {
     for (let x=0;x<w;x++) {
       const first=top[x]-start, last=bottom[x]-start;
       // Restrict the seasonal tint to vegetation, preserving glass and blue water.
-      for (let y=first;y<last;y++) {
-        const railY=phone ? 820-.34*x : 756-.248*x;
-        if (x < (phone ? 460 : 570) && Math.abs(start+y-railY)<44) continue;
+      for (let y=Math.max(first,1220-start);phone && y<last;y++) {
         const i=(y*w+x)*4, p=data.data;
         const r=p[i],g=p[i+1],b=p[i+2];
         const hill=index===1 && x/w>.55 && x/w<.82;

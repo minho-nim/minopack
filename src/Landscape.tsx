@@ -1,3 +1,4 @@
+import {seasonLayers} from "./season.mjs";
 import {useEffect, useRef, useState, type CSSProperties} from "react";
 import {landscape, portrait, planes} from "./landscape.mjs";
 import {paint} from "./paint";
@@ -13,13 +14,24 @@ export function Landscape({speed,dayIndex}:{speed:number,dayIndex:number}) {
     async function load() {
       const id=++request;
       const phone=media.matches;
-      const source=new Image();
-      source.src=import.meta.env.BASE_URL+(phone?"seoul-phone.webp":"seoul.webp");
-      node.removeAttribute("data-painted");
+      const suffix=phone?"-phone.webp":".webp";
+      async function plate(name:string) {
+        const image=new Image();
+        image.src=import.meta.env.BASE_URL+name+suffix;
+        await image.decode();
+        return image;
+      }
+      if (!node.querySelector("canvas") || node.dataset.phone!==String(phone))
+        node.removeAttribute("data-painted");
       try {
-        await source.decode();
+        const base=plate("seoul");
+        const seasonal=await Promise.all(seasonLayers(dayIndex).map(async ({name,opacity})=>({
+          image:await (name==="seoul"?base:plate(String(name))),opacity:Number(opacity)
+        })));
+        const source=await base;
         if (id!==request) return;
-        const layers=paint(source,phone,dayIndex);
+        const layers=paint(source,phone,dayIndex,seasonal);
+        node.dataset.phone=String(phone);
         layers.forEach(({canvas,clouds},i)=>{
           const layer=node.children[i];
           layer.replaceChildren(canvas);

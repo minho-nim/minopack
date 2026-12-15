@@ -133,3 +133,7 @@ body[data-tone=frost] .catalog-row .added {color:#885005}
  .kit-panel .tile{gap:3px;padding-block:2px}
  .kit-panel{padding-block:2px 6px}
 }
+/* Keep the tower visible beside a centred, single-row kit. */
+@media(min-width:1200px) {
+  .kit-panel:not(:has(.is-editing)) {max-width:max(364px,26.5vw);margin-inline:auto}
+}

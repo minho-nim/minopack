@@ -113,8 +113,8 @@ svg {
 body:not([data-sky-ready]) :is(.dawn-band,.morning-light,.river),body:not([data-sky-ready]) .river::before{
  transition:none;
 }
-.panorama {--horizon:63%}
-@media(orientation:portrait){.panorama{--horizon:39%}}
+.panorama {--horizon:55%}
+@media(orientation:portrait){.panorama{--horizon:49%}}
 .river:not(.impacts)::before {
  content:"";position:absolute;inset:0;
  background:radial-gradient(ellipse 26% 90% at 65% 50%,#ffbe7980,transparent);
@@ -130,8 +130,8 @@ body:not([data-sky-ready]) :is(.dawn-band,.morning-light,.river),body:not([data-
 .lamps {
  opacity:calc(.55 * var(--night,0));
  transition:opacity 55s linear;
- background:radial-gradient(ellipse 22% 5% at 30% 63%, #ffba68a6, transparent),
-    radial-gradient(ellipse 25% 5% at 72% 63%, #ffcc78a0, transparent);
+ background:radial-gradient(ellipse 22% 5% at 30% 55%, #ffba68a6, transparent),
+    radial-gradient(ellipse 25% 5% at 72% 55%, #ffcc78a0, transparent);
 }
 .scene:after {
   content: "";
@@ -154,7 +154,7 @@ body:not([data-sky-ready]) :is(.dawn-band,.morning-light,.river),body:not([data-
 }
 .river {
   position: absolute;
-  inset: 72% 30% 16% 29%;
+  inset: 60% 30% 28% 32%;
   mask-image: radial-gradient(ellipse, #000, transparent 73%);
   transition: opacity 12s linear;
 }
@@ -1154,8 +1154,8 @@ h2 {
     height:100%;
     mask-image:none;
   }
-  .panorama .river {inset:43% 45% 50% 35%;}
-  .panorama .lamps {background:radial-gradient(ellipse 45% 8% at 51% 38%,#ffcc7880,transparent);}
+  .panorama .river {inset:52% 32% 39% 37%;}
+  .panorama .lamps {background:radial-gradient(ellipse 45% 8% at 51% 49%,#ffcc7880,transparent);}
 }
 
 /* Both views look through the same window, including while scrolling. */
@@ -1166,12 +1166,12 @@ h2 {
 }
 .scene:after{opacity:calc((1 - var(--pan)) * (1 - .75 * var(--night,0)));transition:background-color 1s}
 .riverside {
- position:absolute;top:65.4%;left:0;width:100%;height:1%;
+ position:absolute;top:56.5%;left:0;width:100%;height:1%;
  pointer-events:none;filter:drop-shadow(0 0 3px #ffbf79);
 }
 .riverside i {position:absolute;height:2px;background:#ffe3ac;border-radius:2px;transition:opacity 12s linear}
 @media(orientation:portrait){
- .riverside{top:39.8%}
+ .riverside{top:49.4%}
  .riverside i{height:1.5px}
 }
 body:not([data-sky-ready]) .riverside i{transition:none}

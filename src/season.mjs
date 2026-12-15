@@ -20,3 +20,23 @@ export function foliage(day) {
   const t=(f-a[0])/(b[0]-a[0]);
   return a.slice(1).map((v,j)=>v+(b[j+1]-v)*t*t*(3-2*t));
 }
+
+// Calendar anchors in Seoul. Mix only neighbouring plates during transitions.
+export function seasonLayers(day) {
+  const date = new Date(day * 86400000);
+  const m = date.getUTCMonth();
+  const days = new Date(Date.UTC(date.getUTCFullYear(),m+1,0)).getUTCDate();
+  const month = m+(date.getUTCDate()-1)/days;
+  const stops = [
+    [2.35,3.1,"winter","spring"], [3.52,4.3,"spring","seoul"],
+    [8.65,9.75,"seoul","autumn"], [10.38,11.15,"autumn","winter"]
+  ];
+  for (const [start,end,from,to] of stops) {
+    if (month <= start) return [{name:from,opacity:1}];
+    if (month < end) {
+      const t=(month-start)/(end-start);
+      return [{name:from,opacity:1},{name:to,opacity:t*t*(3-2*t)}];
+    }
+  }
+  return [{name:"winter",opacity:1}];
+}

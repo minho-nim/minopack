@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {seoulDay,foliage} from "../src/season.mjs";
+import {seoulDay,foliage,seasonLayers} from "../src/season.mjs";
 
 test("서울 자정에 날짜를 바꾸고 윤일과 새해 경계를 자연스럽게 잇는다",()=>{
   const jan=seoulDay(Date.parse("2026-12-31T15:00:00Z"));
@@ -17,4 +17,13 @@ test("봄은 밝게, 가을은 붉게, 겨울은 채도를 낮춘다",()=>{
   assert.ok(sample("04-15")[1]>sample("07-01")[1]);
   assert.ok(sample("10-30")[0]>sample("09-01")[0]);
   assert.ok(sample("12-25")[3]>sample("10-30")[3]);
+});
+
+test("서울 날짜에 맞는 계절 원화와 환절기 혼합",()=>{
+  const plates = date => seasonLayers(seoulDay(Date.parse("2026-"+date)));
+  for (const [date,name] of [["04-10","spring"],["07-10","seoul"],["10-30","autumn"],["12-20","winter"]])
+    assert.deepEqual(plates(date),[{name,opacity:1}]);
+  const autumn=plates("10-05");
+  assert.deepEqual(autumn.map(p=>p.name),["seoul","autumn"]);
+  assert.ok(autumn[1].opacity>0 && autumn[1].opacity<1);
 });
