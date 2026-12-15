@@ -211,3 +211,48 @@ html:has(#board[open]) {overflow:hidden}
   padding-top:clamp(32px,8vh,92px);width:min(calc(88% + 8px),1112px);
  }
 }
+
+/* The dashboard stays legible over both the daylight river and the night skyline. */
+#board::backdrop {background:linear-gradient(180deg,#03152e5e,#071a3140 58%,#091b2a26)}
+.board-content {--board-bg:rgb(13 35 55 / max(.56,var(--panel-alpha)));--board-edge:1px solid #ffffff21}
+.board-grid article,.board-tools>*,.daily-strip {
+ border-radius:7px;
+ box-shadow:0 2px 5px #05192d20;
+}
+.board-grid article {border-top-color:#ffffff2e}
+.board-grid h2 {font-weight:600;letter-spacing:-.02em}
+.board-grid h2 small {font-variant-numeric:tabular-nums;color:#e0edff}
+.board-grid h2::after {background:linear-gradient(90deg,#ffffff52,transparent)}
+.daily-settings {border:0;padding:0;margin:8px 0 0;min-width:0}
+.daily-settings legend {font-weight:650;padding:0}
+.daily-settings p {color:#bed1e2;line-height:1.55;font-size:13px;margin:6px 0;word-break:keep-all}
+.daily-settings div,.daily-settings label {display:flex;gap:8px;align-items:center}
+.daily-settings div {gap:20px;flex-wrap:wrap}
+.daily-strip {
+ display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
+ margin-top:10px;background:var(--board-bg);border:var(--board-edge);
+ backdrop-filter:blur(var(--panel-blur));-webkit-backdrop-filter:blur(var(--panel-blur));
+}
+.daily-strip a {display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;padding:12px;color:#fff}
+.daily-strip a+a {border-left:1px solid #ffffff26}
+.daily-strip a:hover {background:#ffffff10}
+#board .daily-strip a:focus-visible {outline:2px solid #fff;outline-offset:-2px}
+.daily-strip span {display:flex;align-items:center;gap:6px;color:#e2edfa;font-size:12px}
+.daily-strip svg {width:15px;height:15px;color:#a5d8fa}
+.daily-strip strong {font-weight:600;letter-spacing:-.02em;font-size:15px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+@media(max-width:380px){
+ .daily-strip a {padding:10px 6px}
+ .daily-strip strong {font-size:13px}
+}
+@media(min-width:741px){
+ .board-grid {gap:20px 12px;margin-top:20px}
+ .board-grid .single-group .board-cards {column-gap:8px}
+ .board-content {padding-top:clamp(42px,9vh,106px)}
+ .board-grid .favorites[data-size="기본"] .launch {min-height:72px}
+ .daily-strip a {flex-direction:row;align-items:center;justify-content:space-between;padding:15px 18px;flex-wrap:wrap}
+ .daily-strip span {font-size:14px;gap:9px}
+ .daily-strip strong {font-size:18px}
+}
+.daily-settings small {display:block;font-size:11px;color:#bed1e2;margin-top:2px}
+.daily-settings div {column-gap:clamp(8px,3vw,22px);row-gap:0}
+@media(max-width:380px){.daily-settings label{gap:4px}}

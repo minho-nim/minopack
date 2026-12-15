@@ -386,7 +386,7 @@ function App() {
         sky={sky}
         paused={hidden || motion === "off"}
       />
-      {page==="kit" && !editing && !watch && <Board layout={kit.board}
+      {page==="kit" && !editing && !watch && <Board launch={launch} layout={kit.board}
         onLayout={board=>setKit(k=>({...k,board}))}
         onSort={pinned=>setKit(k=>({...k,pinned}))}
         open={boardOpen && !error} setOpen={setBoardOpen} panel={panel} pinned={pinned} widget={widget} link={appLink} still={motion==="off"} />}
