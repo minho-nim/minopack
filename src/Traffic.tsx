@@ -27,14 +27,6 @@ function Rail({ portrait }: { portrait: boolean }) {
           <Train distance={x} slope={slope}/>
         </g>
       </g>
-      {(portrait ? [42, 90, 150, 208] : [61, 118, 193, 255]).map((p) => (
-        <path
-          key={p}
-          d={`M${p} ${y - p * slope + 3}v-48`}
-          stroke="#e0e6eb"
-          strokeWidth="2.2"
-        />
-      ))}
       <Bridge phone={portrait} front/>
     </svg>
   );

@@ -12,7 +12,6 @@ export function Bridge({phone,front}:{phone:boolean;front:boolean}) {
   // A tapered strip keeps the same perspective as the railway, even on land.
   const strip=(a:number,b:number,to=end,from=0)=>
     `M${from} ${y(from,a)}L${to} ${y(to,a)}L${to} ${y(to,b)}L${from} ${y(from,b)}Z`;
-  const spans=phone?[0,49,133,177,220,265,304,335,367]:[0,61,181,258,321,390,440,480,510,538];
   return <g>
     {!front && <g>
       <path d={strip(-36,42,end)} fill="#b8b6aa"/>
@@ -40,20 +39,6 @@ export function Bridge({phone,front}:{phone:boolean;front:boolean}) {
     </g>
     <path d={strip(offset+11,offset+16)} fill="#4e8298"/>
     {front && <path d={`M${landing-5} ${y(landing-5,40)}l-2 6h9l-1 -8Z`} fill="#bab9ab"/>}
-    {spans.slice(1).map((b,i)=>{
-      const a=spans[i],h=(b-a)*.31, mid=(a+b)/2;
-      const deck=(x:number)=>y(x,offset+10);
-      const arch="M"+a+" "+deck(a)+" Q"+mid+" "+(deck(mid)-2*h)+" "+b+" "+deck(b);
-      const weight=5*(1-mid/vanishing);
-      return <g key={b} fill="none">
-        {[.2,.4,.6,.8].map(t=>{
-          const x=a+(b-a)*t;
-          return <path key={t} d={"M"+x+" "+deck(x)+"v"+(-4*h*t*(1-t))}
-            stroke="#6397ae" strokeWidth={weight*.26}/>;
-        })}
-        <path d={arch} stroke="#3981a4" strokeWidth={weight}/>
-        <path d={arch} stroke="#bbdbe3" strokeWidth={weight*.3} transform="translate(0 -1)"/>
-      </g>;
-    })}
+    <path d={strip(offset+11,offset+12.6)} fill="#dce3db"/>
   </g>
 }
