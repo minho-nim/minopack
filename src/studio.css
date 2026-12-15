@@ -44,7 +44,7 @@ body[data-still] .studio-view {
 .interior {
  position:absolute;inset:0;
  background:url("/studio.webp") center/100% 100%;
- clip-path:polygon(0 75%,9.3% 75%,7% 69%,7.1% 67%,14.6% 57%,15.9% 54%,17% 54%,18.1% 56.5%,20% 57%,22.3% 60%,21% 62%,16% 64%,15.7% 62%,16.1% 58.3%,15% 58.6%,8.7% 68.5%,10.1% 75%,19.3% 75%,19.5% 73.5%,23.5% 73.5%,23.8% 75%,25.5% 75%,25.5% 55.4%,53% 55.4%,53% 75%,55% 75%,55.3% 73.5%,59.1% 73.5%,59.4% 75%,87.6% 75%,91.5% 53%,94.8% 27%,97% 0,100% 0,100% 100%,0 100%);
+ clip-path:polygon(0 75%,9.3% 75%,7% 69%,7.1% 67%,14.6% 57%,15.9% 54%,17% 54%,18.1% 56.5%,20% 57%,22.3% 60%,21% 62%,16% 64%,15.7% 62%,16.1% 58.3%,15% 58.6%,8.7% 68.5%,10.1% 75%,19.3% 75%,19.5% 73.5%,23.5% 73.5%,23.8% 75%,25.5% 75%,25.5% 55.4%,53% 55.4%,53% 75%,55% 75%,55.3% 73.5%,59.1% 73.5%,59.4% 75%,100% 75%,100% 100%,0 100%);
 }
 .light-pool {
   position: absolute;
@@ -185,7 +185,7 @@ html:has(#studio dialog[open]) {
 }
 @media (max-aspect-ratio: 1/1) {
   .interior {
-    clip-path:polygon(0 58.8%,83% 58.8%,89% 35%,96.3% 0,100% 0,100% 100%,0 100%);
+    clip-path:polygon(0 58.8%,100% 58.8%,100% 100%,0 100%);
     background-image: url("/studio-phone.webp");
   }
   .desk-art {
@@ -263,27 +263,6 @@ html:has(#studio dialog[open]) {
 }
 body:not([data-sky-ready]) .interior::after {transition:none}
 
-/* A light, translucent fold in front of the fixed window frame. */
-.sheer {
-  position:absolute;
-  top:0;
-  right:0;
-  width:16%;
-  height:80%;
-  pointer-events:none;
-  background:linear-gradient(102deg, #fffdf1e0, #fff7eb57 58%, #fffef333);
-  opacity:calc(.7 - .42 * var(--night,0));
-  clip-path:polygon(81% 0,96% 0,68% 49%,41% 85%,34% 99%,15% 97%,37% 68%,59% 40%);
-}
-@media(max-aspect-ratio:1/1){
-  .sheer{width:30%;height:70%}
-}
-@keyframes breeze {
-  22%,76% {clip-path:polygon(81% 0,96% 0,68% 49%,41% 85%,34% 99%,15% 97%,37% 68%,59% 40%)}
-  39% {clip-path:polygon(81% 0,96% 0,64% 49%,34% 83%,23% 98%,6% 96%,33% 67%,58% 40%)}
-  53% {clip-path:polygon(81% 0,96% 0,65% 49%,39% 84%,29% 99%,11% 97%,36% 68%,59% 40%)}
-  63% {clip-path:polygon(81% 0,96% 0,64% 49%,37% 83%,26% 98%,9% 96%,34% 67%,58% 40%)}
-}
 .interior::before {
   content:"";
   position:absolute;
@@ -294,7 +273,6 @@ body:not([data-sky-ready]) .interior::after {transition:none}
   opacity:calc(1 - var(--night,0));
 }
 @media(prefers-reduced-motion:no-preference) {
-  body.at-desk:not([data-still]) .sheer {animation:breeze var(--breeze) ease-in-out infinite}
   body:not([data-still]) .interior::before {transition:background-position 15s linear}
 }
 
@@ -378,35 +356,6 @@ body[data-still] #studio * {animation:none;transition:none}
 }
 
 /* The fabric runs behind the desk and in front of the moving skyline. */
-.drape {
-  position:absolute;
-  inset:0 0 24% auto;
-  width:36%;
-  transform-origin:top right;
-  transform:scaleX(.15);
-  opacity:0;
-  transition:transform .85s cubic-bezier(.25,.7,.18,1),opacity .4s;
-  pointer-events:none;
-}
-[data-drawn=true] .drape {transform:scaleX(calc(.15 + .85 * var(--closed)));opacity:min(1,calc(var(--closed) * 5))}
-.drape > div {
-  position:absolute;
-  inset:0;
-  background:
-    linear-gradient(180deg,#fffdf39c,transparent 53%,#e0e6ef63),
-    repeating-linear-gradient(93deg,#c7d3e1aa 0%,#fcf9efde 6%,#fffff6c9 9%,#c7d0df96 16%,#99a9c34a 19%,#c7d3e1aa 21%);
-  clip-path:polygon(7% 0,100% 0,100% 100%,0 100%,1% 77%,4% 44%);
-  opacity:calc(.9 - .38 * var(--night,0));
-}
-.curtain {
-  inset:17% 0 auto auto;
-  width:9%;
-  min-width:44px;
-  height:39%;
-  transition:width .8s;
-}
-[data-drawn=true] .curtain {width:calc(9% + 24% * var(--closed))}
-.curtain span {justify-self:end;margin-right:10px}
 [data-drawn=true] .interior {filter:brightness(calc(1 - .12 * var(--closed)))}
 .interior {transition:filter .7s}
 .light-pool::before {
@@ -419,9 +368,6 @@ body[data-still] #studio * {animation:none;transition:none}
   box-shadow:0 0 26px #ffc774bb;
 }
 @media(max-aspect-ratio:1/1) {
-  .drape {bottom:40%;width:41%}
-  .curtain {width:14%;height:35%}
-  [data-drawn=true] .curtain {width:calc(14% + 24% * var(--closed))}
   .light-pool::before {inset:62.7% 74% 35.7% 15%}
 }
 @media(prefers-reduced-motion:reduce) {
@@ -429,7 +375,6 @@ body[data-still] #studio * {animation:none;transition:none}
 }
 
 #studio .lamp {cursor:ns-resize;touch-action:none}
-#studio .curtain {cursor:ew-resize;touch-action:pan-y}
 #studio [role=slider] {user-select:none;-webkit-user-select:none}
 #studio [role=slider] span {
  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
@@ -438,7 +383,7 @@ body[data-still] #studio * {animation:none;transition:none}
 #studio .curtain span {left:auto;right:10px;transform:translateY(-50%);margin:0}
 #studio [role=slider] small {display:block;font-size:12px;color:#cde5fa;font-weight:400}
 #studio [data-dragging=true] span {opacity:1}
-.desk-art:has([data-dragging=true]) :is(.light-pool,.drape,.interior,.curtain) {transition:none}
+.desk-art:has([data-dragging=true]) :is(.light-pool,.interior,.curtain) {transition:none}
 #studio dialog.monitor-view {
  width:min(92%,680px);max-height:88dvh;padding:0;
  color:#f4faff;background:linear-gradient(145deg,#1b405efa,#0c2037f5);
@@ -530,12 +475,6 @@ body[data-still] #studio * {animation:none;transition:none}
 #studio .curtain span i {
  background:linear-gradient(to left,#b2e0ff var(--level),#ffffff36 var(--level));
 }
-.drape>div {
- background:linear-gradient(183deg,#fff9f2a6,transparent 55%,#e3e7f68c),
- linear-gradient(94deg,#e7ecf6de 0%,#fffef4d6 8%,#8799b060 17%,#f9fbffd4 25%,#fffaf0e8 33%,#90a2b866 44%,#d7dfecb2 49%,#fffdf6df 59%,#b3c0ce88 67%,#fff9eddc 83%,#bdcadba3);
- clip-path:polygon(13% 0,100% 0,100% 100%,0 100%,1% 74%,5% 48%,10% 22%);
-}
-.desk-art[data-drawn=true] .sheer {opacity:calc((.7 - .42 * var(--night,0)) * (1 - var(--closed)))}
 .studio-view:has([data-object=curtain]:focus-visible) .curtain {outline:2px solid #fff9}
 .paper[data-written=true]::before {
  content:"";position:absolute;top:10%;left:14%;width:31%;height:39%;

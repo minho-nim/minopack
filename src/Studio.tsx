@@ -1,3 +1,4 @@
+import {Curtain} from "./Curtain";
 import {FocusCup} from "./FocusCup";
 import {matchesApp} from "./appSearch.mjs";
 import {keys} from "./backup.mjs";
@@ -270,17 +271,18 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
     <section id="studio" ref={section} aria-label="내 작업실">
       <div className={"studio-view " + phase + (lit ? " illuminated" : "")}>
         <div className="desk-art" data-power={power} data-playing={playing} data-drawn={drawn}
-          style={{"--overcast":sky.cloud, "--lamp": brightness/100, "--closed":curtain/100, "--breeze": (19 - 10 * wind) + "s"} as CSSProperties}>
+          style={{"--overcast":sky.cloud, "--lamp": brightness/100, "--closed":curtain/100} as CSSProperties}>
           {(sky.kind==="비" || sky.kind==="뇌우") && <div className="window-rain" aria-hidden="true" style={{"--rain-drift":sky.crosswind*2+"px"} as CSSProperties}>
             {Array.from({length:power?12:Math.round(22+sky.strength*52)},(_,i)=>
               <i key={i} style={{left:(i*61.803%99)+"%",top:(i*37.73%97)+"%",
                 width:2+(i*17%5)+"px",animationDuration:(13+i%13)/(1+.6*sky.strength+.3*wind)+"s",animationDelay:-i*2.17+"s"}}/>)}
           </div>}
-          <div className="drape" aria-hidden="true"><div /></div>
+          <div className="window-post" aria-hidden="true"/>
           <div className="interior">
+            <div className="sill" aria-hidden="true"/>
             <div className="air"><div className="morning-light" /></div>
           </div>
-          <div className="sheer" aria-hidden="true" />
+          <Curtain value={curtain} change={v=>update("curtain",v)} cycle={cycleCurtain} still={still} power={power} wind={wind}/>
           <div className="light-pool" />
           <div className="desk-screen">
             <button onClick={()=>monitor.current?.showModal()} aria-label="모니터 확대">
@@ -291,8 +293,7 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
             </div>}
           </div>
           <FocusCup dialog={focusTimer} light={focusLamp} setLight={setFocusLamp} onRunning={setRunning}/>
-          <DeskSlider id="lamp" value={brightness} change={v=>update("lamp",v)} cycle={cycleLamp}/>
-          <DeskSlider id="curtain" value={curtain} change={v=>update("curtain",v)} cycle={cycleCurtain}/>
+          <DeskSlider value={brightness} change={v=>update("lamp",v)} cycle={cycleLamp}/>
           {actions.filter(a=>a.id==="speaker"||a.id==="paper").map(({ id, label, run, pressed }) => (
             <button
               key={id}

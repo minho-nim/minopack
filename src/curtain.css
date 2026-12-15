@@ -1,0 +1,59 @@
+/* Extend the sill behind the cloth, retaining the painted desk and cup. */
+.window-post {
+ position:absolute;inset:0 0 24% auto;width:1.7%;
+ background:linear-gradient(90deg,#746e70,#ebded4 15%,#fbf0dd 37%,#b6a8a0 54%,#e4dcd8);
+}
+.sill {
+ position:absolute;inset:75.95% 0 7.1% 86%;
+ background:linear-gradient(90deg,#d6b99e,#b79372 67%,#c1ada0 67%,#e9d6c5);
+ clip-path:polygon(0 0,100% 0,100% 100%,64% 49%,0 49%);
+ mask-image:linear-gradient(90deg,transparent,#000 11%);
+}
+.sill::before {
+ content:"";position:absolute;inset:0 0 auto;height:9%;
+ background:linear-gradient(#fff3e6,#d7bcac 58%,#967e75 85%,#a79084);
+}
+.linen,.object.curtain {
+ position:absolute;top:0;right:0;height:82%;width:100%;
+}
+.linen {
+ pointer-events:none;
+ opacity:calc(.95 - .17 * var(--night,0));
+ filter:brightness(calc(1 - .58 * var(--night,0) - .12 * var(--overcast)));
+ transform-origin:100% 0;
+}
+#studio .object.curtain {
+ cursor:grab;touch-action:none;border-radius:0;
+ clip-path:polygon(100% 100%,100% 0,var(--edge,0 0,0 100%));
+}
+#studio .curtain[data-dragging=true] {cursor:grabbing}
+#studio .curtain span {font-size:12px;padding:5px 8px}
+#studio .curtain:focus-visible {background:#ffffff30}
+@media(max-aspect-ratio:1/1){
+ .window-post {bottom:40%;width:2.4%}
+ .sill {
+   background:linear-gradient(90deg,#d6b99e,#b79372 86%,#c1ada0 86%,#e9d6c5);
+   inset:58.7% 0 16% 76%;
+   clip-path:polygon(0 0,100% 0,100% 100%,89% 92%,68% 70%,68% 56%,55% 56%,55% 51%,43% 50%,28% 50%,24% 51%,24% 57%,0 57%);
+ }
+ .sill::before {height:5%}
+ .linen,.object.curtain {height:69.5%}
+ .linen {clip-path:polygon(0 0,100% 0,100% 100%,68.4% 100%,68.4% 86.3%,0 86.3%)}
+}
+@media(prefers-reduced-motion:no-preference){
+ body.at-desk:not([data-still]) .desk-art[data-power=false]:not(:has(.curtain[data-dragging=true])) .linen .fabric {
+  animation:linen-air var(--airtime) ease-in-out infinite alternate;
+ }
+}
+@keyframes linen-air {
+ 0%,100% {transform:skewX(0)}
+ 37% {transform:skewX(-.7deg)}
+ 61% {transform:skewX(-.28deg)}
+ 80% {transform:skewX(-.5deg)}
+}
+
+/* Keep the fabric reachable when a landscape crop hides the right wall. */
+@media(min-aspect-ratio:1001/1000) and (max-aspect-ratio:135/100){
+ .linen,.object.curtain {right:calc((100% - 100vw) / 2)}
+ .linen {width:100vw;clip-path:polygon(0 0,100% 0,100% 100%,60% 100%,60% 67%,0 67%)}
+}
