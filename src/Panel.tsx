@@ -1,26 +1,27 @@
 import {useState,useEffect,useRef,useLayoutEffect} from "react";
 import {SlidersHorizontal,RotateCcw,Check,Sun,Moon} from "lucide-react";
-const original={opacity:61,blur:21,dark:false,dim:0}
+export const originalPanel={opacity:61,blur:21,dark:false,dim:0}
 export function usePanel(){
+ const [saveFailed,fail]=useState(false)
  const [v,set]=useState(()=>{
    try {
      const saved=JSON.parse(localStorage.getItem("minopack:panel:v1")||"{}")
      return {
-       opacity:Number.isInteger(saved.opacity)&&saved.opacity>=30&&saved.opacity<=100?saved.opacity:original.opacity,
-       blur:Number.isInteger(saved.blur)&&saved.blur>=0&&saved.blur<=36?saved.blur:original.blur,
+       opacity:Number.isInteger(saved.opacity)&&saved.opacity>=30&&saved.opacity<=100?saved.opacity:originalPanel.opacity,
+       blur:Number.isInteger(saved.blur)&&saved.blur>=0&&saved.blur<=36?saved.blur:originalPanel.blur,
        dim:Number.isInteger(saved.dim)&&saved.dim>=0&&saved.dim<=80?saved.dim:0,
        dark:saved.dark===true
-     } as typeof original
-   } catch {return original}
+     } as typeof originalPanel
+   } catch {return originalPanel}
  })
  useLayoutEffect(()=>{
  const body=document.body
  body.style.setProperty("--panel-alpha",String(v.opacity/100))
  body.style.setProperty("--panel-blur",v.blur+"px")
  body.dataset.tone=v.dark?"ink":"frost"
- try{localStorage.setItem("minopack:panel:v1",JSON.stringify(v))}catch{}
+ try{localStorage.setItem("minopack:panel:v1",JSON.stringify(v));fail(false)}catch{fail(true)}
  },[v])
- return {v,set}
+ return {v,set,saveFailed}
 }
 export function Panel({v,set}:ReturnType<typeof usePanel>){
  const [open,toggle]=useState(false)
@@ -41,7 +42,7 @@ export function Panel({v,set}:ReturnType<typeof usePanel>){
  <header><b>패널 모양</b><button className="done" onClick={finish}><Check/>완료</button></header>
  <div className="tones">{[false,true].map(dark=><button key={String(dark)} aria-pressed={dark===v.dark} onClick={()=>set({...v,dark})}>{dark?<Moon/>:<Sun/>}{dark?"어둡게":"밝게"}</button>)}</div>
  {(["opacity","blur"] as const).map(k=><label key={k}>{k==="opacity"?"불투명도":"배경 흐림"}<output>{v[k]}{k==="opacity"?"%":"px"}</output><input type="range" aria-label={k==="opacity"?"불투명도":"배경 흐림"} min={k==="opacity"?30:0} max={k==="opacity"?100:36} value={v[k]} onChange={e=>set({...v,[k]:e.target.valueAsNumber})}/></label>)}
- <button className="reset" onClick={()=>set(original)}><RotateCcw/>기본값으로</button>
+ <button className="reset" onClick={()=>set(originalPanel)}><RotateCcw/>기본값으로</button>
  </section>}
  </div>
 }
