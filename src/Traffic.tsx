@@ -1,3 +1,4 @@
+import {useEffect, useRef} from "react";
 // Track coordinates are in the original wallpaper pixels. Scale around
 // the vanishing point so the cars stay on the rails as they approach.
 function Rail({ portrait }: { portrait: boolean }) {
@@ -26,6 +27,7 @@ function Rail({ portrait }: { portrait: boolean }) {
           patternUnits="userSpaceOnUse"
         >
           <rect width="12" height="10" y="2" rx="1" fill="#344c66" />
+          <rect width="12" height="8" y="3" fill="#ffda92" opacity="var(--night,0)" />
           <path d="M2 4h8" stroke="#65819b" />
         </pattern>
       </defs>
@@ -117,11 +119,18 @@ export function Riverside() {
     </div>
   );
 }
-export function Traffic() {
+export function Traffic({wind}: {wind:number}) {
+  const clouds = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Preserve distance travelled as the latest wind reading arrives.
+    for (const animation of clouds.current?.getAnimations({subtree:true}) ?? [])
+      animation.updatePlaybackRate(173 / (210 - 145 * wind));
+  }, [wind]);
   return (
     <>
       <Rail portrait={false} />
       <Rail portrait />
+      <div ref={clouds}>
       <div className="drift far">
         <svg viewBox="0 0 260 40">
           <path
@@ -137,6 +146,7 @@ export function Traffic() {
             d="M1 66Q47 62 86 48Q101 41 116 43Q128 31 156 37Q181 17 211 25Q245 4 283 18Q306 9 332 17L388 14Q353 23 325 23Q298 34 253 34Q218 46 183 44Q167 56 132 52L62 65L91 58Z"
           />
         </svg>
+      </div>
       </div>
     </>
   );

@@ -60,6 +60,7 @@ export function Studio({ phase, still }: { phase: string; still: boolean }) {
   const stop = useRef<() => void>(undefined);
   const [lit, light] = useState(false),
     [playing, music] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [note, write] = useState(""),
     [failed, fail] = useState(false),
     [audioError, error] = useState(false);
@@ -104,6 +105,9 @@ export function Studio({ phase, still }: { phase: string; still: boolean }) {
       node.inert = !active;
       node.toggleAttribute("data-visible", progress > 0);
       body.style.setProperty("--pan", String(progress));
+      // Ease the skyline into place as the desk enters the foreground.
+      const t = Math.max(0, (progress - 0.52) / 0.48);
+      body.style.setProperty("--sky-pan", String(t * t * (3 - 2 * t)));
       node.toggleAttribute("data-active", active);
       if (changed)
         document
@@ -122,12 +126,21 @@ export function Studio({ phase, still }: { phase: string; still: boolean }) {
       home.inert = false;
       body.classList.remove("at-desk");
       body.style.removeProperty("--pan");
+      body.style.removeProperty("--sky-pan");
       delete body.dataset.still;
       stop.current?.();
       stop.current = undefined;
       music(false);
     };
   }, [still]);
+  useEffect(() => {
+    function leave(event: KeyboardEvent) {
+      if (event.key === "Escape" && section.current?.hasAttribute("data-active") && !dialog.current?.open)
+        moveToStudio(false);
+    }
+    window.addEventListener("keydown", leave);
+    return () => window.removeEventListener("keydown", leave);
+  }, []);
   const actions = [
     {
       label: "전체 앱",
@@ -161,9 +174,9 @@ export function Studio({ phase, still }: { phase: string; still: boolean }) {
   return createPortal(
     <section id="studio" ref={section} aria-label="내 작업실">
       <div className={"studio-view " + phase + (lit ? " illuminated" : "")}>
-        <div className="desk-art">
+        <div className="desk-art" data-playing={playing}>
           <div className="interior">
-            <div className="air" />
+            <div className="air"><div className="morning-light" /></div>
           </div>
           <div className="sheer" aria-hidden="true" />
           <div className="light-pool" />
@@ -194,7 +207,7 @@ export function Studio({ phase, still }: { phase: string; still: boolean }) {
         </button>
         <div className="desk-tools">
           {actions.map(({ id, label, icon: Icon, run, pressed }) => (
-            <button key={id} aria-pressed={pressed} onClick={run}>
+            <button key={id} data-object={id} aria-pressed={pressed} onClick={run}>
               <Icon />
               {label}
             </button>
@@ -225,6 +238,7 @@ export function Studio({ phase, still }: { phase: string; still: boolean }) {
             try {
               localStorage.setItem(noteKey, value);
               fail(false);
+              setSaved(true);
             } catch {
               fail(true);
             }
@@ -233,7 +247,7 @@ export function Studio({ phase, still }: { phase: string; still: boolean }) {
         <small role="status">
           {failed
             ? "저장하지 못했어요. 닫기 전에 내용을 복사해 주세요."
-            : "이 브라우저에 자동 저장돼요."}
+            : saved ? "이 기기에 저장했어요." : "이 브라우저에 자동 저장돼요."}
         </small>
       </dialog>
     </section>,

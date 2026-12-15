@@ -71,3 +71,44 @@ border:1px solid var(--line);box-shadow:0 10px 40px #0b34551c,inset 0 1px 0 #fff
  .adjust{bottom:calc(100% + 12px);top:auto;right:0;width:100%}
 }
 @media(max-height:700px) and (max-width:740px){[data-page=kit] + main{margin-top:calc(54svh - 115px)}.adjust{padding:6px 16px}.tones{margin:4px 0}.adjust label{margin:0}}
+
+/* Keep the library readable when entered directly or from the studio. */
+[data-page=apps] ~ main :is(.catalog-row,.search,.filters,.browse-tools,.detail-body,.detail-header,.detail-actions,.empty) {
+  --soft:color-mix(in srgb,var(--ink) 88%,transparent);
+  --edge:color-mix(in srgb,var(--ink) 15%,transparent);
+  color:var(--ink);
+  background:rgb(var(--sheet)/var(--panel-alpha));
+  border:1px solid var(--line);
+  border-radius:19px;
+  backdrop-filter:blur(var(--panel-blur)) saturate(122%);
+  -webkit-backdrop-filter:blur(var(--panel-blur)) saturate(122%);
+  box-shadow:0 5px 18px #102e4a13;
+  text-shadow:none;
+}
+[data-page=apps] ~ main .catalog-row {padding:8px;transition:transform .18s,box-shadow .18s}
+[data-page=apps] ~ main .catalog-row:focus-within,.search:focus-within {outline:2px solid var(--ink);outline-offset:2px}
+[data-page=apps] ~ main :is(.word-symbol,.file-symbol) {color:white}
+[data-page=apps] ~ main :is(.quick a,.detail-actions .button,.pin-filter,.view-switch,.empty .button) {
+  border-radius:14px;background:color-mix(in srgb,var(--ink) 9%,transparent);
+}
+[data-page=apps] ~ main :is(.button.primary,.active,.pin-filter[aria-pressed=true]) {
+  background:var(--ink);color:rgb(var(--sheet));border-radius:16px;
+}
+[data-page=apps] ~ main :is(.filters,.browse-tools) {padding:3px}
+[data-page=apps] ~ main :is(.pin-filter:not(.active),.view-switch) {background:transparent}
+[data-page=apps] ~ main .search {height:48px;gap:9px}
+.search input {font-size:16px;outline:none}
+.search input::placeholder {color:var(--ink);opacity:.73}
+.search input::-webkit-search-cancel-button {display:none}
+.search button {display:grid;place-items:center;width:40px;min-height:44px}
+body[data-tone=frost] .catalog-row .added {color:#885005}
+.catalog-row .icon-button {border-radius:50%}
+.catalog-row .quick {gap:6px}
+.catalog-row .quick a {min-height:38px}
+@media (hover:hover) {
+  [data-page=apps] ~ main .catalog-row:hover {transform:translateY(-2px);box-shadow:0 10px 28px #102e4a26}
+  .catalog-row :is(.icon-button,.quick a):hover {background:#fff4}
+}
+@media(max-width:740px){
+  [data-page=apps] ~ main .catalog-row {padding:6px 2px}
+}

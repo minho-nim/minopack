@@ -1,3 +1,4 @@
+import { Board } from "./Board";
 import { Studio, moveToStudio } from "./Studio";
 import { Scene, useSeoul } from "./Seoul";
 import React, { useEffect, useRef, useState } from "react";
@@ -36,7 +37,7 @@ import {
 import { apps, type AppInfo } from "./data";
 import { KEY, defaults, normalize, move, opened } from "./state.mjs";
 import "./style.css";
-import { Panel } from "./Panel";
+import { BoardDim, Panel, usePanel } from "./Panel";
 import "./panel.css";
 type Kit = {
   version: number;
@@ -108,6 +109,7 @@ function AppIcon({ app, large = false }: { app: AppInfo; large?: boolean }) {
   );
 }
 function App() {
+  const panel = usePanel();
   const { phase, sky, widget } = useSeoul();
   const [toolsOpen, setToolsOpen] = useState(false);
   const [watch, setWatch] = useState(false),
@@ -384,6 +386,7 @@ function App() {
         sky={sky}
         paused={hidden || motion === "off"}
       />
+      {page==="kit" && !editing && !watch && <Board panel={panel} pinned={pinned} widget={widget} link={appLink} still={motion==="off"} />}
       {page==="kit" && !editing && !watch && <Studio phase={phase} still={motion==="off"}/>}
       {watch && (
         <button
@@ -630,7 +633,7 @@ function App() {
                 {editing ? <Check /> : <Pencil />}
                 <span>{editing ? "완료" : "편집"}</span>
               </button>
-              {!editing && <Panel/>}
+              {!editing && <Panel {...panel}/>}
             </div>
             {editing && (
               <div className="edit-note">
@@ -831,16 +834,20 @@ function App() {
                   <h1>전체 앱</h1>
                   <p>생활 도구부터 게임까지, 나에게 맞는 앱을 찾아요.</p>
                 </div>
-                <label className="search">
+                <div role="search" className="search">
                   <Search />
                   <input
                     aria-label="앱 찾기"
-                    placeholder="앱 검색"
+                    placeholder="앱 이름이나 용도 검색"
                     type="search"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                   />
-                </label>
+                  {query && <button type="button" aria-label="검색어 지우기" onClick={(event) => {
+                    setQuery("");
+                    event.currentTarget.parentElement?.querySelector("input")?.focus();
+                  }}><X /></button>}
+                </div>
               </div>
               <div className="filters" role="group" aria-label="앱 분류">
                 {["전체", "생활", "건강", "도구", "게임"].map((f) => (
@@ -1042,6 +1049,11 @@ function App() {
               </p>
             </section>
             <section className="settings-section">
+              <h2>대시보드</h2>
+              <p>홈 위쪽 손잡이를 아래로 당기거나 눌러 열어요. 0%에서는 풍경의 밝기가 그대로 유지돼요.</p>
+              <BoardDim {...panel}/>
+            </section>
+            <section className="settings-section">
               <h2>내 앱 백업</h2>
               <p>
                 즐겨찾기, 앱 순서, 최근 실행과 테마를 파일로 보관해요.
@@ -1105,7 +1117,7 @@ function App() {
                 구성을 저장해요. 다른 기기로 옮길 때는 백업 파일을 이용하세요.
               </p>
             </section>
-            <p className="version">미노팩 0.5.0</p>
+            <p className="version">미노팩 0.5.1</p>
           </>
         )}
       </main>

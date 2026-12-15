@@ -1,8 +1,8 @@
-import { atmosphere } from "./weather.mjs";
+import { atmosphere, sceneDensity } from "./weather.mjs";
 import type { CSSProperties } from "react";
 import { Traffic, Riverside } from "./Traffic";
 import { solarTimes, sunlight } from "./daylight.mjs";
-import { useEffect, useState, useLayoutEffect } from "react";
+import { memo, useEffect, useState, useLayoutEffect } from "react";
 import {
   Sun,
   Moon,
@@ -14,6 +14,7 @@ import {
   CloudSun,
 } from "lucide-react";
 
+const clearSky = atmosphere(null);
 const endpoint =
   "https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.978&current=temperature_2m,weather_code,cloud_cover,precipitation,wind_speed_10m&daily=sunrise,sunset&timezone=Asia%2FSeoul&forecast_days=1";
 const clock = new Intl.DateTimeFormat("ko-KR", {
@@ -85,14 +86,23 @@ export function useSeoul() {
       last = 0;
       void refresh();
     }
-    refresh();
-    const timer = setInterval(refresh, 15000);
-    document.addEventListener("visibilitychange", refresh);
+    let timer: number;
+    function schedule() {
+      window.clearTimeout(timer);
+      document.body.toggleAttribute("data-hidden", document.hidden);
+      if (document.hidden) return;
+      void refresh();
+      // Wake at the next minute boundary, including after returning to the tab.
+      timer = window.setTimeout(schedule, 60000 - Date.now() % 60000);
+    }
+    schedule();
+    document.addEventListener("visibilitychange", schedule);
     window.addEventListener("online", reconnect);
     return () => {
-      clearInterval(timer);
+      clearTimeout(timer);
+      document.body.removeAttribute("data-hidden");
       controller?.abort();
-      document.removeEventListener("visibilitychange", refresh);
+      document.removeEventListener("visibilitychange", schedule);
       window.removeEventListener("online", reconnect);
     };
   }, []);
@@ -102,7 +112,8 @@ export function useSeoul() {
     m = minutes(time),
     rise = w && Number.isFinite(w.rise) ? w.rise : fallback.rise,
     set = w && Number.isFinite(w.set) ? w.set : fallback.set;
-  const { night, gold } = sunlight(
+  const sky = w?.sky ?? clearSky;
+  const { night, dawn, morning, sunset } = sunlight(
     m + new Date(now).getUTCSeconds() / 60,
     rise,
     set,
@@ -111,8 +122,11 @@ export function useSeoul() {
   useLayoutEffect(() => {
     document.body.style.setProperty("--sun-x", daylight * 100 + "%");
     document.body.style.setProperty("--night", String(night));
-    document.body.style.setProperty("--gold", String(gold));
-  }, [night, gold, daylight]);
+    const warmth = 1 - 0.72 * sky.cloud;
+    document.body.style.setProperty("--dawn", String(dawn * warmth));
+    document.body.style.setProperty("--morning", String(morning * warmth));
+    document.body.style.setProperty("--sunset", String(sunset * warmth));
+  }, [night, dawn, morning, sunset, daylight, sky.cloud]);
   useEffect(() => {
     const timer = setTimeout(() => {
       document.body.dataset.skyReady = "true";
@@ -132,7 +146,7 @@ export function useSeoul() {
           : m >= set - 150
             ? "afternoon"
             : "day";
-  const sky = w?.sky ?? atmosphere(null);
+
   const { kind } = sky;
   const Icon =
     kind === "눈"
@@ -176,7 +190,7 @@ export function useSeoul() {
   };
 }
 
-export function Scene({
+export const Scene = memo(function Scene({
   phase,
   sky,
   paused,
@@ -187,9 +201,17 @@ export function Scene({
 }) {
   const { kind, wind, cloud, strength } = sky;
   const snow = kind === "눈";
+  const [compact, setCompact] = useState(() => matchMedia("(max-width: 740px)").matches);
+  useEffect(() => {
+    const media = matchMedia("(max-width: 740px)");
+    const resize = () => setCompact(media.matches);
+    media.addEventListener("change", resize);
+    return () => media.removeEventListener("change", resize);
+  }, []);
+  const density = sceneDensity(strength, compact);
   const weatherStyle = {
     "--cloud": cloud,
-    "--cloud-speed": 210 - 145 * wind + "s",
+    "--water-speed": 5 - 2.5 * wind + "s",
     "--drift-x": 2 + wind * 13 + "vw",
     "--slant": 1 + wind * 9 + "deg",
     "--wet": strength,
@@ -204,15 +226,39 @@ export function Scene({
       style={weatherStyle}
     >
       <div className="panorama">
-        <Traffic />
+        <Traffic wind={wind} />
         <div className="haze" />
-        <div className="air" />
+        <div className="air">
+          <div className="dawn-band" />
+          <div className="morning-light" />
+        </div>
         <div className="lamps" />
         <Riverside />
-        <div className="river" />
+        <div className="river">
+          {Array.from({length: density.ripples}, (_, i) => (
+            <i key={i} style={{
+              left: (i * 37.37 % 96) + "%",
+              top: (i * 71.7 % 98) + "%",
+              width: (1 + i % 5) + "%",
+              animationDelay: -i * .37 + "s",
+              animationDirection: i % 2 ? "alternate" : "alternate-reverse",
+            }}/>
+          ))}
+        </div>
+        {strength > 0 && !snow && (
+          <div className="river impacts">
+            {Array.from({ length: compact ? 5 : 10 }, (_, i) => (
+              <b key={i} style={{
+                left: (i * 37 % 85 + 8) + "%",
+                top: (i * 51 % 79 + 12) + "%",
+                animationDelay: -(i * 0.53) + "s",
+              }} />
+            ))}
+          </div>
+        )}
         {strength > 0 && (
           <div className="drops">
-            {Array.from({ length: Math.round(36 + 104 * strength) }, (_, i) => (
+            {Array.from({ length: density.drops }, (_, i) => (
               <i
                 key={i}
                 style={
@@ -234,4 +280,4 @@ export function Scene({
       </div>
     </div>
   );
-}
+});

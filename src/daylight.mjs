@@ -35,7 +35,12 @@ export function sunlight(minute, rise, set) {
     const t = Math.max(0, Math.min(x, 1));
     return t * t * (3 - 2 * t);
   };
+  // Separate the cool pre-sunrise band from the longer evening afterglow.
+  const dawn = smooth((minute - rise + 65) / 42) * (1 - smooth((minute - rise + 23) / 60));
+  const morning = smooth((minute - rise + 30) / 55) * (1 - smooth((minute - rise - 25) / 135));
+  const sunset = smooth((minute - set + 120) / 120) * (1 - smooth((minute - set) / 65));
   return {
+    dawn, morning, sunset,
     night: 1 - smooth((distance + 55) / 115),
     gold: smooth((distance + 55) / 55) * (1 - smooth(distance / 135)),
   };

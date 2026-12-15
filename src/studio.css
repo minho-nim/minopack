@@ -308,3 +308,28 @@ body:not([data-sky-ready]) .interior::after {transition:none}
   body.at-desk:not([data-still]) .sheer {animation:breeze 14s ease-in-out infinite}
   body:not([data-still]) .interior::before {transition:background-position 15s linear}
 }
+
+/* The controls and desk objects share the same focus cue. */
+.object,.desk-tools button,.studio-back {transition:background .2s,box-shadow .2s,color .2s}
+.object:focus-visible,
+.studio-view:has([data-object=monitor]:is(:hover,:focus-visible)) .monitor,
+.studio-view:has([data-object=lamp]:is(:hover,:focus-visible)) .lamp,
+.studio-view:has([data-object=paper]:is(:hover,:focus-visible)) .paper,
+.studio-view:has([data-object=speaker]:is(:hover,:focus-visible)) :is(.speaker,.second) {
+  background:#fff4cd20;
+  box-shadow:inset 0 0 0 2px #fff9,0 0 25px #ffecb749;
+}
+.desk-art:has(.monitor:is(:hover,:focus-visible)) .interior:after {
+  box-shadow:0 0 45px #94dbffab;
+}
+.illuminated [data-object=lamp][aria-pressed=true] {background:#ffe4ab;color:#573617}
+.desk-art[data-playing=true] :is(.speaker,.second):before {
+  content:"";position:absolute;top:55%;width:35%;aspect-ratio:1;
+  border:1px solid #fff6da;border-radius:50%;box-shadow:0 0 8px #ffefb7;
+}
+body:not([data-still]) .desk-art[data-playing=true] :is(.speaker,.second):before {
+  animation:resonate 1.3s ease-out infinite;
+}
+@keyframes resonate {from{transform:scale(.8)}to{transform:scale(1.8);opacity:0}}
+#studio dialog[open] {animation:arrive .18s ease-out}
+body[data-still] #studio * {animation:none;transition:none}

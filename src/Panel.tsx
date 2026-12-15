@@ -1,28 +1,32 @@
-import {useState,useEffect,useRef} from "react";
+import {useState,useEffect,useRef,useLayoutEffect} from "react";
 import {SlidersHorizontal,RotateCcw,Check,Sun,Moon} from "lucide-react";
-const original={opacity:61,blur:21,dark:false}
-export function Panel(){
- const [open,toggle]=useState(false)
+const original={opacity:61,blur:21,dark:false,dim:0}
+export function usePanel(){
  const [v,set]=useState(()=>{
    try {
      const saved=JSON.parse(localStorage.getItem("minopack:panel:v1")||"{}")
      return {
        opacity:Number.isInteger(saved.opacity)&&saved.opacity>=30&&saved.opacity<=100?saved.opacity:original.opacity,
        blur:Number.isInteger(saved.blur)&&saved.blur>=0&&saved.blur<=36?saved.blur:original.blur,
+       dim:Number.isInteger(saved.dim)&&saved.dim>=0&&saved.dim<=80?saved.dim:0,
        dark:saved.dark===true
      } as typeof original
    } catch {return original}
  })
- const trigger=useRef<HTMLButtonElement>(null)
- function finish(){toggle(false);trigger.current?.focus()}
- const root=useRef<HTMLDivElement>(null)
- useEffect(()=>{
+ useLayoutEffect(()=>{
  const body=document.body
  body.style.setProperty("--panel-alpha",String(v.opacity/100))
  body.style.setProperty("--panel-blur",v.blur+"px")
  body.dataset.tone=v.dark?"ink":"frost"
  try{localStorage.setItem("minopack:panel:v1",JSON.stringify(v))}catch{}
  },[v])
+ return {v,set}
+}
+export function Panel({v,set}:ReturnType<typeof usePanel>){
+ const [open,toggle]=useState(false)
+ const trigger=useRef<HTMLButtonElement>(null)
+ function finish(){toggle(false);trigger.current?.focus()}
+ const root=useRef<HTMLDivElement>(null)
  useEffect(()=>{
  if (!open) return
  function close(e:PointerEvent){if(!root.current?.contains(e.target as Node))toggle(false)}
@@ -40,4 +44,14 @@ export function Panel(){
  <button className="reset" onClick={()=>set(original)}><RotateCcw/>기본값으로</button>
  </section>}
  </div>
+}
+
+
+export function BoardDim({v,set}:ReturnType<typeof usePanel>){
+  return <label className="board-dim">
+    <span>대시보드 배경 어둡기</span>
+    <output>{v.dim}%</output>
+    <input type="range" aria-label="대시보드 배경 어둡기" min="0" max="80" step="1"
+      value={v.dim} onChange={e=>set({...v,dim:e.target.valueAsNumber})}/>
+  </label>
 }

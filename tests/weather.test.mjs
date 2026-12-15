@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { atmosphere } from "../src/weather.mjs";
+import { atmosphere, sceneDensity } from "../src/weather.mjs";
 test("서울 날씨 코드와 강수 종류", () => {
   for (const [code, kind] of [
     [0, "맑음"],
@@ -38,4 +38,11 @@ test("강수량과 풍속, 구름량에 맞춘 효과", () => {
   assert.equal(heavy.strength, 1);
   assert.equal(heavy.cloud, 0.96);
   assert.equal(heavy.wind, 1);
+});
+test("작은 화면에서는 물결과 강수 입자 수를 제한한다", () => {
+  assert.equal(sceneDensity(0, true).drops, 0);
+  const compact = sceneDensity(1, true);
+  assert.ok(compact.drops > sceneDensity(.15, true).drops);
+  assert.ok(compact.drops <= 48);
+  assert.ok(compact.ripples < sceneDensity(1, false).ripples);
 });
