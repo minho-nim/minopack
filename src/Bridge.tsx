@@ -1,9 +1,7 @@
 import {Car} from "./Vehicles";
 import type {ReactNode} from "react";
 
-// The painting already contains the far rail, gantries and truss. Only
-// their near faces cross in front of the train. The two-way road sits
-// entirely on the river-facing side of the railway.
+// The railway, two road lanes and girder share a vanishing point.
 export function Bridge({phone,origin,slope,vanishing,children}:{
   phone:boolean;origin:number;slope:number;vanishing:number;children:ReactNode;
 }) {
@@ -12,16 +10,23 @@ export function Bridge({phone,origin,slope,vanishing,children}:{
   const y=(x:number,d:number)=>origin-slope*x+d*(1-x/vanishing);
   const strip=(a:number,b:number,to=end,from=0)=>
     `M${from} ${y(from,a)}L${to} ${y(to,a)}L${to} ${y(to,b)}L${from} ${y(from,b)}Z`;
-  const posts=phone?[[83,861],[176,847]]:[[119,561],[256,545]];
-  // Preserve the painted span spacing beyond the first visible joint.
-  // Continue the same perspective series past x=0, including the cut bay.
-  const start=phone?209:308;
-  const bays=phone?14:18;
-  const top=(x:number)=>y(x,13)-(phone?45:49)*(landing+22-x)/(landing+22-start);
-  const edge=(i:number)=>start+(landing-start)*(1-Math.exp(-1.12*i/bays))/(1-Math.exp(-1.12));
-  let first=0;
-  while (edge(first)>0) first--;
+  // Positions of the existing pier shafts on the two seasonal paintings.
+  const piers=phone?[46,124,176,217,249,277,300,320,336,350,362]
+    :[63,183,259,325,389,433,467,492,513,529];
+  const wire=piers.filter((_,i)=>i<5||i%2===0);
+  const contact=wire.map((x,i)=>{
+    const a=wire[i-1]??-55;
+    return `M${a} ${y(a,-38)}Q${(a+x)/2} ${y((a+x)/2,-34)} ${x} ${y(x,-38)}`;
+  }).join("");
   return <g>
+    <path d={strip(-15,0)} fill="#91a3a6"/>
+    <path d={strip(-16,-14)} fill="#ece7d8"/>
+    {wire.map(x=><g key={x} transform={`translate(${x} ${y(x,-12)}) scale(${1-x/vanishing})`}>
+      <path d="M0 0V-35M0 -28H19M0 -19L12 -28" stroke="#506979" fill="none" strokeWidth="2.4"/>
+      <path d="M-.6 0V-35M0 -29H19" stroke="#e6e7dc" fill="none" strokeWidth="1.3"/>
+      <path d="M15 -28v5" stroke="#435964" strokeWidth="1.8"/>
+    </g>)}
+    <path d={contact} stroke="#4a6575" strokeWidth=".8" opacity=".78" fill="none"/>
     <path d={strip(-9,11)} fill="#736f69"/>
     <path d={strip(-7,7)} fill="#857f75"/>
     <path fill="#a69d89" d={Array.from({length:85},(_,i)=>{
@@ -34,24 +39,8 @@ export function Bridge({phone,origin,slope,vanishing,children}:{
       <path d={strip(d,d+1.15)} fill="#ede4cf"/>
     </g>)}
     {children}
-    {posts.map(([x,t])=><g key={x}>
-      <path d={`M${x} ${t}V${y(x,12)}`} stroke="#a2b3b8" strokeWidth="4"/>
-      <path d={`M${x-.6} ${t}V${y(x,12)}`} stroke="#ede9dc" strokeWidth="2.3"/>
-    </g>)}
-    <g fill="none" strokeLinejoin="round">
-      {Array.from({length:bays-first},(_,index)=>{
-        const i=first+index;
-        const a=edge(i), b=edge(i+1), m=edge(i+.5);
-        const d=`M${a} ${y(a,13)}L${m} ${top(m)}L${b} ${y(b,13)}M${a} ${top(a)}L${b} ${top(b)}`;
-        const width=3.5*(1-i/(bays+4));
-        return <g key={i}>
-          <path d={d} stroke="#688e89" strokeWidth={width}/>
-          <path d={d} stroke="#c0cfa5" strokeWidth={width*.48}/>
-        </g>;
-      })}
-    </g>
-    <path d={strip(10,17)} fill="#758e81"/>
-    <path d={strip(10,12)} fill="#d2dbbd"/>
+    <path d={strip(10,17)} fill="#667e8d"/>
+    <path d={strip(10,12)} fill="#dfded4"/>
     <path d={strip(16,39)} fill="#748492"/>
     <path fill="#d8c598" d={strip(26.5,27.5)}/>
     {[17,37].map(d=><path key={d} d={strip(d,d+1)} fill="#d7d5ca"/>)}
@@ -66,17 +55,32 @@ export function Bridge({phone,origin,slope,vanishing,children}:{
         </g>);
       })}
     </g>
-    <path d={strip(37,57,landing)} fill="#405e72"/>
-    <path d={strip(39,53,landing)} fill="#628e91"/>
-    <path d={strip(40,44,landing)} fill="#456c7a"/>
-    <path d={strip(52,54,landing)} fill="#91aeac"/>
-    <path d={strip(55,58,landing)} fill="#354e67"/>
-    <path fill="#476d7d" d={Array.from({length:46},(_,i)=>{
-      const x=vanishing*(1-Math.exp(-i*.041));
-      return strip(42,53,x+2.3*(1-x/vanishing),x);
+    {piers.map(x=><g key={x} transform={`translate(${x} ${y(x,56)}) scale(${1-x/vanishing})`}>
+      <path d="M-30 -1L27 -19V-8Q16 -3 16 9L-15 17Q-16 6 -30 8Z" fill="#a49789"/>
+      <path d="M-5 -6L27 -16V-9Q16 -3 16 9L-5 15Z" fill="#e4d2b7"/>
+      <path d="M-30 0L27 -18V-13L-30 5Z" fill="#706b69"/>
+    </g>)}
+    <path d={strip(37,58,landing)} fill="#31536b"/>
+    <path d={strip(40,54,landing)} fill="#3987ac"/>
+    <path d={strip(40,44,landing)} fill="#336789"/>
+    <path d={strip(52,54,landing)} fill="#74b8cd"/>
+    <path d={strip(56,59,landing)} fill="#254a60"/>
+    {piers.slice(0,-1).map((x,i)=>{
+      const a=piers[i-1]??-94;
+      return <g key={x}>
+        {[.25,.5,.75,1].map(t=>{
+          const s=a+t*(x-a), k=1-s/vanishing;
+          return <path key={t} d={strip(40,55,s+1.8*k,s)} fill="#a0c1cb"/>;
+        })}
+      </g>;
+    })}
+    <path d={strip(35,40)} fill="#a7aaa6"/>
+    <path d={strip(35,36.5)} fill="#f4ecda"/>
+    <path d={strip(39,40.8)} fill="#d4cbb5"/>
+    <path d={strip(31,32,landing)} fill="#657881"/>
+    <path fill="#758993" d={Array.from({length:70},(_,i)=>{
+      const x=vanishing*(1-Math.exp(-i*.026));
+      return strip(31,35,x+1.3*(1-x/vanishing),x);
     }).join("")}/>
-    <path d={strip(35,38)} fill="#96a9ac"/>
-    <path d={strip(35,36.4)} fill="#e7e1cc"/>
-    <path d={strip(37,39)} fill="#c3cbc5"/>
   </g>
 }

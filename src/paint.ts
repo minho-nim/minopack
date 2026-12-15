@@ -66,6 +66,27 @@ function skyLayers(ctx:CanvasRenderingContext2D, edge:Uint16Array, phone:boolean
   });
 }
 
+// Fill the area behind the open railway with river and bank scenery
+// from the same seasonal layer. Keep the original piers and their shadows.
+function openRiver(ctx:CanvasRenderingContext2D,phone:boolean,start:number) {
+  const [width,top,base,slope,source,span]=phone
+    ? [378,815,939,.31,402,154] : [557,512,658,.241,566,546];
+  const height=base-top;
+  ctx.save();
+  ctx.translate(0,-start);
+  ctx.beginPath();
+  ctx.moveTo(0,top+26);
+  ctx.lineTo(width*.46,top+26);
+  ctx.lineTo(width*.72,top+6);
+  ctx.lineTo(width,top+6);
+  ctx.lineTo(width,base-width*slope);
+  ctx.lineTo(0,base);
+  ctx.closePath();
+  ctx.clip();
+  ctx.drawImage(ctx.canvas,source,top-start,span,height,0,top,width,height);
+  ctx.restore();
+}
+
 // Rasterise once on load or rotation. Only the visible band and a small
 // backing strip are kept for each layer. No per-frame pixel reads.
 export function paint(image:HTMLImageElement, phone:boolean, dayIndex:number, seasonal:{image:HTMLImageElement,opacity:number}[], skyline:HTMLImageElement|null) {
@@ -129,6 +150,7 @@ export function paint(image:HTMLImageElement, phone:boolean, dayIndex:number, se
     if(skyline && index>0 && start<bottomEdge) {
       ctx.drawImage(shore.canvas,0,-start);
     }
+    if (index===2 || index===3) openRiver(ctx,phone,start);
     const canvas=ctx.canvas;
     canvas.style.top=start/h*100+"%";
     canvas.style.height=(end-start)/h*100+"%";
