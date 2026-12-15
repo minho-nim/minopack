@@ -1,3 +1,5 @@
+import {seoulDay} from "./season.mjs";
+import {Current, CityLife} from "./Waterfront";
 import { atmosphere, sceneDensity } from "./weather.mjs";
 import type { CSSProperties } from "react";
 import { Landscape } from "./Landscape";
@@ -168,6 +170,7 @@ export function useSeoul() {
                   : Sun;
   return {
     phase,
+    dayIndex: seoulDay(now),
     sky,
     widget: (
       <div className="seoul">
@@ -193,11 +196,13 @@ export function useSeoul() {
 }
 
 export const Scene = memo(function Scene({
+  dayIndex,
   phase,
   sky,
   paused,
 }: {
   phase: string;
+  dayIndex: number;
   sky: ReturnType<typeof atmosphere>;
   paused: boolean;
 }) {
@@ -213,6 +218,7 @@ export const Scene = memo(function Scene({
   const density = sceneDensity(strength, compact);
   const weatherStyle = {
     "--cloud": cloud,
+    "--wind": wind,
     "--water-speed": 5 - 2.5 * wind + "s",
     "--drift-x": 2 + wind * 13 + "vw",
     "--slant": 1 + wind * 9 + "deg",
@@ -228,7 +234,8 @@ export const Scene = memo(function Scene({
       style={weatherStyle}
     >
       <div className="panorama">
-        <Landscape speed={sky.crosswind} />
+        <Landscape speed={sky.crosswind} dayIndex={dayIndex} />
+        <Current crosswind={sky.crosswind} />
         <Traffic />
         <div className="haze" />
         <div className="air">
@@ -237,6 +244,7 @@ export const Scene = memo(function Scene({
         </div>
         <div className="lamps" />
         <Riverside />
+        <CityLife />
         <Reflections />
         <div className="river">
           {Array.from({length: density.ripples}, (_, i) => (

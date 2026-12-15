@@ -1,0 +1,22 @@
+// Day in the Seoul calendar, constant across minute ticks.
+export function seoulDay(epoch) {
+  return Math.floor((epoch + 9 * 3600000) / 86400000);
+}
+
+export function foliage(day) {
+  const d = new Date(day * 86400000);
+  const month = d.getUTCMonth();
+  const days = new Date(Date.UTC(d.getUTCFullYear(),month+1,0)).getUTCDate();
+  const f = month + (d.getUTCDate()-1)/days;
+  // Red, green, blue offsets and loss of saturation at the seasonal peaks.
+  const stops = [
+    [0,22,-8,-8,.77], [2,22,-8,-8,.77], [3.5,15,13,-6,.06],
+    [5.5,-9,-2,-8,0], [8,-9,-2,-8,0], [9,7,1,-9,.04],
+    [9.95,64,-12,-30,.18], [10.55,47,-13,-22,.42], [11.45,22,-8,-8,.77],
+    [12,22,-8,-8,.77]
+  ];
+  const i=stops.findIndex(s=>s[0]>f);
+  const a=stops[i-1], b=stops[i];
+  const t=(f-a[0])/(b[0]-a[0]);
+  return a.slice(1).map((v,j)=>v+(b[j+1]-v)*t*t*(3-2*t));
+}

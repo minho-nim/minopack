@@ -110,7 +110,7 @@ function AppIcon({ app, large = false }: { app: AppInfo; large?: boolean }) {
 }
 function App() {
   const panel = usePanel();
-  const { phase, sky, widget } = useSeoul();
+  const { phase, sky, widget, dayIndex } = useSeoul();
   const [toolsOpen, setToolsOpen] = useState(false);
   const [watch, setWatch] = useState(false),
     [hidden, setHidden] = useState(document.hidden);
@@ -382,6 +382,7 @@ function App() {
   return (
     <>
       <Scene
+        dayIndex={dayIndex}
         phase={phase}
         sky={sky}
         paused={hidden || motion === "off"}

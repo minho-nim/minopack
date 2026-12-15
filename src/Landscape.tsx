@@ -3,7 +3,7 @@ import {landscape, portrait, planes} from "./landscape.mjs";
 import {paint} from "./paint";
 import "./landscape.css";
 
-export function Landscape({speed}:{speed:number}) {
+export function Landscape({speed,dayIndex}:{speed:number,dayIndex:number}) {
   const root=useRef<HTMLDivElement>(null);
   const [generation,refresh]=useState(0);
   useEffect(()=>{
@@ -19,7 +19,7 @@ export function Landscape({speed}:{speed:number}) {
       try {
         await source.decode();
         if (id!==request) return;
-        const layers=paint(source,phone);
+        const layers=paint(source,phone,dayIndex);
         layers.forEach(({canvas,clouds},i)=>{
           const layer=node.children[i];
           layer.replaceChildren(canvas);
@@ -43,7 +43,7 @@ export function Landscape({speed}:{speed:number}) {
     load();
     media.addEventListener("change",load);
     return ()=>{request++;media.removeEventListener("change",load)};
-  },[]);
+  },[dayIndex]);
   useEffect(()=>{
     const media=matchMedia("(prefers-reduced-motion: reduce)");
     function sync(){
