@@ -66,3 +66,10 @@ export function motionRates({wind,crosswind,strength,kind}) {
     train: 1-.08*strength
   };
 }
+
+// Travel in viewport heights so streaks follow the same angle in both layouts.
+// The portrait painting extends to 115vh. The extra travel clears both edges.
+export function precipitationMotion({kind, crosswind}) {
+  const drift = (kind === "눈" ? 11 : 7) * crosswind;
+  return { drift, angle: -Math.atan(drift / 120) * 180 / Math.PI };
+}

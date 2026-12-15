@@ -1,6 +1,6 @@
 import {seoulDay} from "./season.mjs";
 import {Current, CityLife} from "./Waterfront";
-import { atmosphere, sceneDensity, motionRates } from "./weather.mjs";
+import { atmosphere, sceneDensity, motionRates, precipitationMotion } from "./weather.mjs";
 import type { CSSProperties } from "react";
 import { Landscape } from "./Landscape";
 import {Traffic, Riverside} from "./Traffic";
@@ -222,6 +222,7 @@ export const Scene = memo(function Scene({
   const density = sceneDensity(strength, compact);
   const panorama = useRef<HTMLDivElement>(null);
   const rates=motionRates(sky);
+  const {drift, angle}=precipitationMotion(sky);
   useEffect(()=>{
     // Update the rate on the running animation. Changing duration/direction
     // would move a car or a wave to a different point on every forecast.
@@ -231,7 +232,7 @@ export const Scene = memo(function Scene({
       const groups:[string,number][]=[
         [".commuter",rates.train],[".bridge-auto,.sedan",rates.road],
         [".channel,.shallows",rates.current],[".breeze",rates.surface],
-        [".reflections g,.river i",rates.shimmer]
+        [".reflections g,.river i,.light-trails path",rates.shimmer]
       ];
       for(const [selector,rate] of groups) {
         for(const layer of panorama.current!.querySelectorAll(selector)){
@@ -261,8 +262,8 @@ export const Scene = memo(function Scene({
     "--cloud": cloud,
     "--wind": wind,
     "--water-speed": "3.8s",
-    "--drift-x": 2 + wind * 13 + "vw",
-    "--slant": 1 + wind * 9 + "deg",
+    "--drift-x": drift + "vh",
+    "--slant": angle + "deg",
     "--wet": strength,
     "--storm": kind === "뇌우" ? 1 : 0,
     "--mist": kind === "안개" ? 0.82 : snow ? 0.46 : strength * 0.32,
@@ -279,6 +280,7 @@ export const Scene = memo(function Scene({
         <Current />
         <Traffic />
         <div className="haze" />
+        {kind === "안개" && <div className="river-fog" />}
         <div className="air">
           <div className="dawn-band" />
           <div className="morning-light" />
@@ -300,11 +302,13 @@ export const Scene = memo(function Scene({
         </div>
         {strength > 0 && !snow && (
           <div className="river impacts">
-            {Array.from({ length: compact ? 5 : 10 }, (_, i) => (
+            {Array.from({ length: Math.round((compact ? 12 : 25) * strength) + 3 }, (_, i) => (
               <b key={i} style={{
                 left: (i * 37 % 85 + 8) + "%",
                 top: (i * 51 % 79 + 12) + "%",
                 animationDelay: -(i * 0.53) + "s",
+                animationDuration: (3.4 - 1.9 * strength + i % 5 * .21) + "s",
+                width: (6 + (i * 51 % 79) / 6) + "px",
               }} />
             ))}
           </div>
@@ -316,13 +320,14 @@ export const Scene = memo(function Scene({
                 key={i}
                 style={
                   {
-                    left: ((i * 61.8034) % 115) + "%",
-                    opacity: 0.35 + (i % 6) * 0.11,
+                    left: ((i * 61.8034) % 100) + "%",
+                    opacity: 0.34 + (i % 5) * 0.14,
+                    "--flake-gap": snow ? (i * 47 % 137 - 68) + "px" : undefined,
                     "--rest": ((i * 37) % 100) + "%",
                     animationDelay: -(i * 0.873) + "s",
                     animationDuration:
                       (snow ? 8 - 3 * wind : 1.45 - 0.7 * strength) *
-                        (1 + (i % 7) / 10) +
+                        (1 + (i % 3) * .24 + (i % 7) * .035) +
                       "s",
                   } as CSSProperties
                 }

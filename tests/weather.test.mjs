@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { atmosphere, sceneDensity, motionRates } from "../src/weather.mjs";
+import { atmosphere, sceneDensity, motionRates, precipitationMotion } from "../src/weather.mjs";
 test("서울 날씨 코드와 강수 종류", () => {
   for (const [code, kind] of [
     [0, "맑음"],
@@ -74,4 +74,16 @@ test("구름과 잔물결은 바람을 따르고 강물은 같은 방향으로 �
     assert.ok(wet.road>0 && wet.road<east.road && wet.train>=wet.road);
     assert.ok(wet.shimmer>calm.shimmer);
   }
+});
+
+test("비와 눈은 구름과 같은 방향으로 내리고 빗줄기 기울기도 풍향을 따른다",()=>{
+  const fall=(code,bearing)=>precipitationMotion(atmosphere({
+    weather_code:code,wind_direction_10m:bearing,wind_speed_10m:25
+  }));
+  const rain=fall(63,270), snow=fall(73,270);
+  assert.ok(rain.drift>0 && rain.angle<0);
+  assert.equal(rain.drift,-fall(63,90).drift);
+  assert.equal(snow.angle,-fall(73,90).angle);
+  assert.ok(snow.drift>rain.drift);
+  assert.equal(fall(63,180).drift,0);
 });

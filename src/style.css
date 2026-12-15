@@ -190,9 +190,28 @@ body:not([data-sky-ready]) :is(.dawn-band,.morning-light,.river),body:not([data-
  opacity:var(--mist);
 }
 
-.scene[data-weather="안개"] .haze {opacity:1}
+.scene[data-weather="안개"] .haze {
+ opacity:1;
+ background:linear-gradient(#899faf,#d8e2e9cc var(--horizon),transparent calc(var(--horizon) + 23%));
+}
+.river-fog {
+ position:absolute;inset:0 -8%;
+ background:
+  radial-gradient(ellipse 43% 7% at 18% var(--horizon),#f1f5f9b0,transparent),
+  radial-gradient(ellipse 55% 9% at 81% calc(var(--horizon) + 4%),#e7f0f7cc,transparent);
+ animation:fog-drift 52s ease-in-out infinite alternate;
+}
+@keyframes fog-drift {from{transform:translateX(-5%)}to{transform:translateX(5%)}}
+[data-weather="안개"] :is(.offices,.beacon,.riverside,.light-trails) {opacity:.23}
+[data-weather="안개"] .headlights {opacity:.9}
+[data-weather="안개"] .reflections {opacity:.05}
+.scene:is([data-weather="비"],[data-weather="뇌우"]) .haze {
+ background:linear-gradient(#50667d,#9db1c5dc calc(var(--horizon) - 8%),#91a5b85c var(--horizon),#35567524 76%,transparent);
+}
+.scene:is([data-weather="비"],[data-weather="뇌우"]) .light-trails {opacity:.37}
+
 .scene[data-weather="눈"] .haze {
- background:linear-gradient(#a6b8cc, #e3ebf2a6 var(--horizon),#e7f0fa38);
+ background:linear-gradient(#a6b8cc, #e3ebf28c var(--horizon),transparent calc(var(--horizon) + 27%));
 }
 .scene .river.impacts {opacity:calc(.38 + .4 * var(--wet))}
 .impacts b {
@@ -206,37 +225,48 @@ body:not([data-sky-ready]) :is(.dawn-band,.morning-light,.river),body:not([data-
  48%,100% {transform:scale(1.25);opacity:0}
 }
 .scene[data-weather="안개"] .haze::before {
- background:linear-gradient(transparent 8%,#e5edf3d4 var(--horizon),transparent 94%);
+ background:linear-gradient(transparent 12%,#e5edf38a var(--horizon),transparent 73%);
 }
 .scene[data-weather="눈"] .river {opacity:.09}
-.drops {overflow:hidden;opacity:calc(.95 - .38 * var(--night,0))}
+.drops {
+ left:min(0px,calc(-1 * var(--drift-x)));
+ right:min(0px,var(--drift-x));
+ overflow:hidden;opacity:calc(.95 - .38 * var(--night,0))}
 .drops i {
  position:absolute;top:0;width:1px; height:calc(8px + 15px * var(--wet));
  background:linear-gradient(transparent,#e7f3ffdc);
  animation:fall linear infinite;
 }
 [data-weather="눈"] .drops i {
- width:4px;height:4px;border-radius:50%;background:#fff;
+ width:5px;height:5px;border-radius:50%;background:#fff;
  box-shadow:0 0 4px #ffffffa6;animation-name:snowfall;
 }
-[data-weather="눈"] .drops i:nth-child(3n){width:2px;height:2px}
+[data-weather="눈"] .drops i::after {
+ content:"";position:absolute;left:var(--flake-gap);top:9px;width:2px;height:2px;
+ background:#fff;border-radius:50%;opacity:var(--wet);
+}
+[data-weather="눈"] .drops i:nth-child(even)::after {top:-13px}
+[data-weather="눈"] .drops i:nth-child(3n+2){width:3px;height:3px}
+[data-weather="눈"] .drops i:nth-child(3n){width:2px;height:2px;box-shadow:none}
+[data-weather="눈"] .drops i:nth-child(3n+1){background:radial-gradient(white 28%,#ffffff88 60%,transparent 72%)}
 [data-weather="눈"] .drops i:nth-child(even){animation-name:snowfall-back}
 @keyframes snowfall-back {
  0%{transform:translateY(-10px)}
- 27%{transform:translate(calc(-.27 * var(--drift-x) - 9px),28vh)}
- 64%{transform:translate(calc(-.64 * var(--drift-x) + 13px),69vh)}
- 100%{transform:translate(calc(-1 * var(--drift-x)),105vh)}
+ 27%{transform:translate(calc(.27 * var(--drift-x) - 9px),32vh)}
+ 64%{transform:translate(calc(.64 * var(--drift-x) + 13px),77vh)}
+ 100%{transform:translate(var(--drift-x),120vh)}
 }
 .scene:not([data-weather="눈"]) .drops i:nth-child(3n){height:9px;background:#e7f3ff88}
+.scene:not([data-weather="눈"]) .drops i:nth-child(3n+1){width:1.5px;height:calc(12px + 17px * var(--wet))}
 @keyframes fall {
- from{transform:translateY(-24px) rotate(var(--slant))}
- to{transform:translate(calc(-1 * var(--drift-x)),105vh) rotate(var(--slant))}
+ from{transform:translateY(-32px) rotate(var(--slant))}
+ to{transform:translate(var(--drift-x),120vh) rotate(var(--slant))}
 }
 @keyframes snowfall {
  0%{transform:translateY(-10px)}
- 33%{transform:translate(calc(-.33 * var(--drift-x) + 12px),34vh)}
- 67%{transform:translate(calc(-.67 * var(--drift-x) - 8px),70vh)}
- 100%{transform:translate(calc(-1 * var(--drift-x)),105vh)}
+ 33%{transform:translate(calc(.33 * var(--drift-x) + 12px),40vh)}
+ 67%{transform:translate(calc(.67 * var(--drift-x) - 8px),80vh)}
+ 100%{transform:translate(var(--drift-x),120vh)}
 }
 @media(prefers-reduced-motion:reduce){.drops i{top:var(--rest)}}
 @keyframes ripple {
