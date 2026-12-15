@@ -1,3 +1,4 @@
+import {Car} from "./Vehicles";
 import {memo, type CSSProperties} from "react";
 import "./waterfront.css";
 
@@ -62,10 +63,8 @@ export const CityLife=memo(function CityLife(){
           animationDuration:(i?26:39)+n*1.7+"s",animationDelay:-(n*7+4)+"s",
           animationDirection:n%2?"reverse":"normal"
         } as CSSProperties}>
-          <g transform={n%2?"translate(0 -9) scale(-1 1)":"translate(0 17)"}>
-            <path d="M-10 0v-4l4-1 3-3h6l4 4 4 1v3Z" fill={n%3?"#c4ced6":"#475f73"}/>
-            <path d="M-5 -5l3-2h4l3 2Z M-8 0h3v1h-3z M5 0h3v1H5z" fill="#283c52"/>
-            <g className="headlights"><circle cx="10" cy="-2" r="2" fill="#fff6c8"/><circle cx="-9" cy="-2" r="1.6" fill="#ff673c"/></g>
+          <g transform={n%2?"translate(0 -9)":"translate(0 17)"}>
+            <Car index={n}/>
           </g>
         </g>)}
       </g>

@@ -40,7 +40,7 @@
 }
 @media(prefers-reduced-motion:reduce) {.sedan {display:none}}
 body:not([data-sky-ready]) :is(.offices path,.headlights,.han g) {transition:none}
-.sedan path:first-child {opacity:calc(1 - .55 * var(--night,0))}
+.car-body {opacity:calc(1 - .55 * var(--night,0))}
 .bridge-auto {animation:bridge-drive 22s linear infinite}
 @keyframes bridge-drive {
   0% {transform:scale(.095);opacity:0}
