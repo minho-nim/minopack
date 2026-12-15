@@ -184,7 +184,10 @@ function App() {
       setEditing(false);
       requestAnimationFrame(() => {
         window.scrollTo(0, scrollPositions.current[location.hash] || 0);
-        main.current?.focus({ preventScroll: true });
+        if (main.current) {
+          main.current.scrollTop=0;
+          main.current.focus({ preventScroll: true });
+        }
       });
     };
     window.addEventListener("hashchange", onHash);
@@ -503,6 +506,11 @@ function App() {
         </div>
         </div>
       </header>
+      {page==="settings" && <div aria-hidden="true" className="sample-apps">
+        {pinned.length ? pinned.slice(0,4).map(app=>
+          <div key={app.id}><AppIcon app={app}/><strong>{app.name}</strong></div>
+        ) : <strong>내 앱</strong>}
+      </div>}
       <main
         id="main"
         className={detail ? "detail-page" : ""}
@@ -966,12 +974,9 @@ function App() {
           </>
         ) : (
           <>
-            <div className="page-heading">
-              <div>
-                <h1>설정</h1>
-                <p>화면과 배경을 꾸미고 내 앱을 관리해요.</p>
-              </div>
-            </div>
+            <h1 className="settings-name">설정</h1>
+            <SceneryControls settings={scenery} panel={panel}
+              preview={()=>{previewScroll.current=window.scrollY;setWatch(true)}}/>
             <section className="settings-section">
               <h2>화면 테마</h2>
               <div className="theme-options">
@@ -1017,7 +1022,6 @@ function App() {
                 </button>
               </section>
             )}
-            <SceneryControls settings={scenery} panel={panel} preview={()=>{previewScroll.current=window.scrollY;setWatch(true)}}/>
             <section className="settings-section">
               <h2>대시보드</h2>
               <p>홈 위쪽 손잡이를 아래로 당기거나 눌러 열어요. 0%에서는 풍경의 밝기가 그대로 유지돼요.</p>

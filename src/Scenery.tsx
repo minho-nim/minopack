@@ -1,4 +1,4 @@
-import {useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {Eye,RotateCcw,ChevronDown,Sun,Wind,TrainFront} from "lucide-react";
 import {defaults,readScenery,times,seasons,skies} from "./scenery.mjs";
 import {originalPanel,type usePanel} from "./Panel";
@@ -27,7 +27,29 @@ export function SceneryControls({settings,panel,preview}:{
   panel:ReturnType<typeof usePanel>;
   preview:()=>void;
 }){
-  const {value:v,update,failed}=settings;
+  const {value:v,failed}=settings;
+  const light=useRef<HTMLDetailsElement>(null);
+  useEffect(()=>{
+    const section=light.current!;
+    const observer=new IntersectionObserver(([entry])=>{
+      section.toggleAttribute("data-offscreen",!entry.isIntersecting);
+    });
+    observer.observe(section);
+    return ()=>observer.disconnect();
+  },[]);
+  function update(change:Partial<Scenery>){setUndo(null);settings.update(change)}
+  const [undo,setUndo]=useState<{scene:Scenery;opacity:number} | null>(null);
+  function reset(){
+    setUndo({scene:v,opacity:panel.v.opacity});
+    settings.update(defaults);
+    panel.set({...panel.v,opacity:originalPanel.opacity});
+  }
+  function restore(){
+    if (!undo) return;
+    settings.update(undo.scene);
+    panel.set({...panel.v,opacity:undo.opacity});
+    setUndo(null);
+  }
   const options=[
     ["time","시간대",times],["season","계절",seasons],["weather","날씨",skies]
   ] as const;
@@ -41,7 +63,12 @@ export function SceneryControls({settings,panel,preview}:{
       <h2>서울 배경</h2>
       <button className="button" onClick={preview}><Eye/>미리보기</button>
     </div>
-    <p>{automatic ? "서울의 시간과 계절, 날씨에 맞춰 풍경이 바뀌어요." : "배경을 바꿔도 시계와 날씨 정보는 실제 서울 기준이에요."}</p>
+    <div className="scene-sync">
+      {automatic ? <span>서울의 시간과 계절, 날씨를 따라가요.</span> : <>
+        <span>시계와 날씨 정보는 서울 기준이에요.</span>
+        <button onClick={()=>update({time:"자동",season:"자동",weather:"자동"})}>모두 자동</button>
+      </>}
+    </div>
     <div className="scene-picks">
       {options.map(([id,label,choices])=><label key={id}>{label}
         <select value={v[id]} onChange={e=>update({[id]:e.target.value})}>
@@ -50,14 +77,14 @@ export function SceneryControls({settings,panel,preview}:{
         <ChevronDown aria-hidden="true"/>
       </label>)}
     </div>
-    <details className="scene-light">
+    <details ref={light} className="scene-light">
       <summary><Sun/>밝기와 불투명도<small>{v.brightness}% · {panel.v.opacity}%</small><ChevronDown/></summary>
       <div className="scene-sliders">
         <label>배경 밝기<output>{v.brightness}%</output>
           <input type="range" aria-label="배경 밝기" min="45" max="120" value={v.brightness} onChange={e=>update({brightness:e.target.valueAsNumber})}/>
         </label>
         <label>패널 불투명도<output>{panel.v.opacity}%</output>
-          <input type="range" aria-label="패널 불투명도" min="30" max="100" value={panel.v.opacity} onChange={e=>panel.set({...panel.v,opacity:e.target.valueAsNumber})}/>
+          <input type="range" aria-label="패널 불투명도" min="30" max="100" value={panel.v.opacity} onChange={e=>{setUndo(null);panel.set({...panel.v,opacity:e.target.valueAsNumber})}}/>
         </label>
       </div>
     </details>
@@ -81,7 +108,7 @@ export function SceneryControls({settings,panel,preview}:{
     </details>
     <div className="scene-foot">
       <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">날씨 출처 · Open-Meteo</a>
-      <button onClick={()=>{update(defaults);panel.set({...panel.v,opacity:originalPanel.opacity})}}><RotateCcw/>기본값 복원</button>
+      <button onClick={undo ? restore : reset}><RotateCcw/>{undo ? "복원 취소" : "기본값 복원"}</button>
     </div>
     {(failed || panel.saveFailed) && <p role="alert">이 기기에 저장하지 못했어요. 새로고침하면 변경한 설정이 사라질 수 있어요.</p>}
   </section>;

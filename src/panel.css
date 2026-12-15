@@ -6,7 +6,7 @@ body[data-tone=ink]{--ink:#fcfdff;--sheet:12 36 61;--line:#fff5}
 [data-page=kit] .seoul a{gap:7px;min-height:36px;font-size:16px}
 [data-page=kit] .seoul .date{order:-1}
 [data-page=kit] .weather-name{display:none}
-.kit-panel,[data-page=kit] .navigation{
+.kit-panel,.sample-apps,[data-page=kit] .navigation{
 color:var(--ink); background:rgb(var(--sheet)/var(--panel-alpha));
 backdrop-filter:blur(var(--panel-blur)) saturate(108%);-webkit-backdrop-filter:blur(var(--panel-blur)) saturate(108%);
 border:1px solid #ffffff54;box-shadow:0 4px 18px #102e4a12;text-shadow:none}
