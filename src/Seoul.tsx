@@ -1,3 +1,4 @@
+import {NightSky} from "./NightSky";
 import {Grove} from "./Grove";
 import {openingPlate} from "./launch.mjs";
 import {carColors} from "./Vehicles";
@@ -217,6 +218,7 @@ export function useSeoul(settings:Scenery) {
     time,
     damp:w && settings.weather==="자동" && !sky.strength ? dryingRoad(now,lastRain,sky.wind,sky.cloud) : 0,
     traffic,
+    skyTime: seoulDay(now)*86400000+(m-540)*60000,
     dayIndex: sceneDay(settings.season,seoulDay(now)),
     sky,
     homeClock:<HomeClock now={now} time={time} date={day.format(now)} hours={nextHours(w?.hourly,now)}
@@ -245,7 +247,7 @@ export function useSeoul(settings:Scenery) {
 }
 
 export const Scene = memo(function Scene({
-  dayIndex, traffic, damp,
+  dayIndex, traffic, damp, skyTime,
   phase,
   sky,
   paused,
@@ -254,6 +256,7 @@ export const Scene = memo(function Scene({
   settings: Scenery;
   phase: string;
   dayIndex: number;
+  skyTime: number;
   traffic: number;
   damp: number;
   sky: ReturnType<typeof atmosphere>;
@@ -380,6 +383,7 @@ export const Scene = memo(function Scene({
           <div className="morning-light" />
           <div className="low-sun" />
         </div>
+        {phase==="night" && <NightSky epoch={skyTime} cloud={cloud} moving={!settings.power && settings.motion==="auto"}/>}
         <div className="lamps" />
         <Riverside />
         <CityLife phone={portrait} cars={settings.cars}/>

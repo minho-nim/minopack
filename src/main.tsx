@@ -122,7 +122,7 @@ function App() {
   const panel = usePanel();
   const scenery = useScenery();
   const {motion} = scenery.value;
-  const { phase, time, sky, widget, homeClock, dayIndex, traffic, damp } = useSeoul(scenery.value);
+  const { phase, time, sky, widget, homeClock, dayIndex, skyTime, traffic, damp } = useSeoul(scenery.value);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [watch, setWatch] = useState(false),
     [hidden, setHidden] = useState(document.hidden);
@@ -381,7 +381,7 @@ function App() {
     <>
       <Scene
         settings={scenery.value}
-        dayIndex={dayIndex} traffic={traffic} damp={damp}
+        dayIndex={dayIndex} skyTime={skyTime} traffic={traffic} damp={damp}
         phase={phase}
         sky={sky}
         paused={hidden || motion === "off"}
