@@ -1,6 +1,8 @@
 import { atmosphere, sceneDensity } from "./weather.mjs";
 import type { CSSProperties } from "react";
 import { Traffic, Riverside } from "./Traffic";
+import { landscape, portrait, planes } from "./landscape.mjs";
+import "./landscape.css";
 import { solarTimes, sunlight } from "./daylight.mjs";
 import { memo, useEffect, useState, useLayoutEffect } from "react";
 import {
@@ -226,6 +228,10 @@ export const Scene = memo(function Scene({
       style={weatherStyle}
     >
       <div className="panorama">
+        {planes.map(name => (
+          <div key={name} className={"plane " + name}
+            style={{"--wide-edge":landscape[name], "--tall-edge":portrait[name]} as CSSProperties} />
+        ))}
         <Traffic wind={wind} />
         <div className="haze" />
         <div className="air">
