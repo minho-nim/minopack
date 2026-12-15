@@ -1,5 +1,6 @@
+import {openingPlate,syncStart} from "./launch.mjs";
 import {seasonLayers} from "./season.mjs";
-import {useEffect, useRef, useState, type CSSProperties} from "react";
+import {useLayoutEffect,useEffect, useRef, useState, type CSSProperties} from "react";
 import {landscape, portrait, planes} from "./landscape.mjs";
 import {paint} from "./paint";
 import "./landscape.css";
@@ -8,6 +9,8 @@ export function Landscape({speed,dayIndex}:{speed:number,dayIndex:number}) {
   const shade=useRef<HTMLDivElement>(null);
   const root=useRef<HTMLDivElement>(null);
   const [generation,refresh]=useState(0);
+  const [fallback,setFallback]=useState(false);
+  const plateName=fallback?"seoul":openingPlate(dayIndex);
   useEffect(()=>{
     const node=root.current!;
     const media=matchMedia("(orientation:portrait)");
@@ -27,10 +30,10 @@ export function Landscape({speed,dayIndex}:{speed:number,dayIndex:number}) {
       try {
         const base=plate("seoul");
         const shore=plate("yongsan",".webp").catch(()=>null);
-        const seasonal=await Promise.all(seasonLayers(dayIndex).map(async ({name,opacity})=>({
+        const seasonalPromise=Promise.all(seasonLayers(dayIndex).map(async ({name,opacity})=>({
           image:await (name==="seoul"?base:plate(String(name))),opacity:Number(opacity)
         })));
-        const [source,skyline]=await Promise.all([base,shore]);
+        const [source,skyline,seasonal]=await Promise.all([base,shore,seasonalPromise]);
         if (id!==request) return;
         const layers=paint(source,phone,dayIndex,seasonal,skyline);
         node.dataset.phone=String(phone);
@@ -63,24 +66,25 @@ export function Landscape({speed,dayIndex}:{speed:number,dayIndex:number}) {
             }
           });
         });
+        setFallback(false);
         node.dataset.painted="";
         refresh(n=>n+1);
       } catch {
         // The original CSS scene stays available if decoding or canvas fails.
-        if (id===request) node.removeAttribute("data-painted");
+        if (id===request){setFallback(true);node.removeAttribute("data-painted")}
       }
     }
     load();
     media.addEventListener("change",load);
     return ()=>{request++;media.removeEventListener("change",load)};
   },[dayIndex]);
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     const media=matchMedia("(prefers-reduced-motion: reduce)");
     function sync(){
+      const now=Date.now();
       for (const band of root.current!.querySelectorAll(".cloud-band")) {
         for (const motion of band.getAnimations()) {
-          // Leave room for westward travel without changing phase at a wind shift.
-          if (Number(motion.currentTime)<1e7) motion.currentTime=Number(motion.currentTime)+100*Number(motion.effect!.getTiming().duration);
+          syncStart(motion,now,speed);
           motion.updatePlaybackRate(speed);
         }
       }
@@ -89,7 +93,10 @@ export function Landscape({speed,dayIndex}:{speed:number,dayIndex:number}) {
     media.addEventListener("change",sync);
     return ()=>media.removeEventListener("change",sync);
   },[speed,generation]);
-  return <div ref={root} className="landscape">
+  return <div ref={root} className="landscape" style={{
+    "--wide-plate":`url("${import.meta.env.BASE_URL}${plateName}.webp")`,
+    "--phone-plate":`url("${import.meta.env.BASE_URL}${plateName}-phone.webp")`
+  } as CSSProperties}>
     {planes.map(name=><div key={name} className={"plane "+name}
       style={{"--wide-edge":landscape[name],"--tall-edge":portrait[name]} as CSSProperties}/>)}
     <div className="river-shade" ref={shade}/>

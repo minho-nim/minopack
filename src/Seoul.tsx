@@ -1,3 +1,4 @@
+import {syncStart} from "./launch.mjs";
 import {HomeClock} from "./Home";
 import {nextHours} from "./home.mjs";
 import "./surfaces.css";
@@ -254,12 +255,13 @@ export const Scene = memo(function Scene({
   const panorama = useRef<HTMLDivElement>(null);
   const rates=motionRates(sky);
   const {drift, angle}=precipitationMotion(sky);
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     // Update the rate on the running animation. Changing duration/direction
     // would move a car or a wave to a different point on every forecast.
     const media=matchMedia("(prefers-reduced-motion: reduce)");
 
     function sync(){
+      const now=Date.now();
       const groups:[string,number][]=[
         [".commuter",rates.train],[".bridge-auto,.sedan",rates.road],
         [".sailing,.wake path",rates.ferry],
@@ -276,8 +278,7 @@ export const Scene = memo(function Scene({
             if(travel && CSS.supports("animation-timing-function","linear(0,1)")){
               animation.effect?.updateTiming({easing:`linear(0, 1 ${Number(travel)*100}%, 1)`});
             }
-            if(rate<0 && Number(animation.currentTime)<1e7)
-              animation.currentTime=Number(animation.currentTime)+1000*Number(animation.effect!.getTiming().duration);
+            syncStart(animation,now,rate*pace);
             animation.updatePlaybackRate(rate * pace);
           }
         }

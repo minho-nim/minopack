@@ -157,14 +157,11 @@ function App() {
     [update, setUpdate] = useState<ServiceWorker | null>(null);
   const home=homeOptions(kit.home);
   const [boardOpen, setBoardOpen] = useState(route === "#/kit" && !error && home.start==="대시보드");
-  useEffect(()=>{
+  React.useLayoutEffect(()=>{
     if(route!=="#/kit"||error)return;
     history.scrollRestoration="manual";
-    const frame=requestAnimationFrame(()=>{
-      if(home.start==="작업실")document.getElementById("studio")?.scrollIntoView({behavior:"instant"});
-      else window.scrollTo(0,0);
-    });
-    return ()=>cancelAnimationFrame(frame);
+    if(home.start==="작업실")document.getElementById("studio")?.scrollIntoView({behavior:"instant"});
+    else window.scrollTo(0,0);
   },[]);
   const initialKit = useRef(kit);
   const [view, setView] = useState<"grid" | "list">(readView),

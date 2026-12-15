@@ -1,13 +1,16 @@
 /* Keep a single source per orientation. Clip the painting in its own
    coordinates so the horizon and rail anchors also work on wide phones. */
 .panorama {
-  --painting: url("/seoul.webp");
   --depth: var(--sky-pan, 0);
 }
 .plane {
   position:absolute;
   inset:0;
-  background:var(--painting) center / 100% 100% no-repeat;
+  background-image:var(--wide-plate);
+  background-size:100% 100%;
+  background-repeat:no-repeat;
+  background-position:center;
+
   clip-path:var(--wide-edge);
   transform:translateY(calc(var(--travel) * var(--depth)));
 }
@@ -17,8 +20,7 @@
 .plane.water {--travel:0%}
 .plane.near {--travel:-3.2%}
 @media(orientation:portrait) {
-  .panorama {--painting:url("/seoul-phone.webp")}
-  .plane {clip-path:var(--tall-edge)}
+  .plane {clip-path:var(--tall-edge);background-image:var(--phone-plate)}
   .plane.sky {--travel:1.8%}
   .plane.ridge {--travel:.8%}
   .plane.city {--travel:.25%}

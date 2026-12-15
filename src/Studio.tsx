@@ -2,7 +2,7 @@ import {keys} from "./backup.mjs";
 import {DeskSlider} from "./DeskSlider";
 import {readLevels} from "./studioLevels.mjs";
 import {apps,type AppInfo} from "./data";
-import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
+import { useLayoutEffect, useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import {
   ArrowUp,
@@ -137,7 +137,7 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
       error(true);
     }
   }
-  useEffect(() => {
+  useLayoutEffect(() => {
     try {
       write(localStorage.getItem(noteKey) ?? "");
     } catch {
@@ -170,9 +170,11 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
       if (!active && stop.current) silence();
     }
     sync();
+    const firstFrame=requestAnimationFrame(sync);
     window.addEventListener("scroll", sync, { passive: true });
     window.addEventListener("resize", sync);
     return () => {
+      cancelAnimationFrame(firstFrame);
       window.removeEventListener("scroll", sync);
       window.removeEventListener("resize", sync);
       home.inert = false;
