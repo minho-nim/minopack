@@ -1,13 +1,24 @@
 import {BoardOrder} from "./BoardOrder";
-import {boardLayout} from "./state.mjs";
+import {boardLayout,boardOrder,cardStyle,sizes,details} from "./state.mjs";
 import {matchesApp} from "./appSearch.mjs";
 import {useLayoutEffect,useRef,useState,type ReactNode,type PointerEvent} from "react";
-import {ChevronDown,ChevronUp,Star,Search,ArrowUpRight,LayoutGrid,SlidersHorizontal,X} from "lucide-react";
+import {ChevronDown,ChevronUp,Star,Search,ArrowUpRight,LayoutGrid,SlidersHorizontal,X,Eye,EyeOff,RotateCcw} from "lucide-react";
 import {BoardDim,type usePanel} from "./Panel";
 import {apps,type AppInfo} from "./data";
 import "./board.css";
 
-type Layout={groups:string[],compact:boolean};
+type Card={size?:string,info?:string,hidden?:boolean};
+export type Layout={groups:string[],compact:boolean,favoriteAt?:number,cards?:Record<string,Card>};
+
+function Choices({label,values,current,change}:{
+  label:string,values:string[],current:string,change:(v:string)=>void
+}){
+  return <div className="board-choice" role="group" aria-label={label}>
+    <span>{label}</span>
+    {values.map(value=><button key={value} aria-pressed={current===value}
+      onClick={()=>change(value)}>{value}</button>)}
+  </div>;
+}
 type Props={layout?:Layout,onLayout:(board:Layout)=>void,onSort:(ids:string[])=>void,open:boolean,setOpen:(show:boolean)=>void,panel:ReturnType<typeof usePanel>,pinned:AppInfo[],widget:ReactNode,link:(app:AppInfo)=>ReactNode,still:boolean};
 export function Board({layout,onLayout,onSort,open,setOpen,panel,pinned,widget,link,still}:Props){
   const sheet=useRef<HTMLDialogElement>(null);
@@ -37,9 +48,39 @@ export function Board({layout,onLayout,onSort,open,setOpen,panel,pinned,widget,l
   const [offset,setOffset]=useState<number|null>(null);
   const skipClick=useRef(false);
   const remaining=apps.filter(a=>!pinned.includes(a));
-  const groups=[{name:"즐겨찾기",items:pinned},...board.groups.map(name=>({
-    name,items:remaining.filter(a=>a.category===name)
-  }))];
+  const order=boardOrder(board);
+  const groups=order.map(name=>({
+    name,items:name==="즐겨찾기"?pinned:remaining.filter(a=>a.category===name)
+  })).filter(g=>g.items.length);
+  const [selection,select]=useState("");
+  const selected=groups.find(g=>g.name===selection)?.name??groups[0].name;
+  const current=cardStyle(board,selected);
+  const visible=groups.filter(g=>!cardStyle(board,g.name).hidden);
+  // A full-width favorites row splits the desktop grid into two runs.
+  const split=visible.findIndex(group=>group.name==="즐겨찾기");
+  function groupClass(name:string,index:number){
+    if(key)return "wide-group results";
+    if(name==="즐겨찾기")return "wide-group favorites";
+    const start=index<split?0:split+1;
+    const end=index<split?split:visible.length;
+    return index===end-1 && (index-start)%2===0?"single-group":"";
+  }
+  function customize(patch:Card|null){
+    const cards={...board.cards};
+    if(patch) cards[selected]={...cards[selected],...patch};
+    else delete cards[selected];
+    onLayout(boardLayout({...board,cards}));
+  }
+  function reorder(names:string[]){
+    // Keep empty categories in their slots for apps moved out of favorites later.
+    let index=0;
+    const next=order.map(name=>names.includes(name)?names[index++]:name);
+    onLayout(boardLayout({...board,groups:next.filter(n=>n!=="즐겨찾기"),favoriteAt:next.indexOf("즐겨찾기")}));
+  }
+  function done(){
+    setAdjust(false);
+    sheet.current?.querySelector<HTMLButtonElement>(".dim-trigger")?.focus();
+  }
   const key=query.trim().toLowerCase();
   const matches=apps.filter(a=>matchesApp(a,key));
   function toggle(show:boolean, distance=0){
@@ -115,8 +156,7 @@ export function Board({layout,onLayout,onSort,open,setOpen,panel,pinned,widget,l
         } else if(e.key==="Escape" && (adjust||query)){
           e.preventDefault();
           if(adjust) {
-            setAdjust(false);
-            sheet.current?.querySelector<HTMLButtonElement>(".dim-trigger")?.focus();
+            done();
           } else {
             search("");
             field.current?.focus();
@@ -143,18 +183,37 @@ export function Board({layout,onLayout,onSort,open,setOpen,panel,pinned,widget,l
           <a href="#/apps"><LayoutGrid/>전체 앱</a>
         </div>
         {adjust&&<div className="board-options">
-          <BoardDim {...panel}/>
-          <label><input type="checkbox" checked={board.compact}
-            onChange={e=>onLayout({...board,compact:e.target.checked})}/>작은 카드</label>
-          <BoardOrder title="즐겨찾기 순서" items={pinned.map(a=>a.name)}
-            save={names=>onSort(names.map(name=>pinned.find(a=>a.name===name)!.id))}/>
-          <BoardOrder title="그룹 순서" items={board.groups}
-            save={groups=>onLayout({...board,groups})}/>
-          <button onClick={()=>{setAdjust(false);sheet.current?.querySelector<HTMLButtonElement>(".dim-trigger")?.focus()}}>완료</button>
+          <div className="board-edit">
+            <div className="board-pick">
+              <select aria-label="편집할 그룹" value={selected} onChange={e=>select(e.target.value)}>
+                {groups.map(g=><option value={g.name} key={g.name}>{g.name} · {g.items.length}개{cardStyle(board,g.name).hidden?" (숨김)":""}</option>)}
+              </select>
+              <button aria-label={selected+" 표시"} aria-pressed={!current.hidden}
+                onClick={()=>customize({hidden:!current.hidden})}>
+                {current.hidden?<EyeOff/>:<Eye/>}{current.hidden?"숨김":"표시"}
+              </button>
+              <button aria-label={selected+" 기본값 복원"} title="이 그룹 기본값 복원"
+                disabled={!board.cards?.[selected]} onClick={()=>customize(null)}><RotateCcw/></button>
+            </div>
+            <Choices label="카드 크기" values={sizes} current={current.size} change={size=>customize({size})}/>
+            <Choices label="표시 정보" values={details} current={current.info} change={info=>customize({info})}/>
+          </div>
+          <div className="board-defaults">
+            <label><input type="checkbox" checked={board.compact}
+              onChange={e=>onLayout({...board,compact:e.target.checked})}/><span>작은 카드</span><small>기본 설정</small></label>
+            <BoardDim {...panel}/>
+            <BoardOrder title="즐겨찾기 순서" items={pinned.map(a=>a.name)}
+              save={names=>onSort(names.map(name=>pinned.find(a=>a.name===name)!.id))}/>
+            <BoardOrder title="그룹 순서" items={groups.map(g=>g.name)} save={reorder}/>
+          </div>
+          <button className="board-done" onClick={done}>완료</button>
         </div>}
         <div className="board-grid" data-compact={board.compact}>
-          {(key?[{name:"검색 결과",items:matches}]:groups).map(({name,items})=>items.length>0&&(
-            <section key={name} className={name==="즐겨찾기"?"wide-group favorites":key?"wide-group":""}>
+          {(key?[{name:"검색 결과",items:matches}]:visible).map(({name,items},index)=>{
+            const {size,info}=cardStyle(board,name);
+            return items.length>0&&(
+            <section key={name} data-size={size} data-info={info}
+              className={groupClass(name,index)} style={{"--count":items.length} as React.CSSProperties}>
               <h2>{name==="즐겨찾기"&&<Star/>}{name}<small>{items.length}</small></h2>
               <div className="board-cards">
                 {items.map(a=><article key={a.id}>
@@ -163,7 +222,12 @@ export function Board({layout,onLayout,onSort,open,setOpen,panel,pinned,widget,l
                 </article>)}
               </div>
             </section>
-          ))}
+          )})}
+          {!key&&!visible.length&&<p role="status">모든 그룹이 숨겨져 있어요. <button onClick={()=>{
+            setAdjust(true);
+            sheet.current?.scrollTo(0,0);
+            requestAnimationFrame(()=>sheet.current?.querySelector("select")?.focus());
+          }}>그룹 설정</button></p>}
           {!matches.length&&<p role="status">검색 결과가 없어요. <button onClick={()=>search("")}>전체 보기</button></p>}
         </div>
       </div>

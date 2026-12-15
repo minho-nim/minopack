@@ -43,3 +43,12 @@ test("지원하지 않는 버전, 누락된 설정과 잘못된 값은 거부한
    assert.throws(()=>parseBackup({...data,...bad},kit.pinned));
  }
 });
+
+test("대시보드 그룹별 카드 설정과 즐겨찾기 위치를 백업하고 잘못된 값은 거부한다",()=>{
+ const board={...kit.board,favoriteAt:2,cards:{즐겨찾기:{size:"작게",info:"이름"},게임:{hidden:true},도구:{info:"설명",size:"크게"}}};
+ const data=snapshot({...settings,kit:{...kit,board}},memory(),false);
+ assert.deepEqual(parseBackup(JSON.parse(JSON.stringify(data)),kit.pinned).kit.board,board);
+ for(const invalid of [{favoriteAt:5},{favoriteAt:-1},{cards:{기타:{hidden:true}}},{cards:{게임:{size:"XL"}}},{cards:{생활:{info:"?"}}},{cards:{건강:{hidden:"false"}}}]){
+  assert.throws(()=>parseBackup({...data,kit:{...kit,board:{...board,...invalid}}},kit.pinned));
+ }
+});

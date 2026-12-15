@@ -40,6 +40,15 @@ export function parseBackup(data,ids){
   check([...raw.pinned,...raw.recent].every(id=>typeof id==="string"));
   if(raw.board!==undefined){
     const clean=boardLayout(raw.board);
+    if(raw.board?.favoriteAt!==undefined)check(raw.board.favoriteAt===(clean.favoriteAt??0));
+    if(raw.board?.cards!==undefined){
+      const cards=raw.board.cards;
+      check(cards && typeof cards==="object" && !Array.isArray(cards));
+      for(const [name,card] of Object.entries(cards)){
+        check(Object.hasOwn(clean.cards??{},name) && card && !Array.isArray(card));
+        check(Object.entries(card).every(([k,v])=>Object.hasOwn(clean.cards[name],k)&&clean.cards[name][k]===v));
+      }
+    }
     check(raw.board?.compact===clean.compact && JSON.stringify(raw.board.groups)===JSON.stringify(clean.groups));
   }
   if(legacy)return {version:1,kit};

@@ -10,10 +10,36 @@ export function move(items,id,delta){const i=items.indexOf(id),j=i+delta;if(i<0|
 export function opened(recent,id){return [id,...recent.filter(x=>x!==id)].slice(0,6);}
 
 export const boardGroups=['생활','건강','도구','게임'];
+export const sizes=["작게","기본","크게"];
+export const details=["이름","요약","설명"];
+export function boardOrder(board){
+ const names=[...board.groups];
+ names.splice(board.favoriteAt??0,0,"즐겨찾기");
+ return names;
+}
+export function cardStyle(board,name){
+ const card=board.cards?.[name];
+ return {size:card?.size??(board.compact?"작게":"기본"),
+  info:card?.info??(board.compact?"이름":"요약"),hidden:card?.hidden===true};
+}
 export function boardLayout(value){
  const groups=Array.isArray(value?.groups)?value.groups:[];
+ /** @type {Record<string,{size?:string,info?:string,hidden?:boolean}>} */
+ const cards={};
+ for(const name of ["즐겨찾기",...boardGroups]){
+  const card=value?.cards?.[name];
+  const clean={
+   ...(sizes.includes(card?.size)?{size:card.size}:{}),
+   ...(details.includes(card?.info)?{info:card.info}:{}),
+   ...(card?.hidden===true?{hidden:true}:{})
+  };
+  if(Object.keys(clean).length)cards[name]=clean;
+ }
+ const at=value?.favoriteAt;
  return {
   groups:[...new Set([...groups.filter(x=>boardGroups.includes(x)),...boardGroups])],
-  compact:value?.compact===true
+  compact:value?.compact===true,
+  ...(Number.isInteger(at)&&at>0&&at<=boardGroups.length?{favoriteAt:at}:{}),
+  ...(Object.keys(cards).length?{cards}:{})
  };
 }

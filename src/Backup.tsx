@@ -1,3 +1,4 @@
+import {boardOrder,cardStyle} from "./state.mjs";
 import {useLayoutEffect,useRef,useState} from "react";
 import {Download,Upload,Undo2} from "lucide-react";
 import {apps} from "./data";
@@ -20,7 +21,10 @@ function Summary({data}:{data:BackupData}){
     <dt>최근 실행</dt><dd>{kit.recent.length}개</dd>
     <dt>테마</dt><dd>{kit.theme==="system"?"기기 설정":kit.theme==="light"?"밝게":"어둡게"}</dd>
     {kit.home&&<><dt>홈</dt><dd>{kit.home.start} 시작 · 시계 {kit.home.size} / {kit.home.align} · 내 앱 {kit.home.placement}</dd></>}
-    {kit.board&&<><dt>대시보드</dt><dd>{kit.board.compact?"작은 카드":"기본 카드"}<br/>{kit.board.groups.join(" → ")}</dd></>}
+    {kit.board&&<><dt>대시보드</dt><dd>{kit.board.compact?"작은 카드":"기본 카드"}<br/>{boardOrder(kit.board).map(name=>{
+      const card=cardStyle(kit.board,name);
+      return <div key={name}>{name} · {card.hidden?"숨김":card.size+" / "+card.info}</div>;
+    })}</dd></>}
     {data.version===2&&<>
       <dt>전체 앱</dt><dd>{data.view==="grid"?"격자":"목록"}</dd>
       <dt>패널</dt><dd>{data.panel.auto?"자동":data.panel.dark?"어둡게":"밝게"} · 불투명도 {data.panel.opacity}% · 흐림 {data.panel.blur}px · 배경 어둡기 {data.panel.dim}%</dd>

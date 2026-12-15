@@ -62,7 +62,7 @@ html:has(#board[open]) {overflow:hidden}
 .board-grid .launch:hover {background:none}
 .board-grid article>svg,.board-grid .category {position:absolute;right:12px;pointer-events:none;opacity:.78;width:16px}
 .board-grid .category {right:40px;width:auto;font-size:12px}
-.board-grid .wide-group:not(.favorites) .launch {padding-right:76px}
+.board-grid .results .launch {padding-right:76px}
 .board-grid .favorites .launch {padding:12px 8px;gap:8px}
 .board-grid .favorites article>svg {display:none}
 .board-grid .app-icon {width:34px}
@@ -90,7 +90,7 @@ html:has(#board[open]) {overflow:hidden}
  .board-tools kbd {display:block;font:inherit;font-size:12px;color:#e1ebf5;white-space:nowrap;padding-right:16px}
  .board-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 16px;margin-top:24px}
  .board-grid .favorites .board-cards {grid-template-columns:repeat(4,minmax(0,1fr))}
- .board-grid .wide-group:not(.favorites) .board-cards {grid-template-columns:repeat(3,minmax(0,1fr))}
+ .board-grid .results .board-cards {grid-template-columns:repeat(3,minmax(0,1fr))}
  .board-grid .launch {min-height:66px;padding-left:16px}
  .board-grid h2 {margin-bottom:8px}
  .board-grid .app-icon {width:38px}
@@ -125,25 +125,71 @@ html:has(#board[open]) {overflow:hidden}
 .board-grid .app-copy>span {color:#d7e6f3}
 .board-grid h2 {gap:6px}
 .board-grid h2::after {content:"";height:1px;flex:1;margin-left:6px;background:#fff4}
-.board-grid[data-compact=true] .launch {
+.board-grid [data-size="작게"] .launch {
  min-height:46px;padding-block:5px;gap:8px;
 }
-.board-grid[data-compact=true] .app-copy>span {display:none}
-.board-grid[data-compact=true] .app-icon {width:28px}
-.board-grid[data-compact=true] .word-symbol {font-size:10px}
-.board-grid[data-compact=true] .board-cards {gap:5px}
-.board-grid[data-compact=true] {row-gap:12px}
-.board-options {
- width:min(100%,380px);margin:10px 0 0 auto;padding:6px 16px;
- background:#10283ef5;border:1px solid #ffffff42;border-radius:12px;
- box-shadow:0 10px 30px #00132235;
+.board-grid [data-info="이름"] .app-copy>span,
+.board-grid [data-info="설명"] .app-copy>span:not(.long-purpose) {display:none}
+.board-grid [data-info="설명"] .long-purpose {display:block;word-break:keep-all;line-height:1.55}
+.board-grid [data-size="크게"] .launch {padding:16px 34px 16px 16px;min-height:88px;gap:14px}
+.board-grid [data-size="크게"] .app-icon {width:46px}
+.board-grid [data-size="크게"] .app-copy strong {font-size:17px}
+.board-grid [data-size="크게"] .app-copy>span {font-size:14px}
+.board-grid [data-size="크게"].favorites article>svg {display:block}
+.board-grid .favorites:is([data-info="설명"],[data-size="크게"]) .board-cards {grid-template-columns:minmax(0,1fr)}
+@media(min-width:741px){
+ .board-grid .favorites:is([data-info="설명"],[data-size="크게"]) .board-cards {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .board-grid [data-info="설명"].favorites .launch {padding:14px 36px 14px 14px}
 }
-#board .board-options .board-dim {margin:0;padding:10px 0;background:none;border:none}
+.board-grid [data-size="작게"] .app-icon {width:28px}
+.board-grid [data-size="작게"] .word-symbol {font-size:10px}
+.board-grid [data-size="작게"] .board-cards {gap:5px}
+.board-grid [data-size="작게"] {row-gap:12px}
+.board-options {
+ width:100%;margin:10px auto 0;padding:14px;
+ display:grid;grid-template-columns:minmax(0,1fr);gap:10px;
+ background:#10283ef5;border:1px solid #ffffff42;border-radius:12px;
+ box-shadow:0 10px 30px #00132235;font-size:14px;
+}
+.board-edit,.board-defaults {min-width:0;align-self:start}
+.board-edit {display:grid;gap:8px}
+.board-choice,.board-pick,.board-defaults>label:not(.board-dim){display:flex;align-items:center;gap:4px}
+.board-pick select {
+ flex:1;min-width:0;height:44px;padding:0 8px;color:white;color-scheme:dark;
+ background:#ffffff12;border:1px solid #ffffff38;border-radius:8px;font:inherit;font-size:16px;
+}
+.board-pick option {background:#10283e}
+.board-choice {background:#05192d80;border-radius:10px;padding:3px}
+.board-choice span {width:24%;min-width:64px;padding-left:6px;color:#c3d9eb;font-size:13px}
+#board .board-choice button {margin:0;flex:1;border-radius:7px;font-size:14px}
+#board .board-choice button[aria-pressed=true],#board .board-done {background:#d4ecff;color:#0d304d;font-weight:650;border-radius:8px}
+#board .board-pick button[aria-pressed] {display:flex;gap:6px;justify-content:center;min-width:68px;color:#cdeaff}
+#board .board-pick button:disabled {opacity:.38}
+#board .board-options .board-dim {width:100%;max-width:none;margin:0;padding:6px 0;background:none;border:none}
 .board-options summary,.board-options button,.board-options label {cursor:pointer;min-height:44px}
 .board-options summary {line-height:44px}
-.board-options details,.board-options>label:not(.board-dim) {border-top:1px solid #ffffff26}
+.board-options details,.board-defaults {border-top:1px solid #ffffff26}
+.board-defaults label small {color:#bed1e2;font-size:12px;margin-left:auto}
+.board-defaults>label:not(.board-dim) {gap:8px}
+.board-options input[type=checkbox] {margin:0}
+.board-options summary {font-size:14px}
+.board-options li button:disabled {opacity:.36}
+@media(min-width:741px) {
+ .board-grid .single-group {grid-column:1/-1}
+ .board-grid .single-group .board-cards {grid-template-columns:repeat(min(var(--count),3),minmax(0,1fr));column-gap:16px}
+ .board-grid .single-group article .launch {height:100%}
+}
+@media(min-width:741px) and (max-width:940px){
+ .board-grid .single-group[data-info="설명"] .board-cards {grid-template-columns:repeat(min(var(--count),2),minmax(0,1fr))}
+}
+#board .board-done{padding:0 20px}
+@media(min-width:741px) {
+ .board-options {grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 24px;padding:18px 22px}
+ .board-defaults {border:0;border-left:1px solid #ffffff26;padding-left:22px}
+ .board-done {grid-column:2}
+}
 .board-options ol {margin:0;padding:0}
-.board-options li,.board-options>label:not(.board-dim) {display:flex;align-items:center;gap:8px}
+.board-options li {display:flex;align-items:center;gap:8px}
 .board-options li {cursor:grab;font-size:14px}
 .board-options svg {width:16px}
 .board-options li>svg {opacity:.7}
@@ -153,3 +199,15 @@ html:has(#board[open]) {overflow:hidden}
 .board-options>button {color:#bbdfff;font-weight:650}
 .board-options input[type=checkbox] {appearance:auto;width:17px;height:17px;accent-color:#a5dcff}
 #board[data-still=true] article {transition:none;transform:none}
+/* Keep the fixed pull handle clear of scrolling cards and editing controls. */
+#board .board-content:has(.board-options) {
+ max-height:calc(100dvh - 56px - max(10px,env(safe-area-inset-bottom)));
+ overflow-y:auto;overscroll-behavior:contain;scroll-padding:8px;
+ padding: max(16px,env(safe-area-inset-top)) 4px 14px;
+ width:min(calc(92% + 8px),1112px);scrollbar-width:thin;
+}
+@media(min-width:741px){
+ #board .board-content:has(.board-options) {
+  padding-top:clamp(32px,8vh,92px);width:min(calc(88% + 8px),1112px);
+ }
+}

@@ -1,6 +1,6 @@
 import {Landmarks} from "./Landmarks";
 import {matchesApp} from "./appSearch.mjs";
-import { Board } from "./Board";
+import { Board, type Layout } from "./Board";
 import { Studio, moveToStudio } from "./Studio";
 import { Scene, useSeoul } from "./Seoul";
 import React, { useEffect, useRef, useState } from "react";
@@ -49,7 +49,7 @@ import {homeOptions} from "./home.mjs";
 import "./home.css";
 export type Kit = {
   home?:HomeOptions;
-  board?: {groups:string[];compact:boolean};
+  board?: Layout;
   version: number;
   pinned: string[];
   recent: string[];
@@ -1011,7 +1011,7 @@ function App() {
             )}
             <section className="settings-section">
               <h2>대시보드</h2>
-              <p>홈 위쪽 손잡이를 아래로 당기거나 눌러 열어요. 0%에서는 풍경의 밝기가 그대로 유지돼요.</p>
+              <p>홈 위쪽 손잡이를 당겨 열고 검색창 옆 설정에서 그룹 순서와 카드 크기, 표시 정보를 바꿀 수 있어요. 배경 어둡기를 0%로 두면 풍경의 밝기가 유지돼요.</p>
               <BoardDim {...panel}/>
             </section>
             <Backup settings={{kit,view,scene:scenery.value,panel:panel.v}}
