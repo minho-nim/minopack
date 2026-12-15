@@ -1,1 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="44" fill="#e96a10"/><g fill="none" stroke="#fff" stroke-width="10" stroke-linejoin="round"><rect x="40" y="67" width="112" height="83" rx="13"/><path d="M72 67V48h48v19M40 102h112M83 99h26v16H83z"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#6994fb"/><stop offset=".32" stop-color="#b4a1e7"/>
+      <stop offset=".68" stop-color="#ff9997"/><stop offset="1" stop-color="#ffbc77"/>
+    </linearGradient>
+    <linearGradient id="water" x2=".75" y2="1">
+      <stop stop-color="#41aeb8"/><stop offset="1" stop-color="#08b2c7"/>
+    </linearGradient>
+    <linearGradient id="pane" x2=".25" y2="1">
+      <stop stop-color="#f3fbff" stop-opacity=".42"/><stop offset="1" stop-color="#93dfee" stop-opacity=".55"/>
+    </linearGradient>
+    <clipPath id="window"><rect x="8" y="8" width="112" height="112" rx="23"/></clipPath>
+    <filter id="soft" x="-40%" y="-70%" width="180%" height="240%"><feGaussianBlur stdDeviation="1"/></filter>
+  </defs>
+  <rect width="128" height="128" fill="#052e4c"/>
+  <g clip-path="url(#window)">
+    <path fill="url(#sky)" d="M8 8H120V85H8Z"/>
+    <circle cx="34" cy="54" r="11" fill="#ffefca"/>
+    <path fill="#9d8bc8" d="M8 76Q20 72 26 74L56 79V86H8Z"/>
+    <path fill="#fff9de" d="M96 62 97 50 94 49 93 46 96 45 96 43 97.5 43 98 32 98.5 32 99 43 101 43 101 45 104 46 103 49 100 50 101 62Z"/>
+    <path stroke="#8492c4" stroke-width="1.2" d="M93.5 47.5H103.5"/>
+    <path fill="#2b3e80" d="M27 85C39 79 45 81 56 75S68 75 77 69 86 68 91 63 103 60 109 63L120 67V86H27Z"/>
+    <path fill="url(#water)" d="M8 84H120V120H8Z"/>
+    <rect x="24" y="87" width="20" height="1.7" rx=".85" fill="#ffe8b5"/>
+    <path d="M27 94H41M30 100H38" stroke="#ffeabe" stroke-linecap="round" stroke-width="2" filter="url(#soft)"/>
+  </g>
+  <rect x="5" y="91" width="70" height="31" rx="8" fill="url(#pane)" stroke="#f7ffff" stroke-opacity=".38" stroke-width=".45"/>
+  <path d="M5 106V99Q5 91 13 91H67Q71 91 73 94" stroke="#fff6e0" stroke-width=".55" fill="none"/>
+</svg>

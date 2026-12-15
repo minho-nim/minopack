@@ -409,7 +409,7 @@ function App() {
       </a>
       <header className="topbar" data-page={page}>
         <a className="brand" href="#/kit">
-          <BriefcaseBusiness />
+          <img src={import.meta.env.BASE_URL + "icons/minopack.svg"} width="28" height="28" alt="" />
           <span>미노팩</span>
         </a>
         {page === "kit" && widget}
@@ -1117,7 +1117,7 @@ function App() {
                 구성을 저장해요. 다른 기기로 옮길 때는 백업 파일을 이용하세요.
               </p>
             </section>
-            <p className="version">미노팩 0.5.1</p>
+            <p className="version">미노팩 0.5.2</p>
           </>
         )}
       </main>
