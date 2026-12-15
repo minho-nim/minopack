@@ -1,0 +1,100 @@
+import {scanlines} from "./landscape.mjs";
+
+function surface(width:number, height:number) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw Error("Canvas unavailable");
+  return ctx;
+}
+
+const clamp = (n:number) => Math.max(0,Math.min(1,n));
+
+// Estimate blue sky from the least cloudy part of each scanline. Separate
+// the original brushstrokes with alpha matting, retaining their painted tint.
+function skyLayers(ctx:CanvasRenderingContext2D, edge:Uint16Array, phone:boolean) {
+  const {width:w,height:h} = ctx.canvas;
+  const sky = ctx.getImageData(0,0,w,h);
+  const pixels = sky.data;
+  const clouds = [ctx.createImageData(w,h),ctx.createImageData(w,h)];
+  const floor = Math.round(h * .90);
+  const colors:number[][] = [];
+  for (let y=0;y<floor;y++) {
+    const samples:number[] = [];
+    for (let x=0;x<w;x+=7) {
+      if (y<edge[x]-4) samples.push((y*w+x)*4);
+    }
+    samples.sort((a,b)=>pixels[a]-pixels[b]);
+    const mid = samples.slice(Math.floor(samples.length*.12),Math.ceil(samples.length*.32));
+    colors.push([0,1,2].map(c=>mid.reduce((s,i)=>s+pixels[i+c],0)/mid.length));
+  }
+  for (let y=0;y<h;y++) {
+    const rows = colors.slice(Math.min(y,floor-1)-Math.min(y,9),y+10);
+    const base = [0,1,2].map(c=>rows.reduce((s,r)=>s+r[c],0)/rows.length);
+    for (let x=0;x<w;x++) {
+      const i=(y*w+x)*4;
+      const tower = phone ? x/w>.686 && x/w<.75 : x/w>.635 && x/w<.68;
+      const clearance = tower ? 14 : 5;
+      const visible = clamp((edge[x]-y-clearance)/10);
+      const red = pixels[i]-base[0];
+      const alpha = clamp((red-3)/Math.max(55,228-base[0]));
+      const brush = .078+.024*Math.sin(120*y/h)+.012*Math.sin(213*y/h+x*.12);
+      const a = alpha*visible*
+        clamp(Math.min(x,w-x)/(w*brush));
+      const distant = clamp((y/h-.72)*14);
+      const grain = Math.sin(x*17.3+y*87.1)*.8;
+      for (let c=0;c<3;c++) {
+        const raw=pixels[i+c];
+        const clear=base[c]+grain;
+        pixels[i+c]=clear+(raw-clear)*visible*clamp(1-(red-3)/10);
+        if (a>0) {
+          const color = clear+(raw-clear)/Math.max(.15,alpha);
+          clouds[0].data[i+c]=clouds[1].data[i+c]=color;
+        }
+      }
+      clouds[0].data[i+3]=255*a*distant;
+      clouds[1].data[i+3]=255*a*(1-distant);
+    }
+  }
+  ctx.putImageData(sky,0,0);
+  return clouds.map(data=>{
+    const tile=surface(w,h);
+    tile.putImageData(data,0,0);
+    return tile.canvas;
+  });
+}
+
+// Rasterise once on load or rotation. Only the visible band and a small
+// backing strip are kept for each layer. No per-frame pixel reads.
+export function paint(image:HTMLImageElement, phone:boolean) {
+  const w=image.naturalWidth,h=image.naturalHeight;
+  const edges=scanlines(phone,w,h);
+  const cuts=[new Uint16Array(w), ...edges, new Uint16Array(w).fill(h)];
+  return cuts.slice(0,-1).map((top,index)=>{
+    const bottom=cuts[index+1];
+    const start=Math.min(...top);
+    const bleed=Math.round(h*.025);
+    const end=Math.min(h,Math.max(...bottom)+bleed);
+    const ctx=surface(w,end-start);
+    ctx.drawImage(image,0,-start);
+    const canvas=ctx.canvas;
+    canvas.style.top=start/h*100+"%";
+    canvas.style.height=(end-start)/h*100+"%";
+    if (!index) return {canvas, clouds:skyLayers(ctx,bottom,phone)};
+    const data=ctx.getImageData(0,0,w,end-start);
+    const pixels=new Uint32Array(data.data.buffer);
+    for (let x=0;x<w;x++) {
+      const first=top[x]-start, last=bottom[x]-start;
+      for (let y=0;y<first;y++) pixels[y*w+x]=0;
+      // Continue the texture into the occluded area, reflecting only local
+      // neighbouring rows so roofs and trees never reappear behind themselves.
+      for (let y=last;y<end-start;y++) {
+        const offset=(y-last)%Math.max(1,Math.min(12,last-first-2));
+        pixels[y*w+x]=y-last<bleed ? pixels[(last-2-offset)*w+x] : 0;
+      }
+    }
+    ctx.putImageData(data,0,0);
+    return {canvas};
+  });
+}

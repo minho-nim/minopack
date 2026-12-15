@@ -22,7 +22,7 @@ const wide = {
 };
 const tall = {
   size: [395,702],
-  ridge: [[0,243],[40,253],[69,243],[112,253],[134,247],[157,254],
+  ridge: [[0,243],[40,253],[69,243],[93,246],[112,253],[134,247],[157,254],
     [174,244],[208,254],[245,243],[268,239],[273,239],[273,214],
     [275,198],[277,198],[278,216],[280,240],[288,242],[289,223],
     [292,223],[293,242],[320,251],[354,247],[395,250]],
@@ -47,3 +47,20 @@ function contours({size:[width,height],ridge,city,water,near}) {
 }
 export const landscape = contours(wide);
 export const portrait = contours(tall);
+
+// Convert traced polylines into the first covered pixel of each column.
+export function scanlines(phone, width, height) {
+  const art = phone ? tall : wide;
+  return planes.slice(1).map(name => {
+    const points = art[name];
+    const row = new Uint16Array(width);
+    let j = 1;
+    for (let x = 0; x < width; x++) {
+      const u = (x + 0.5) * art.size[0] / width;
+      while (points[j][0] <= u) j++;
+      const [x0, y0] = points[j-1], [x1, y1] = points[j];
+      row[x] = Math.round((y0 + (y1-y0)*(u-x0)/(x1-x0))*height/art.size[1]);
+    }
+    return row;
+  });
+}

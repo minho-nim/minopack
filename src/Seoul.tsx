@@ -1,8 +1,8 @@
 import { atmosphere, sceneDensity } from "./weather.mjs";
 import type { CSSProperties } from "react";
-import { Traffic, Riverside } from "./Traffic";
-import { landscape, portrait, planes } from "./landscape.mjs";
-import "./landscape.css";
+import { Landscape } from "./Landscape";
+import {Traffic, Riverside} from "./Traffic";
+import {Reflections} from "./Reflections";
 import { solarTimes, sunlight } from "./daylight.mjs";
 import { memo, useEffect, useState, useLayoutEffect } from "react";
 import {
@@ -18,7 +18,7 @@ import {
 
 const clearSky = atmosphere(null);
 const endpoint =
-  "https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.978&current=temperature_2m,weather_code,cloud_cover,precipitation,wind_speed_10m&daily=sunrise,sunset&timezone=Asia%2FSeoul&forecast_days=1";
+  "https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.978&current=temperature_2m,weather_code,cloud_cover,precipitation,wind_speed_10m,wind_direction_10m&daily=sunrise,sunset&timezone=Asia%2FSeoul&forecast_days=1";
 const clock = new Intl.DateTimeFormat("ko-KR", {
   timeZone: "Asia/Seoul",
   hour: "2-digit",
@@ -228,11 +228,8 @@ export const Scene = memo(function Scene({
       style={weatherStyle}
     >
       <div className="panorama">
-        {planes.map(name => (
-          <div key={name} className={"plane " + name}
-            style={{"--wide-edge":landscape[name], "--tall-edge":portrait[name]} as CSSProperties} />
-        ))}
-        <Traffic wind={wind} />
+        <Landscape speed={sky.crosswind} />
+        <Traffic />
         <div className="haze" />
         <div className="air">
           <div className="dawn-band" />
@@ -240,6 +237,7 @@ export const Scene = memo(function Scene({
         </div>
         <div className="lamps" />
         <Riverside />
+        <Reflections />
         <div className="river">
           {Array.from({length: density.ripples}, (_, i) => (
             <i key={i} style={{

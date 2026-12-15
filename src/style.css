@@ -1154,7 +1154,7 @@ h2 {
     height:100%;
     mask-image:none;
   }
-  .panorama .river {inset:42% 30% 49% 32%;}
+  .panorama .river {inset:43% 45% 50% 35%;}
   .panorama .lamps {background:radial-gradient(ellipse 45% 8% at 51% 38%,#ffcc7880,transparent);}
 }
 
@@ -1165,7 +1165,6 @@ h2 {
  translate:0 calc(-20% * var(--sky-pan,0));
 }
 .scene:after{opacity:calc((1 - var(--pan)) * (1 - .75 * var(--night,0)));transition:background-color 1s}
-.scene .drift.far {top:27%;width:18%;opacity:.23;animation-duration:246s;animation-delay:-80s}
 .riverside {
  position:absolute;top:65.4%;left:0;width:100%;height:1%;
  pointer-events:none;filter:drop-shadow(0 0 3px #ffbf79);
@@ -1177,7 +1176,7 @@ h2 {
 }
 body:not([data-sky-ready]) .riverside i{transition:none}
 
-.track,.drift{position:absolute;pointer-events:none}
+.track{position:absolute;pointer-events:none}
 .track{inset:0;width:100%;height:100%;stroke-width:1}
 .track.phone{display:none}
 @media(orientation:portrait){
@@ -1203,9 +1202,6 @@ body:not([data-sky-ready]) .riverside i{transition:none}
  21%{transform:scale(2.04)}
  22%,100%{transform:scale(2.55)}
 }
-.drift{top:13%;width:29%;left:-31%;opacity:.36;filter:blur(1.4px);animation:wind 173s linear infinite -115s}
-.drift svg{width:100%;height:auto}
-@keyframes wind{to{transform:translateX(135vw)}}
 body:not([data-sky-ready]) .panorama,body:not([data-sky-ready]) .haze,body:not([data-sky-ready]) .haze::before,body:not([data-sky-ready]) .air::before,body:not([data-sky-ready]) .air::after,body:not([data-sky-ready]) .lamps{transition:none}
 
 /* Avoid filtering the entire moving panorama on small displays. */

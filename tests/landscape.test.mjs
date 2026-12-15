@@ -25,3 +25,15 @@ for (const [layout, masks] of Object.entries({landscape, portrait})) {
     assert.deepEqual(previous, [[0,100],[100,100]]);
   });
 }
+
+import { scanlines } from '../src/landscape.mjs';
+for (const [phone,w,h] of [[true,941,1672],[false,1671,941]]) {
+  test('separate bands stay ordered at '+w+'px',()=>{
+    const rows=scanlines(phone,w,h);
+    assert.equal(rows.length,4);
+    for (let x=0;x<w;x++) {
+      const edges=[0,...rows.map(row=>row[x]),h];
+      for(let i=1;i<edges.length;i++) assert.ok(edges[i]-edges[i-1]>=2);
+    }
+  });
+}

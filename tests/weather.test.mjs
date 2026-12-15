@@ -46,3 +46,14 @@ test("작은 화면에서는 물결과 강수 입자 수를 제한한다", () =>
   assert.ok(compact.drops <= 48);
   assert.ok(compact.ripples < sceneDensity(1, false).ripples);
 });
+
+test("북쪽 창에서 본 서울 풍향과 풍속",()=>{
+  const rate=(direction,speed=20)=>atmosphere({
+    wind_direction_10m:direction,wind_speed_10m:speed
+  }).crosswind;
+  assert.equal(rate(270),-rate(90));
+  assert.ok(rate(270)>rate(270,10));
+  assert.equal(rate(180),0);
+  assert.equal(rate(270,0),0);
+  assert.ok(Number.isFinite(rate(undefined)));
+});

@@ -33,7 +33,11 @@ export function atmosphere(current) {
   const strength = wet
     ? clamp(Math.max(intensity, Math.sqrt(Math.max(0, rate) / 10)))
     : 0;
-  return { kind, cloud, wind, strength };
+  // Looking north. Wind bearings describe the direction air comes from.
+  const bearing = current?.wind_direction_10m;
+  const east = Number.isFinite(bearing) ? -Math.sin(bearing * Math.PI/180) : 1;
+  const crosswind = Math.abs(east) < .001 ? 0 : east * wind * 3;
+  return { kind, cloud, wind, strength, crosswind };
 }
 
 // Use the same distribution on narrow screens, with fewer animated layers.
