@@ -3,10 +3,10 @@
   clip-path:polygon(34% 0,69% 0,69% 40%,100% 43%,100% 71%,88% 85%,64% 98%,42% 86%,23% 55%);
   mask-image:linear-gradient(transparent,#000 12% 75%,transparent);
 }
-.han g {animation:downstream 85s linear infinite;transition:opacity 5s,fill 50s}
-.han .channel {fill:#f5ffff;opacity:calc(.21 - .10 * var(--night,0) - .06 * var(--cloud))}
-.han .shallows {fill:#195377;opacity:.16;animation-duration:52s;mask-image:linear-gradient(transparent,#000 60%)}
-.han .breeze {fill:#daeff2;opacity:calc(.035 + var(--wind) * .19 + var(--wet) * .12);animation-duration:calc(14 * var(--water-speed))}
+.han > g {animation:downstream 71s linear infinite;transition:opacity 5s,fill 50s}
+.han .channel {mask-image:linear-gradient(black 10%,transparent 95%);fill:#f5ffff;opacity:calc(.21 - .10 * var(--night,0) - .06 * var(--cloud))}
+.han .shallows {fill:#195377;opacity:.16;animation-duration:43s;mask-image:linear-gradient(transparent,#000 60%)}
+.han .breeze {fill:#daeff2;opacity:calc(.035 + var(--wind) * .19 + var(--wet) * .12);animation-duration:32s}
 @keyframes downstream {to{transform:translateX(-500px)}}
 .bank {position:absolute;inset:0;width:100%;height:100%}
 .bank.tall {display:none}
@@ -46,15 +46,10 @@
 @media(prefers-reduced-motion:reduce) {.sedan {display:none}}
 body:not([data-sky-ready]) :is(.offices path,.headlights,.han g) {transition:none}
 .car-body {opacity:calc(1 - .55 * var(--night,0))}
-.bridge-auto {animation:bridge-drive 22s linear infinite}
+.bridge-auto {animation:bridge-drive 15s cubic-bezier(.43,.13,.79,.53) infinite}
 @keyframes bridge-drive {
-  0% {transform:scale(.095);opacity:0}
-  5% {transform:scale(.13);opacity:1}
-  25% {transform:scale(.22)}
-  50% {transform:scale(.30)}
-  70% {transform:scale(.41)}
-  85% {transform:scale(.58)}
-  94% {transform:scale(.79)}
+  0% {transform:scale(.12);opacity:0}
+  5% {opacity:1}
   100% {transform:scale(1.08)}
 }
 @media(prefers-reduced-motion:reduce) {.bridge-auto {display:none}}

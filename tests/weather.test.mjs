@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { atmosphere, sceneDensity } from "../src/weather.mjs";
+import { atmosphere, sceneDensity, motionRates } from "../src/weather.mjs";
 test("서울 날씨 코드와 강수 종류", () => {
   for (const [code, kind] of [
     [0, "맑음"],
@@ -56,4 +56,22 @@ test("북쪽 창에서 본 서울 풍향과 풍속",()=>{
   assert.equal(rate(180),0);
   assert.equal(rate(270,0),0);
   assert.ok(Number.isFinite(rate(undefined)));
+});
+
+test("구름과 잔물결은 바람을 따르고 강물은 같은 방향으로 흐른다",()=>{
+  const rates=(bearing,speed,code=0)=>motionRates(atmosphere({
+    wind_direction_10m:bearing,wind_speed_10m:speed,weather_code:code
+  }));
+  const east=rates(270,16), west=rates(90,16), calm=rates(0,0);
+  assert.ok(east.clouds<0 && east.surface<0);
+  assert.equal(east.clouds,-west.clouds);
+  assert.equal(east.surface,-west.surface);
+  assert.equal(calm.clouds,0);
+  assert.ok(calm.current>0 && east.current===west.current);
+  assert.ok(rates(90,40).clouds>west.clouds);
+  for(const code of [45,65,75,95]){
+    const wet=rates(270,40,code);
+    assert.ok(wet.road>0 && wet.road<east.road && wet.train>=wet.road);
+    assert.ok(wet.shimmer>calm.shimmer);
+  }
 });

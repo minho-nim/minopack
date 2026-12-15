@@ -48,7 +48,8 @@ export function Bridge({phone,origin,slope,vanishing,children}:{
       {[false,true].map(inbound=>{
         const lane=inbound?35:23;
         return [0,1,2,3].map(i=><g key={lane+"-"+i} className="bridge-auto"
-          style={{animationDirection:inbound?"normal":"reverse",animationDelay:-([0,4.6,11.5,16.3][i]+(inbound?2:4))+"s"}}>
+          style={{animationDirection:inbound?"normal":"reverse",animationDuration:inbound?"15s":"16.5s",
+            animationDelay:-([0,3.2,7.8,11.1][i]+(inbound?1.2:3.4))+"s"}}>
           <g transform={`translate(${-vanishing} ${slope*vanishing+lane})`}>
             <Car index={i+(inbound?1:0)} bridge inbound={inbound} slope={-slope-lane/vanishing}/>
           </g>

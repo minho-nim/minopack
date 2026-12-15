@@ -19,10 +19,9 @@ function strokes(seed:number) {
 }
 const rows=[strokes(7),strokes(71),strokes(83)];
 
-export const Current=memo(function Current({crosswind}:{crosswind:number}) {
+export const Current=memo(function Current() {
   return <svg className="han" viewBox="0 0 1000 160" preserveAspectRatio="none">
-    {rows.map((d,i)=><g key={i} className={["channel","shallows","breeze"][i]}
-      style={i===2?{animationDirection:crosswind>0?"reverse":"normal"}:undefined}>
+    {rows.map((d,i)=><g key={i} className={["channel","shallows","breeze"][i]}>
       <path d={d} id={"wake-"+i}/>
       {[1,2].map(k=><use key={k} href={"#wake-"+i} x={500*k}/>)}
     </g>)}
@@ -60,7 +59,9 @@ export const CityLife=memo(function CityLife(){
       </clipPath></defs>}
       <g className="boulevard" clipPath={i?undefined:"url(#road-behind-roofs)"}>
         {[0,1,2,3,4,5].map(n=><g key={n} className="sedan" style={{
-          animationDuration:(i?26:39)+n*1.7+"s",animationDelay:-(n*7+4)+"s",
+          // Cars sharing a lane use the same speed so they never pass through each other.
+          animationDuration:(i?(n%2?15:13):(n%2?25:22))+"s",
+          animationDelay:-(i?[2,4,6.8,8.4,11,14]:[3,6,11,14,18,23])[n]+"s",
           animationDirection:n%2?"reverse":"normal"
         } as CSSProperties}>
           {/* Anchor tires to the lane, allowing for the far lane’s dashed divider. */}

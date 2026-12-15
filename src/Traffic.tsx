@@ -16,14 +16,7 @@ function Rail({ portrait }: { portrait: boolean }) {
     >
       <Bridge phone={portrait} origin={y} slope={slope} vanishing={x}>
         <g transform={`translate(${x} ${base})`}>
-          <g
-            className="commuter"
-            onAnimationIteration={(event) => {
-              // Vary each crossing without resetting its position at the loop boundary.
-              const crossing = event.currentTarget.getAnimations()[0];
-              crossing?.updatePlaybackRate(0.82 + Math.random() * 0.36);
-            }}
-          >
+          <g className="commuter">
             <Train distance={x} slope={slope}/>
           </g>
         </g>

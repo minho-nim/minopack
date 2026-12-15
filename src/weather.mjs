@@ -49,3 +49,20 @@ export function sceneDensity(strength, compact) {
       : 0,
   };
 }
+
+// Playback multipliers, not measured traffic speeds. Positive crosswind
+// travels right on screen, opposite the direction of the repeating tiles.
+export function motionRates({wind,crosswind,strength,kind}) {
+  const gust = Math.min(1,Math.abs(crosswind)/3);
+  const drift = gust ? -Math.sign(crosswind)*Math.sqrt(gust) : 0;
+  const visibility = kind==="안개" ? .18 : 0;
+  const drag = kind==="눈" ? .34 : .24;
+  return {
+    clouds: drift*1.65,
+    surface: drift*1.8,
+    current: .92 + .26*strength,
+    shimmer: .85 + .65*wind,
+    road: 1-visibility-drag*strength,
+    train: 1-.08*strength
+  };
+}

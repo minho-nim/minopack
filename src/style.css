@@ -1190,21 +1190,12 @@ body:not([data-sky-ready]) .riverside i{transition:none}
  translate:-50% calc(-14.8% * var(--sky-pan,0));
  }
 }
-.commuter{animation:crossing 86s linear infinite -9s;transform:scale(.8)}
+/* A continuous perspective curve, followed by a gap between trains. */
+.commuter{animation:crossing 64s linear infinite -7s;transform:scale(.72)}
 @keyframes crossing{
- 0%{transform:scale(.10);opacity:0}
- 1%{opacity:1}
- 3%{transform:scale(.16)}
- 6%{transform:scale(.24)}
- 9%{transform:scale(.34)}
- 11%{transform:scale(.43)}
- 13%{transform:scale(.55)}
- 15%{transform:scale(.72)}
- 16.5%{transform:scale(.91)}
- 18%{transform:scale(1.16)}
- 19.5%{transform:scale(1.52)}
- 21%{transform:scale(2.04)}
- 22.5%,100%{transform:scale(2.55)}
+ 0%{transform:scale(.12);opacity:0;animation-timing-function:cubic-bezier(.48,.055,.8,.30)}
+ 1.5%{opacity:1}
+ 32%,100%{transform:scale(2.45)}
 }
 body:not([data-sky-ready]) .panorama,body:not([data-sky-ready]) .haze,body:not([data-sky-ready]) .haze::before,body:not([data-sky-ready]) .air::before,body:not([data-sky-ready]) .air::after,body:not([data-sky-ready]) .lamps{transition:none}
 

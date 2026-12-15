@@ -1,12 +1,12 @@
 import {seoulDay} from "./season.mjs";
 import {Current, CityLife} from "./Waterfront";
-import { atmosphere, sceneDensity } from "./weather.mjs";
+import { atmosphere, sceneDensity, motionRates } from "./weather.mjs";
 import type { CSSProperties } from "react";
 import { Landscape } from "./Landscape";
 import {Traffic, Riverside} from "./Traffic";
 import {Reflections} from "./Reflections";
 import { solarTimes, sunlight } from "./daylight.mjs";
-import { memo, useEffect, useState, useLayoutEffect } from "react";
+import { memo, useEffect, useState, useLayoutEffect, useRef } from "react";
 import {
   Sun,
   Moon,
@@ -216,10 +216,42 @@ export const Scene = memo(function Scene({
     return () => media.removeEventListener("change", resize);
   }, []);
   const density = sceneDensity(strength, compact);
+  const panorama = useRef<HTMLDivElement>(null);
+  const rates=motionRates(sky);
+  useEffect(()=>{
+    // Update the rate on the running animation. Changing duration/direction
+    // would move a car or a wave to a different point on every forecast.
+    const media=matchMedia("(prefers-reduced-motion: reduce)");
+    const portrait=matchMedia("(orientation:portrait)");
+    function sync(){
+      const groups:[string,number][]=[
+        [".commuter",rates.train],[".bridge-auto,.sedan",rates.road],
+        [".channel,.shallows",rates.current],[".breeze",rates.surface],
+        [".reflections g,.river i",rates.shimmer]
+      ];
+      for(const [selector,rate] of groups) {
+        for(const layer of panorama.current!.querySelectorAll(selector)){
+          for(const animation of layer.getAnimations()){
+            if(!(animation instanceof CSSAnimation)) continue;
+            if(rate<0 && Number(animation.currentTime)<1e7)
+              animation.currentTime=Number(animation.currentTime)+1000*Number(animation.effect!.getTiming().duration);
+            animation.updatePlaybackRate(rate);
+          }
+        }
+      }
+    }
+    sync();
+    media.addEventListener("change",sync);
+    portrait.addEventListener("change",sync);
+    return ()=>{
+      media.removeEventListener("change",sync);
+      portrait.removeEventListener("change",sync);
+    };
+  },[rates.train,rates.road,rates.current,rates.surface,rates.shimmer,compact]);
   const weatherStyle = {
     "--cloud": cloud,
     "--wind": wind,
-    "--water-speed": 5 - 2.5 * wind + "s",
+    "--water-speed": "3.8s",
     "--drift-x": 2 + wind * 13 + "vw",
     "--slant": 1 + wind * 9 + "deg",
     "--wet": strength,
@@ -233,9 +265,9 @@ export const Scene = memo(function Scene({
       data-weather={kind}
       style={weatherStyle}
     >
-      <div className="panorama">
-        <Landscape speed={sky.crosswind} dayIndex={dayIndex} />
-        <Current crosswind={sky.crosswind} />
+      <div className="panorama" ref={panorama}>
+        <Landscape speed={rates.clouds} dayIndex={dayIndex} />
+        <Current />
         <Traffic />
         <div className="haze" />
         <div className="air">
