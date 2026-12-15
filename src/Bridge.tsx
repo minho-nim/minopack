@@ -13,10 +13,14 @@ export function Bridge({phone,origin,slope,vanishing,children}:{
   const strip=(a:number,b:number,to=end,from=0)=>
     `M${from} ${y(from,a)}L${to} ${y(to,a)}L${to} ${y(to,b)}L${from} ${y(from,b)}Z`;
   const posts=phone?[[83,861],[176,847]]:[[119,561],[256,545]];
+  // Preserve the painted span spacing beyond the first visible joint.
+  // Continue the same perspective series past x=0, including the cut bay.
   const start=phone?209:308;
   const bays=phone?14:18;
   const top=(x:number)=>y(x,13)-(phone?45:49)*(landing+22-x)/(landing+22-start);
   const edge=(i:number)=>start+(landing-start)*(1-Math.exp(-1.12*i/bays))/(1-Math.exp(-1.12));
+  let first=0;
+  while (edge(first)>0) first--;
   return <g>
     <path d={strip(-9,11)} fill="#736f69"/>
     <path d={strip(-7,7)} fill="#857f75"/>
@@ -35,7 +39,8 @@ export function Bridge({phone,origin,slope,vanishing,children}:{
       <path d={`M${x-.6} ${t}V${y(x,12)}`} stroke="#ede9dc" strokeWidth="2.3"/>
     </g>)}
     <g fill="none" strokeLinejoin="round">
-      {Array.from({length:bays},(_,i)=>{
+      {Array.from({length:bays-first},(_,index)=>{
+        const i=first+index;
         const a=edge(i), b=edge(i+1), m=edge(i+.5);
         const d=`M${a} ${y(a,13)}L${m} ${top(m)}L${b} ${y(b,13)}M${a} ${top(a)}L${b} ${top(b)}`;
         const width=3.5*(1-i/(bays+4));

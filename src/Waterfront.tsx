@@ -63,7 +63,8 @@ export const CityLife=memo(function CityLife(){
           animationDuration:(i?26:39)+n*1.7+"s",animationDelay:-(n*7+4)+"s",
           animationDirection:n%2?"reverse":"normal"
         } as CSSProperties}>
-          <g transform={n%2?"translate(0 -9)":"translate(0 17)"}>
+          {/* Anchor tires to the lane, allowing for the far lane’s dashed divider. */}
+          <g transform={n%2 ? `translate(0 ${i?-26:-21}) scale(.76)` : `translate(0 ${i?27:23})`}>
             <Car index={n}/>
           </g>
         </g>)}

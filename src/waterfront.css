@@ -15,14 +15,18 @@
 .headlights {opacity:clamp(.05, var(--night,0) * 2 + var(--wet),1);filter:drop-shadow(0 0 3px #ffd28a)}
 .boulevard {transform:translateY(calc(-3.2% * var(--depth)))}
 .sedan {animation:drive linear infinite}
+/* Trace the painted double yellow line. Lane offsets are applied after rotation. */
 @keyframes drive {
-  0% {transform:translate(-24px,775px) rotate(5deg)}
-  15% {transform:translate(234px,797px) rotate(4deg)}
-  32% {transform:translate(526px,814px) rotate(2.5deg)}
-  50% {transform:translate(836px,824px) rotate(1deg)}
-  65% {transform:translate(1094px,823px) rotate(-1deg)}
-  82% {transform:translate(1387px,812px) rotate(-3deg)}
-  100% {transform:translate(1696px,789px) rotate(-5deg)}
+  0% {transform:translate(-24px,774px) rotate(7deg)}
+  7.2% {transform:translate(100px,789px) rotate(6deg)}
+  15% {transform:translate(234px,800px) rotate(4.5deg)}
+  24.65% {transform:translate(400px,810px) rotate(3deg)}
+  36.3% {transform:translate(600px,819px) rotate(1.8deg)}
+  50% {transform:translate(836px,823px) rotate(0deg)}
+  65% {transform:translate(1094px,820px) rotate(-1deg)}
+  77% {transform:translate(1300px,813px) rotate(-2.5deg)}
+  88.6% {transform:translate(1500px,802px) rotate(-3.5deg)}
+  100% {transform:translate(1696px,788px) rotate(-5deg)}
 }
 @media(orientation:portrait) {
   .bank.wide {display:none}
@@ -33,10 +37,11 @@
   .han {top:50.4%;height:10.5%;clip-path:polygon(47% 0,56% 0,56% 46%,100% 46%,100% 77%,43% 91%,16% 91%)}
 }
 @keyframes drive-tall {
-  from {transform:translate(-16px,1169px) rotate(1deg)}
+  from {transform:translate(-16px,1167px) rotate(1deg)}
   28% {transform:translate(256px,1174px) rotate(0.8deg)}
-  50% {transform:translate(470px,1177px) rotate(0deg)}
-  to {transform:translate(958px,1171px) rotate(-1deg)}
+  50% {transform:translate(470px,1176px) rotate(0deg)}
+  75% {transform:translate(715px,1174px) rotate(-1deg)}
+  to {transform:translate(958px,1167px) rotate(-2deg)}
 }
 @media(prefers-reduced-motion:reduce) {.sedan {display:none}}
 body:not([data-sky-ready]) :is(.offices path,.headlights,.han g) {transition:none}
