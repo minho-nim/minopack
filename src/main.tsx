@@ -1090,7 +1090,7 @@ function App() {
                 구성을 저장해요. 다른 기기로 옮길 때는 백업 파일을 이용하세요.
               </p>
             </section>
-            <p className="version">미노팩 0.5.11</p>
+            <p className="version">미노팩 0.5.12</p>
           </>
         )}
       </main>
