@@ -74,7 +74,7 @@ body:not([data-sky-ready]) .reflections path {transition:none}
  overflow:hidden;transition:opacity 55s linear;
 }
 .river-shade {opacity:calc(.25 * (1 - var(--night,0)) * (1 - var(--cloud)))}
-.shade-strip {height:100%;filter:blur(6px)}
+.shade-strip {height:100%;filter:blur(1.6px)}
 .river-glow {
  background:radial-gradient(ellipse 9% 85% at var(--glint-x,50%) 44%,#ffda91a6,transparent);
  opacity:var(--gold,0);
@@ -89,3 +89,14 @@ body:not([data-sky-ready]) .reflections path {transition:none}
 }
 body:not([data-sky-ready]) :is(.low-sun,.river-shade,.river-glow){transition:none}
 body[data-sky-preview] :is(.low-sun,.river-shade,.river-glow){transition-duration:.32s}
+
+/* Distant clouds recede into the moist air above the ridge. */
+.cloud-band.distant {opacity:calc(.85 - .24 * var(--mist));transition:opacity 4s}
+.plane.sky .cloud-band.close {opacity:calc(1 - .18 * var(--mist));transition:opacity 4s}
+.river-glow,.reflections {transition:opacity 4s}
+.river-glow {mask-image:linear-gradient(transparent,#000 22%,#000 65%,transparent)}
+.reflections .solar {transform:translateX(calc(var(--glint-x,50%) - 47%));transition-property:opacity,transform}
+@media(prefers-reduced-motion:no-preference){
+ .scene:not(.paused) .drops {animation:rain-arrival 1.6s ease-out}
+ @keyframes rain-arrival {from{opacity:0}}
+}

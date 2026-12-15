@@ -611,3 +611,32 @@ body[data-still] #studio .interior::before {transition:none}
 @media(prefers-reduced-motion:reduce){
  #studio .interior::before,#studio .desk-screen::after,#studio .desk-art::after {transition:none}
 }
+#studio:not([data-visible]) .desk-art *,
+#studio:not([data-visible]) .desk-art *::before {animation-play-state:paused!important}
+@media(max-width:740px), (hover:none) and (pointer:coarse) {
+ #studio:not([data-ready]):not([data-visible]) .interior {background-image:none}
+}
+
+.desk-mixer {
+  position:absolute;
+  top:calc(max(22px, env(safe-area-inset-top)) + 60px);
+  right:4%;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:2px 14px 2px 4px;
+  background:#102d48e6;
+  border-radius:28px;
+  color:white;
+  font-size:14px;
+  font-variant-numeric:tabular-nums;
+}
+.desk-mixer button {min-width:68px;border-radius:24px;background:#ffffff21}
+.desk-mixer input {width:112px;accent-color:#a4e8db;margin:0}
+.desk-mixer span {width:40px;text-align:right}
+.desk-mixer :is(button,input) {min-height:44px}
+.focus-cup label {display:flex;align-items:center;gap:8px;font-size:14px;min-height:44px;margin:-14px 0 8px;cursor:pointer}
+.focus-cup label input {width:18px;height:18px;accent-color:#1a475a}
+@media (max-width:720px), (max-aspect-ratio:1/1) {
+ .desk-mixer {left:50%;right:auto;transform:translateX(-50%)}
+}

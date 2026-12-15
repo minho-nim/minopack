@@ -60,9 +60,23 @@ export function Landscape({speed,dayIndex}:{speed:number,dayIndex:number}) {
               strip.height=48;
               const ctx=strip.getContext("2d");
               if(!ctx)return;
-              for(const x of [0,192])ctx.drawImage(tile,x,0,192,48*tile.height/canvas.height);
+              // Reflect the sky vertically. Break the silhouette into shallow
+              // horizontal ripples once, rather than filtering the whole river per frame.
+              for(let y=0;y<48;y++){
+                const depth=y/48;
+                const row=Math.floor((1-depth)*canvas.height);
+                if(row>=tile.height)continue;
+                const offset=Math.round((1+depth*3)*Math.sin(2.37*y));
+                for(let x=offset>0?-192:0;x+offset<384;x+=192){
+                  ctx.drawImage(tile,0,row,tile.width,1,x+offset,y,192,1);
+                }
+              }
               ctx.globalCompositeOperation="source-in";
-              ctx.fillStyle="#163e64";
+              const tint=ctx.createLinearGradient(0,0,0,48);
+              tint.addColorStop(0,"#173958");
+              tint.addColorStop(.64,"#294c65");
+              tint.addColorStop(1,"#31516ba0");
+              ctx.fillStyle=tint;
               ctx.fillRect(0,0,384,48);
               strip.className="cloud-band shade-strip";
               shade.current!.append(strip);

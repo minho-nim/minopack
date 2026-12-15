@@ -34,7 +34,11 @@ export function moveToStudio(open: boolean) {
 }
 
 // Soft, overlapping bell tones. Start audio only in response to a speaker press.
-function startMusic(ctx: AudioContext) {
+function startMusic(ctx: AudioContext, volume:number, slow:boolean) {
+  const output=ctx.createGain();
+  output.gain.value=volume/100;
+  output.connect(ctx.destination);
+  let loop:number;
   const chords = [
     [50, 57, 61, 66, 69],
     [47, 54, 57, 62, 66],
@@ -44,7 +48,8 @@ function startMusic(ctx: AudioContext) {
   let step = 0;
   function play() {
     const chord = chords[Math.floor(step / 8) % chords.length];
-    const pitch = chord[[0, 2, 3, 1, 4, 3, 2, 1][step++ % 8]];
+    const pattern=slow?[0, 3, 1, 2, 4, 1, 2, 3]:[0, 2, 3, 1, 4, 3, 2, 1];
+    const pitch = chord[pattern[step++ % 8]] - (slow?12:0);
     const tone = ctx.createOscillator(),
       gain = ctx.createGain(),
       now = ctx.currentTime;
@@ -52,15 +57,16 @@ function startMusic(ctx: AudioContext) {
     gain.gain.setValueAtTime(0, now);
     gain.gain.linearRampToValueAtTime(0.055, now + 0.09);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 3);
-    tone.connect(gain).connect(ctx.destination);
+    tone.connect(gain).connect(output);
     tone.start();
     tone.stop(now + 3);
+    loop=window.setTimeout(play,slow?1050:650);
   }
   play();
-  const loop = setInterval(play, 650);
-  return () => {
-    clearInterval(loop);
-    void ctx.close();
+  return {
+    changeVolume(value:number){output.gain.setTargetAtTime(value/100,ctx.currentTime,.035)},
+    changeTempo(value:boolean){slow=value},
+    close(){clearTimeout(loop);void ctx.close()}
   };
 }
 
@@ -78,7 +84,9 @@ type StudioProps = {
 export function Studio({ sky, power, phase, time, wind, still, pinned, link }: StudioProps) {
   const section = useRef<HTMLElement>(null),
     dialog = useRef<HTMLDialogElement>(null);
-  const stop = useRef<() => void>(undefined);
+  const player = useRef<ReturnType<typeof startMusic>>(undefined);
+  const [volume,setVolume]=useState(60);
+  const [slow,setSlow]=useState(false);
   const monitor=useRef<HTMLDialogElement>(null);
   const focusTimer=useRef<HTMLDialogElement>(null);
   const [query,search]=useState("");
@@ -93,11 +101,17 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
     catch{return readLevels(null)}
   });
   const [saveError,setSaveError]=useState(false);
-  const {lamp:brightness,curtain}=levels;
+  const [focusLamp,setFocusLamp]=useState(false);
+  const [running,setRunning]=useState(false);
+  const {lamp,curtain}=levels;
+  const brightness=focusLamp&&running?Math.max(lamp,75):lamp;
   const lit=brightness>0;
   const drawn=curtain>0;
-  const update=(key:"lamp"|"curtain",value:number)=>setLevels(prev=>
+  const update=(key:"lamp"|"curtain",value:number)=>{
+    if(key==="lamp")setFocusLamp(false);
+    setLevels(prev=>
     prev[key]===value?prev:{...prev,[key]:value});
+  };
   const cycleLamp=()=>update("lamp",brightness<50?50:brightness<100?100:0);
   const cycleCurtain=()=>update("curtain",drawn?0:100);
   const pending=useRef<typeof levels|null>(null);
@@ -129,19 +143,19 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
     [failed, fail] = useState(false),
     [audioError, error] = useState(false);
   function silence() {
-    stop.current?.();
-    stop.current = undefined;
+    player.current?.close();
+    player.current = undefined;
     music(false);
   }
   async function toggleMusic() {
-    if (stop.current) {
+    if (player.current) {
       silence();
       return;
     }
     error(false);
     try {
       const ctx = new AudioContext();
-      stop.current = startMusic(ctx);
+      player.current = startMusic(ctx,volume,slow);
       music(true);
       await ctx.resume();
     } catch {
@@ -158,6 +172,9 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
     const node = section.current!,
       body = document.body;
     if (still) body.dataset.still = "true";
+    // Defer the desk image until the home scene has had time to paint.
+    // Scrolling directly to the desk bypasses the delay.
+    const warmup=window.setTimeout(()=>node.setAttribute("data-ready",""),1800);
     const home = document.getElementById("root")!;
     function sync() {
       const box = node.getBoundingClientRect();
@@ -179,13 +196,14 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
             active ? ".studio-back" : ".studio-enter",
           )
           ?.focus({ preventScroll: true });
-      if (!active && stop.current) silence();
+      if (!active && player.current) silence();
     }
     sync();
     const firstFrame=requestAnimationFrame(sync);
     window.addEventListener("scroll", sync, { passive: true });
     window.addEventListener("resize", sync);
     return () => {
+      clearTimeout(warmup);
       cancelAnimationFrame(firstFrame);
       window.removeEventListener("scroll", sync);
       window.removeEventListener("resize", sync);
@@ -194,8 +212,8 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
       body.style.removeProperty("--pan");
       body.style.removeProperty("--sky-pan");
       delete body.dataset.still;
-      stop.current?.();
-      stop.current = undefined;
+      player.current?.close();
+      player.current = undefined;
       music(false);
     };
   }, [still]);
@@ -272,7 +290,7 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
               {pinned.slice(0,4).map(app => <div key={app.id} title={app.name}>{link(app)}</div>)}
             </div>}
           </div>
-          <FocusCup dialog={focusTimer}/>
+          <FocusCup dialog={focusTimer} light={focusLamp} setLight={setFocusLamp} onRunning={setRunning}/>
           <DeskSlider id="lamp" value={brightness} change={v=>update("lamp",v)} cycle={cycleLamp}/>
           <DeskSlider id="curtain" value={curtain} change={v=>update("curtain",v)} cycle={cycleCurtain}/>
           {actions.filter(a=>a.id==="speaker"||a.id==="paper").map(({ id, label, run, pressed }) => (
@@ -309,6 +327,19 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
             </button>
           ))}
         </div>
+        {playing && <div className="desk-mixer" role="group" aria-label="작업실 음악">
+          <button aria-label="느린 연주" aria-pressed={slow} onClick={()=>{
+            player.current?.changeTempo(!slow);
+            setSlow(!slow);
+          }}>{slow?"느리게":"보통"}</button>
+          <input type="range" aria-label="음악 볼륨" value={volume} aria-valuetext={volume+"%"}
+            onChange={e=>{
+              const value=e.currentTarget.valueAsNumber;
+              player.current?.changeVolume(value);
+              setVolume(value);
+            }}/>
+          <span>{volume}%</span>
+        </div>}
         {saveError && !audioError && <p role="alert">조명과 커튼 설정을 이 기기에 저장할 수 없어요.</p>}
         {audioError && (
           <p role="alert">이 브라우저에서 음악을 재생할 수 없어요.</p>

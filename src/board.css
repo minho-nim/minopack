@@ -229,3 +229,12 @@ html:has(#board[open]) {overflow:hidden}
  .board-content {padding-top:clamp(42px,9vh,106px)}
  .board-grid .favorites[data-size="기본"] .launch {min-height:72px}
 }
+
+/* Keep a still view through frosted panels instead of repainting their backdrop. */
+@media (max-width:740px), (hover:none) and (pointer:coarse) {
+ body:has(#board[open],#studio dialog[open]) .scene :not(.cloud-band > canvas),
+ body:has(#board[open],#studio dialog[open]) .scene *::before,
+ body:has(#board[open],#studio dialog[open]) .scene *::after {
+   animation-play-state:paused!important;
+ }
+}
