@@ -493,8 +493,8 @@ body[data-still] #studio * {animation:none;transition:none}
  0%,100%{opacity:0}
  12%,49%{opacity:.65;transform:translateY(0)}
  56%,69%{transform:translateY(14px) scaleY(1.27)}
- 90%{opacity:.45;transform:translate(-1px,56px) scaleY(1.6)}
- 100%{transform:translate(-2px,82px)}
+ 90%{opacity:.45;transform:translate(calc(var(--rain-drift) * .65),56px) scaleY(1.6)}
+ 100%{transform:translate(var(--rain-drift),82px)}
 }
 .interior .air::before {background:linear-gradient(115deg,#ffc88c8c,#f8b6853b 54%,#74437c44)}
 .interior .air {background:rgb(41 67 92 / calc(.14 * var(--overcast)))}

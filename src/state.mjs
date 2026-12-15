@@ -36,9 +36,13 @@ export function boardLayout(value){
   if(Object.keys(clean).length)cards[name]=clean;
  }
  const at=value?.favoriteAt;
+ const appOrder=Array.isArray(value?.appOrder)
+  ? [...new Set(value.appOrder.filter(id=>typeof id==="string" && /^[a-z0-9_-]{1,64}$/i.test(id)))].slice(0,100) : [];
  return {
   groups:[...new Set([...groups.filter(x=>boardGroups.includes(x)),...boardGroups])],
   compact:value?.compact===true,
+  ...(appOrder.length?{appOrder}:{}),
+  ...(Number.isInteger(value?.alpha)&&value.alpha>=50&&value.alpha<=100?{alpha:value.alpha}:{}),
   ...(Number.isInteger(at)&&at>0&&at<=boardGroups.length?{favoriteAt:at}:{}),
   ...(Object.keys(cards).length?{cards}:{})
  };

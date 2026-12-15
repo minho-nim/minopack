@@ -188,13 +188,6 @@ body:not([data-sky-ready]) :is(.dawn-band,.morning-light,.river),body:not([data-
  opacity:1;
  background:linear-gradient(#899faf,#d8e2e9cc var(--horizon),transparent calc(var(--horizon) + 23%));
 }
-.river-fog {
- position:absolute;inset:0 -8%;
- background:
-  radial-gradient(ellipse 43% 7% at 18% var(--horizon),#f1f5f9b0,transparent),
-  radial-gradient(ellipse 55% 9% at 81% calc(var(--horizon) + 4%),#e7f0f7cc,transparent);
- animation:fog-drift 52s ease-in-out infinite alternate;
-}
 @keyframes fog-drift {from{transform:translateX(-5%)}to{transform:translateX(5%)}}
 [data-weather="안개"] :is(.offices,.beacon,.riverside,.light-trails) {opacity:.23}
 [data-weather="안개"] .headlights {opacity:.9}

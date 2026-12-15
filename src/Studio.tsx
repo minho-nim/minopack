@@ -71,7 +71,7 @@ function startMusic(ctx: AudioContext, volume:number, slow:boolean) {
 }
 
 type StudioProps = {
-  sky:{kind:string;strength:number;cloud:number};
+  sky:{kind:string;strength:number;cloud:number;crosswind:number};
   power:boolean;
   phase: string;
   time: string;
@@ -271,10 +271,10 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
       <div className={"studio-view " + phase + (lit ? " illuminated" : "")}>
         <div className="desk-art" data-power={power} data-playing={playing} data-drawn={drawn}
           style={{"--overcast":sky.cloud, "--lamp": brightness/100, "--closed":curtain/100, "--breeze": (19 - 10 * wind) + "s"} as CSSProperties}>
-          {(sky.kind==="비" || sky.kind==="뇌우") && <div className="window-rain" aria-hidden="true">
+          {(sky.kind==="비" || sky.kind==="뇌우") && <div className="window-rain" aria-hidden="true" style={{"--rain-drift":sky.crosswind*2+"px"} as CSSProperties}>
             {Array.from({length:power?12:Math.round(22+sky.strength*52)},(_,i)=>
               <i key={i} style={{left:(i*61.803%99)+"%",top:(i*37.73%97)+"%",
-                width:2+(i*17%5)+"px",animationDuration:13+i%13+"s",animationDelay:-i*2.17+"s"}}/>)}
+                width:2+(i*17%5)+"px",animationDuration:(13+i%13)/(1+.6*sky.strength+.3*wind)+"s",animationDelay:-i*2.17+"s"}}/>)}
           </div>}
           <div className="drape" aria-hidden="true"><div /></div>
           <div className="interior">

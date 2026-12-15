@@ -238,3 +238,19 @@ html:has(#board[open]) {overflow:hidden}
    animation-play-state:paused!important;
  }
 }
+
+/* Reveal the home layer progressively as the sheet retracts. */
+#root:has(#board[data-sliding=true]) > :is(main,.topbar){visibility:visible;pointer-events:none}
+.board-grid {--board-bg:rgb(13 35 55 / var(--card-alpha))}
+.sort-handle {
+ display:flex;align-items:center;gap:6px;min-height:44px;flex:1;min-width:0;
+ touch-action:none;user-select:none;-webkit-user-select:none;overflow-wrap:anywhere;
+}
+.sort-handle svg {flex:none;opacity:.7}
+.board-options li[data-moving=true] {opacity:.65;cursor:grabbing}
+.board-options li[data-target=true] {background:#bfe5ff24;box-shadow:inset 3px 0 #a5dcff;border-radius:6px}
+@media(max-width:375px){
+ .board-tools a {font-size:0;gap:0;width:44px;justify-content:center}
+ .board-tools [role=search]{padding-left:6px;gap:4px}
+}
+#root:has(#board[data-pulling=true]) > .board-grip {opacity:0}

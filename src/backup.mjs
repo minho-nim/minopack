@@ -40,6 +40,8 @@ export function parseBackup(data,ids){
   check([...raw.pinned,...raw.recent].every(id=>typeof id==="string"));
   if(raw.board!==undefined){
     const clean=boardLayout(raw.board);
+    if(raw.board?.alpha!==undefined)check(raw.board.alpha===clean.alpha);
+    if(raw.board?.appOrder!==undefined)check(JSON.stringify(raw.board.appOrder)===JSON.stringify(clean.appOrder));
     if(raw.board?.favoriteAt!==undefined)check(raw.board.favoriteAt===(clean.favoriteAt??0));
     if(raw.board?.cards!==undefined){
       const cards=raw.board.cards;

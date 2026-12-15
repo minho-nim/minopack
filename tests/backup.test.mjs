@@ -52,3 +52,11 @@ test("대시보드 그룹별 카드 설정과 즐겨찾기 위치를 백업하�
   assert.throws(()=>parseBackup({...data,kit:{...kit,board:{...board,...invalid}}},kit.pinned));
  }
 });
+test("대시보드 앱 순서와 카드 불투명도를 백업하고 잘못된 값은 거부한다",()=>{
+ const board={...kit.board,appOrder:[...kit.pinned].reverse(),alpha:65};
+ const data=snapshot({...settings,kit:{...kit,board}},memory(),false);
+ assert.deepEqual(parseBackup(JSON.parse(JSON.stringify(data)),kit.pinned).kit.board,board);
+ for(const bad of [{alpha:49},{alpha:101},{appOrder:["abc","abc"]},{appOrder:["<script>"]}]){
+  assert.throws(()=>parseBackup({...data,kit:{...kit,board:{...board,...bad}}},kit.pinned));
+ }
+});

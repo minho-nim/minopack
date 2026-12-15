@@ -2,13 +2,13 @@ import {BoardOrder} from "./BoardOrder";
 import {boardLayout,boardOrder,cardStyle,sizes,details} from "./state.mjs";
 import {matchesApp} from "./appSearch.mjs";
 import {useLayoutEffect,useRef,useState,type ReactNode,type PointerEvent} from "react";
-import {ChevronDown,ChevronUp,Star,Search,ArrowUpRight,LayoutGrid,SlidersHorizontal,X,Eye,EyeOff,RotateCcw} from "lucide-react";
+import {Monitor,ChevronDown,ChevronUp,Star,Search,ArrowUpRight,LayoutGrid,SlidersHorizontal,X,Eye,EyeOff,RotateCcw} from "lucide-react";
 import {BoardDim,type usePanel} from "./Panel";
 import {apps,type AppInfo} from "./data";
 import "./board.css";
 
 type Card={size?:string,info?:string,hidden?:boolean};
-export type Layout={groups:string[],compact:boolean,favoriteAt?:number,cards?:Record<string,Card>};
+export type Layout={groups:string[],compact:boolean,alpha?:number,appOrder?:string[],favoriteAt?:number,cards?:Record<string,Card>};
 
 function Choices({label,values,current,change}:{
   label:string,values:string[],current:string,change:(v:string)=>void
@@ -19,8 +19,8 @@ function Choices({label,values,current,change}:{
       onClick={()=>change(value)}>{value}</button>)}
   </div>;
 }
-type Props={layout?:Layout,onLayout:(board:Layout)=>void,onSort:(ids:string[])=>void,open:boolean,setOpen:(show:boolean)=>void,panel:ReturnType<typeof usePanel>,pinned:AppInfo[],widget:ReactNode,link:(app:AppInfo)=>ReactNode,still:boolean};
-export function Board({layout,onLayout,onSort,open,setOpen,panel,pinned,widget,link,still}:Props){
+type Props={enterStudio:()=>void,layout?:Layout,onLayout:(board:Layout)=>void,onSort:(ids:string[])=>void,open:boolean,setOpen:(show:boolean)=>void,panel:ReturnType<typeof usePanel>,pinned:AppInfo[],widget:ReactNode,link:(app:AppInfo)=>ReactNode,still:boolean};
+export function Board({enterStudio,layout,onLayout,onSort,open,setOpen,panel,pinned,widget,link,still}:Props){
   const sheet=useRef<HTMLDialogElement>(null);
   const field=useRef<HTMLInputElement>(null);
   const pressed=useRef(0);
@@ -47,13 +47,22 @@ export function Board({layout,onLayout,onSort,open,setOpen,panel,pinned,widget,l
   const [query,search]=useState("");
   const [offset,setOffset]=useState<number|null>(null);
   const skipClick=useRef(false);
-  const remaining=apps.filter(a=>!pinned.includes(a));
+  const ordered=[...new Set([...(board.appOrder??[]),...apps.map(a=>a.id)])];
+  const remaining=apps.filter(a=>!pinned.includes(a)).sort((a,b)=>ordered.indexOf(a.id)-ordered.indexOf(b.id));
+  const alpha=board.alpha??Math.max(56,panel.v.opacity);
   const order=boardOrder(board);
   const groups=order.map(name=>({
     name,items:name==="즐겨찾기"?pinned:remaining.filter(a=>a.category===name)
   })).filter(g=>g.items.length);
   const [selection,select]=useState("");
   const selected=groups.find(g=>g.name===selection)?.name??groups[0].name;
+  const selectedApps=groups.find(g=>g.name===selected)!.items;
+  function sortApps(names:string[]){
+    const ids=names.map(name=>selectedApps.find(a=>a.name===name)!.id);
+    if(selected==="즐겨찾기")return onSort(ids);
+    let index=0;
+    onLayout({...board,appOrder:ordered.map(id=>ids.includes(id)?ids[index++]:id)});
+  }
   const current=cardStyle(board,selected);
   const visible=groups.filter(g=>!cardStyle(board,g.name).hidden);
   // A full-width favorites row splits the desktop grid into two runs.
@@ -83,7 +92,20 @@ export function Board({layout,onLayout,onSort,open,setOpen,panel,pinned,widget,l
   }
   const key=query.trim().toLowerCase();
   const matches=apps.filter(a=>matchesApp(a,key));
-  function toggle(show:boolean, distance=0){
+  // The dock is fixed to the viewport and extends beyond its header.
+  const homeClip=(edge:number,top:number)=>`inset(${edge-top}px -100vw -100vh)`;
+  useLayoutEffect(()=>{
+    if(offset===null||still||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+    const nodes=document.querySelectorAll<HTMLElement>("#root > main,#root > .topbar");
+    const edge=open?innerHeight-offset:offset;
+    nodes.forEach(node=>{node.style.clipPath=homeClip(edge,node.getBoundingClientRect().top)});
+    return ()=>nodes.forEach(node=>node.style.removeProperty("clip-path"));
+  },[offset,open,still]);
+  const motion=useRef<Animation|null>(null);
+  const toDesk=useRef(false);
+  function toggle(show:boolean, distance=0, desk=false){
+    motion.current?.cancel();
+    toDesk.current=desk;
     const dialog=sheet.current!;
     const slide = !still && !matchMedia("(prefers-reduced-motion: reduce)").matches;
     const startEdge = show ? "calc(100% - "+distance+"px)" : distance+"px";
@@ -91,11 +113,23 @@ export function Board({layout,onLayout,onSort,open,setOpen,panel,pinned,widget,l
     if(show) setOpen(true);
     const done=()=>{if(!show) dialog.close()};
     if (slide) {
-      const transition = dialog.animate(
+      dialog.dataset.sliding="true";
+      const timing={duration:Math.max(100,(show?310:240)*(1-distance/innerHeight)),easing:"cubic-bezier(.2,.7,.3,1)"};
+      // Hide the home controls under the advancing edge of the transparent sheet.
+      const covered=show?distance:innerHeight-distance;
+      for(const node of document.querySelectorAll("#root > main,#root > .topbar")){
+        const {top}=node.getBoundingClientRect();
+        node.animate([{clipPath:homeClip(covered,top)},{clipPath:homeClip(show?innerHeight:0,top)}],timing);
+      }
+      const transition = motion.current = dialog.animate(
         [{clipPath:"inset(0 0 "+startEdge+" 0)"},{clipPath:"inset(0 0 "+endEdge+" 0)"}],
-        {duration:Math.max(100,(show?310:240)*(1-distance/innerHeight)),easing:"cubic-bezier(.2,.7,.3,1)"}
+        timing
       );
-      transition.onfinish=done;
+      transition.onfinish=()=>{
+        delete dialog.dataset.sliding;
+        motion.current=null;
+        done();
+      };
     } else done();
   }
   function finish(e:PointerEvent<HTMLButtonElement>){
@@ -131,7 +165,7 @@ export function Board({layout,onLayout,onSort,open,setOpen,panel,pinned,widget,l
   return <>
     {!open&&grip}
     <dialog ref={sheet} id="board" aria-label="대시보드"
-      data-still={still} data-pulling={offset!==null}
+      data-still={still} data-pulling={offset!==null&&!still&&!matchMedia("(prefers-reduced-motion: reduce)").matches}
       style={{
         backgroundColor: "rgb(6 19 35 / "+panel.v.dim+"%)",
         clipPath:offset===null||still||matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -163,7 +197,12 @@ export function Board({layout,onLayout,onSort,open,setOpen,panel,pinned,widget,l
           }
         }
       }}
-      onClose={()=>{setOpen(false);setAdjust(false);search("");setOffset(null)}}
+      onCancel={e=>{e.preventDefault();toggle(false)}}
+      onClose={()=>{
+        setOpen(false);setAdjust(false);search("");setOffset(null);
+        if(toDesk.current)requestAnimationFrame(enterStudio);
+        toDesk.current=false;
+      }}
       onClick={e=>{if(e.target===e.currentTarget)toggle(false)}}>
       {open&&grip}
       <div className="board-content">
@@ -178,9 +217,10 @@ export function Board({layout,onLayout,onSort,open,setOpen,panel,pinned,widget,l
             {query ? <button aria-label="검색어 지우기" onClick={()=>{search("");field.current?.focus()}}><X/></button>
               : <kbd>{navigator.userAgent.includes("Mac")?"⌘ K":"Ctrl K"}</kbd>}
           </div>
+          <button type="button" aria-label="작업실로 이동" title="작업실로 이동" onClick={()=>toggle(false,0,true)}><Monitor/></button>
           <button type="button" className="dim-trigger" aria-label="대시보드 설정"
             title="대시보드 설정" aria-expanded={adjust} onClick={()=>setAdjust(!adjust)}><SlidersHorizontal/></button>
-          <a href="#/apps"><LayoutGrid/>전체 앱</a>
+          <a aria-label="전체 앱" href="#/apps"><LayoutGrid/>전체 앱</a>
         </div>
         {adjust&&<div className="board-options">
           <div className="board-edit">
@@ -197,18 +237,22 @@ export function Board({layout,onLayout,onSort,open,setOpen,panel,pinned,widget,l
             </div>
             <Choices label="카드 크기" values={sizes} current={current.size} change={size=>customize({size})}/>
             <Choices label="표시 정보" values={details} current={current.info} change={info=>customize({info})}/>
+            <BoardOrder key={selected} title={selected+" 앱 순서"} items={selectedApps.map(a=>a.name)} save={sortApps}/>
           </div>
           <div className="board-defaults">
             <label><input type="checkbox" checked={board.compact}
               onChange={e=>onLayout({...board,compact:e.target.checked})}/><span>작은 카드</span><small>기본 설정</small></label>
             <BoardDim {...panel}/>
-            <BoardOrder title="즐겨찾기 순서" items={pinned.map(a=>a.name)}
-              save={names=>onSort(names.map(name=>pinned.find(a=>a.name===name)!.id))}/>
+            <label className="board-dim">
+              <span>카드 불투명도</span><output>{alpha}%</output>
+              <input aria-label="카드 불투명도" type="range" min="50" max="100" value={alpha}
+                onChange={e=>onLayout({...board,alpha:e.target.valueAsNumber})}/>
+            </label>
             <BoardOrder title="그룹 순서" items={groups.map(g=>g.name)} save={reorder}/>
           </div>
           <button className="board-done" onClick={done}>완료</button>
         </div>}
-        <div className="board-grid" data-compact={board.compact}>
+        <div className="board-grid" style={{"--card-alpha":alpha/100} as React.CSSProperties} data-compact={board.compact}>
           {(key?[{name:"검색 결과",items:matches}]:visible).map(({name,items},index)=>{
             const {size,info}=cardStyle(board,name);
             return items.length>0&&(

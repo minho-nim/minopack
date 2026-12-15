@@ -22,11 +22,6 @@
 }
 .wet-lights {display:none}
 [data-weather="비"] .wet-lights,[data-weather="뇌우"] .wet-lights {display:block;opacity:calc(.2 + .52 * var(--night))}
-.scene[data-weather="안개"] .river-fog::after {
- content:"";position:absolute;inset:0;
- background:radial-gradient(ellipse 38% 4% at 51% calc(var(--horizon) + 6%),#e5ecf3ae,transparent);
-}
-
 .park-snow {opacity:0;transition:opacity 1.2s}
 [data-weather="눈"] .park-snow {opacity:calc(.62 + .36 * var(--wet))}
 .scene .lamps {opacity:calc(.34 * var(--night,0))}
@@ -50,4 +45,20 @@ body[data-sky-preview] .tree-shade {transition-duration:.32s}
 .after-rain {
  position:absolute;inset:0;opacity:calc(var(--damp) * (1 - var(--wind)));
  background:radial-gradient(ellipse 55% 3% at 56% calc(var(--horizon) + 3%),#e0efffac,transparent);
+}
+
+/* Keep the near veil narrow so the road stays clear. */
+.river-fog {
+ position:absolute;animation:fog-drift 52s ease-in-out infinite alternate;
+ inset:calc(var(--horizon) - 10%) -8% auto;
+ height:24%;
+ background:
+  radial-gradient(ellipse 43% 27% at 18% 42%,#f1f5f9b0,transparent),
+  radial-gradient(ellipse 55% 36% at 81% 58%,#e7f0f7cc,transparent);
+ transition:opacity 3s;
+}
+.scene[data-weather="안개"] .river-fog::after {
+ background:
+  radial-gradient(ellipse 29% 9% at 42% 71%,#deecf6b3,transparent),
+  radial-gradient(ellipse 22% 7% at 74% 79%,#dcecf693,transparent);
 }
