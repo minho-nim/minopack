@@ -175,6 +175,7 @@ export function useSeoul() {
                   : Sun;
   return {
     phase,
+    time,
     dayIndex: seoulDay(now),
     sky,
     widget: (

@@ -58,7 +58,7 @@ body[data-still] .studio-view {
   mix-blend-mode: screen;
 }
 .illuminated .light-pool {
-  opacity: 1;
+  opacity: var(--lamp);
 }
 .object {
   position: absolute;
@@ -76,12 +76,6 @@ body[data-still] .studio-view {
 }
 .object:is(:hover, :focus-visible) span {
   opacity: 1;
-}
-.monitor {
-  left: 25.5%;
-  top: 55%;
-  width: 27.5%;
-  height: 25%;
 }
 .lamp {
   left: 7%;
@@ -199,12 +193,6 @@ html:has(#studio dialog[open]) {
     height: clamp(105%, 147vw, 119%);
     bottom: -5%;
   }
-  .monitor {
-    left: 29%;
-    width: 39%;
-    top: 60%;
-    height: 12%;
-  }
   .lamp {
     left: 4%;
     width: 23%;
@@ -246,7 +234,8 @@ html:has(#studio dialog[open]) {
     flex-direction: column;
     gap: 2px;
     font-size: 12px;
-    padding: 6px clamp(10px, 4vw, 18px);
+    padding: 6px 0;
+    width: clamp(56px, 18vw, 74px);
   }
 }
 
@@ -305,22 +294,19 @@ body:not([data-sky-ready]) .interior::after {transition:none}
   opacity:calc(1 - var(--night,0));
 }
 @media(prefers-reduced-motion:no-preference) {
-  body.at-desk:not([data-still]) .sheer {animation:breeze 14s ease-in-out infinite}
+  body.at-desk:not([data-still]) .sheer {animation:breeze var(--breeze) ease-in-out infinite}
   body:not([data-still]) .interior::before {transition:background-position 15s linear}
 }
 
 /* The controls and desk objects share the same focus cue. */
 .object,.desk-tools button,.studio-back {transition:background .2s,box-shadow .2s,color .2s}
 .object:focus-visible,
-.studio-view:has([data-object=monitor]:is(:hover,:focus-visible)) .monitor,
+.studio-view:has([data-object=monitor]:is(:hover,:focus-visible)) .desk-screen,
 .studio-view:has([data-object=lamp]:is(:hover,:focus-visible)) .lamp,
 .studio-view:has([data-object=paper]:is(:hover,:focus-visible)) .paper,
 .studio-view:has([data-object=speaker]:is(:hover,:focus-visible)) :is(.speaker,.second) {
   background:#fff4cd20;
   box-shadow:inset 0 0 0 2px #fff9,0 0 25px #ffecb749;
-}
-.desk-art:has(.monitor:is(:hover,:focus-visible)) .interior:after {
-  box-shadow:0 0 45px #94dbffab;
 }
 .illuminated [data-object=lamp][aria-pressed=true] {background:#ffe4ab;color:#573617}
 .desk-art[data-playing=true] :is(.speaker,.second):before {
@@ -333,3 +319,110 @@ body:not([data-still]) .desk-art[data-playing=true] :is(.speaker,.second):before
 @keyframes resonate {from{transform:scale(.8)}to{transform:scale(1.8);opacity:0}}
 #studio dialog[open] {animation:arrive .18s ease-out}
 body[data-still] #studio * {animation:none;transition:none}
+
+/* Keep the monitor inside the painted bezel in both compositions. */
+.desk-screen {
+  position:absolute;
+  inset:56% 47.45% 21.2% 25.9%;
+  border-radius:2px;
+  color:white;
+  background:linear-gradient(#10335938,#19314e16 40%,#19334f 86%);
+  container-type:size;
+  box-shadow:0 0 26px #9ad4ff30;
+}
+.desk-screen > button {
+  position:absolute;
+  inset:0;
+  width:100%;
+  display:flex;
+  justify-content:center;
+  padding-top:9cqh;
+  font-size:min(14cqw,30cqh);
+  font-variant-numeric:tabular-nums;
+  letter-spacing:-.045em;
+  font-weight:500;
+  text-shadow:0 1px 8px #172944a6;
+  background:linear-gradient(#18336180,transparent 75%);
+  opacity:1;
+}
+.desk-screen:focus-within,.desk-screen:hover {box-shadow:0 0 32px #94dbff91}
+.screen-dock {
+  position:absolute;
+  bottom:6%;
+  left:50%;
+  transform:translateX(-50%);
+  display:flex;
+  background:#10213b91;
+  border:1px solid #ffffff3d;
+  border-radius:clamp(7px,7cqh,15px);
+}
+.screen-dock .launch {
+  width:min(23cqw,56px);
+  height:min(45cqh,54px);
+  padding:0;
+  justify-content:center;
+}
+.screen-dock :is(.app-copy,.external) {display:none}
+.screen-dock .app-icon {
+  width:min(17cqw,32cqh,37px);
+  transition:transform .2s;
+}
+.screen-dock a:is(:hover,:focus-visible) .app-icon {transform:translateY(-9%) scale(1.1)}
+@media(max-aspect-ratio:1/1) {
+  .desk-screen {inset:60.6% 32.3% 28.7% 29.9%}
+}
+@media(max-height:420px) {
+  .screen-dock {display:none}
+  .desk-screen > button {align-items:center;padding:0}
+}
+
+/* The fabric runs behind the desk and in front of the moving skyline. */
+.drape {
+  position:absolute;
+  inset:0 0 24% auto;
+  width:36%;
+  transform-origin:top right;
+  transform:scaleX(.15);
+  opacity:0;
+  transition:transform .85s cubic-bezier(.25,.7,.18,1),opacity .4s;
+  pointer-events:none;
+}
+[data-drawn=true] .drape {transform:scaleX(1);opacity:1}
+.drape > div {
+  position:absolute;
+  inset:0;
+  background:
+    linear-gradient(180deg,#fffdf39c,transparent 53%,#e0e6ef63),
+    repeating-linear-gradient(93deg,#c7d3e1aa 0%,#fcf9efde 6%,#fffff6c9 9%,#c7d0df96 16%,#99a9c34a 19%,#c7d3e1aa 21%);
+  clip-path:polygon(7% 0,100% 0,100% 100%,0 100%,1% 77%,4% 44%);
+  opacity:calc(.9 - .38 * var(--night,0));
+}
+.curtain {
+  inset:17% 0 auto auto;
+  width:9%;
+  min-width:44px;
+  height:39%;
+  transition:width .8s;
+}
+[data-drawn=true] .curtain {width:33%}
+.curtain span {justify-self:end;margin-right:10px}
+[data-drawn=true] .interior {filter:brightness(.91)}
+.interior {transition:filter .7s}
+.light-pool::before {
+  content:"";
+  position:absolute;
+  inset:59.3% 77.8% 37% 15.7%;
+  border-radius:50%;
+  transform:rotate(-22deg);
+  background:radial-gradient(#fffdec,#ffe0a0ac 58%,transparent 72%);
+  box-shadow:0 0 26px #ffc774bb;
+}
+@media(max-aspect-ratio:1/1) {
+  .drape {bottom:40%;width:41%}
+  .curtain {width:14%;height:35%}
+  [data-drawn=true] .curtain {width:38%}
+  .light-pool::before {inset:62.7% 74% 35.7% 15%}
+}
+@media(prefers-reduced-motion:reduce) {
+  #studio * {transition:none!important}
+}

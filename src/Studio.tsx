@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import type { AppInfo } from "./data";
+import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import {
   ArrowUp,
+  Blinds,
   LampDesk,
   LayoutGrid,
   NotebookPen,
@@ -54,12 +56,24 @@ function startMusic(ctx: AudioContext) {
   };
 }
 
-export function Studio({ phase, still }: { phase: string; still: boolean }) {
+type StudioProps = {
+  phase: string;
+  time: string;
+  wind: number;
+  still: boolean;
+  pinned: AppInfo[];
+  link: (app: AppInfo) => ReactNode;
+};
+
+export function Studio({ phase, time, wind, still, pinned, link }: StudioProps) {
   const section = useRef<HTMLElement>(null),
     dialog = useRef<HTMLDialogElement>(null);
   const stop = useRef<() => void>(undefined);
-  const [lit, light] = useState(false),
-    [playing, music] = useState(false);
+  const [brightness, light] = useState(0);
+  const [drawn, draw] = useState(false);
+  const lit = brightness > 0;
+  const lampLabel = ["조명", "약한 빛", "밝은 빛"][brightness];
+  const [playing, music] = useState(false);
   const [saved, setSaved] = useState(false);
   const [note, write] = useState(""),
     [failed, fail] = useState(false),
@@ -164,27 +178,44 @@ export function Studio({ phase, still }: { phase: string; still: boolean }) {
       pressed: playing,
     },
     {
-      label: "조명",
+      label: lampLabel,
       id: "lamp",
       icon: LampDesk,
-      run: () => light(!lit),
+      run: () => light((level) => (level + 1) % 3),
       pressed: lit,
+    },
+    {
+      label: "커튼",
+      id: "curtain",
+      icon: Blinds,
+      run: () => draw(!drawn),
+      pressed: drawn,
     },
   ];
   return createPortal(
     <section id="studio" ref={section} aria-label="내 작업실">
       <div className={"studio-view " + phase + (lit ? " illuminated" : "")}>
-        <div className="desk-art" data-playing={playing}>
+        <div className="desk-art" data-playing={playing} data-drawn={drawn}
+          style={{"--lamp": [0,.48,1][brightness], "--breeze": (19 - 10 * wind) + "s"} as CSSProperties}>
+          <div className="drape" aria-hidden="true"><div /></div>
           <div className="interior">
             <div className="air"><div className="morning-light" /></div>
           </div>
           <div className="sheer" aria-hidden="true" />
           <div className="light-pool" />
-          {actions.map(({ id, label, run, pressed }) => (
+          <div className="desk-screen">
+            <button onClick={() => { location.hash = "#/apps"; }} aria-label="모니터에서 전체 앱 열기">
+              <time>{time}</time>
+            </button>
+            {pinned.length > 0 && <div className="screen-dock" role="group" aria-label="즐겨찾는 앱">
+              {pinned.slice(0,4).map(app => <div key={app.id} title={app.name}>{link(app)}</div>)}
+            </div>}
+          </div>
+          {actions.filter(a=>a.id!=="monitor").map(({ id, label, run, pressed }) => (
             <button
               key={id}
               className={"object " + id}
-              aria-label={label}
+              aria-label={id==="lamp" ? "조명 밝기 변경 · " + (lit ? label : "꺼짐") : label}
               aria-pressed={pressed}
               onClick={run}
             >
@@ -207,7 +238,7 @@ export function Studio({ phase, still }: { phase: string; still: boolean }) {
         </button>
         <div className="desk-tools">
           {actions.map(({ id, label, icon: Icon, run, pressed }) => (
-            <button key={id} data-object={id} aria-pressed={pressed} onClick={run}>
+            <button key={id} data-object={id} aria-label={id==="lamp" ? "조명 밝기 변경 · " + (lit ? label : "꺼짐") : label} aria-pressed={pressed} onClick={run}>
               <Icon />
               {label}
             </button>

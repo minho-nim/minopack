@@ -110,7 +110,7 @@ function AppIcon({ app, large = false }: { app: AppInfo; large?: boolean }) {
 }
 function App() {
   const panel = usePanel();
-  const { phase, sky, widget, dayIndex } = useSeoul();
+  const { phase, time, sky, widget, dayIndex } = useSeoul();
   const [toolsOpen, setToolsOpen] = useState(false);
   const [watch, setWatch] = useState(false),
     [hidden, setHidden] = useState(document.hidden);
@@ -390,7 +390,7 @@ function App() {
         paused={hidden || motion === "off"}
       />
       {page==="kit" && !editing && !watch && <Board open={boardOpen && !error} setOpen={setBoardOpen} panel={panel} pinned={pinned} widget={widget} link={appLink} still={motion==="off"} />}
-      {page==="kit" && !editing && !watch && <Studio phase={phase} still={motion==="off"}/>}
+      {page==="kit" && !editing && !watch && <Studio phase={phase} time={time} wind={sky.wind} pinned={pinned} link={appLink} still={motion==="off"}/>}
       {watch && (
         <button
           className="exit"
