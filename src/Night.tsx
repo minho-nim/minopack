@@ -18,9 +18,9 @@ const windows=blocks.map(([x,y,w],i)=>{
     const seed=(i*131+dx*17+row*23+dx*row)%43;
     if(seed<15) panes[seed%6]+=`M${x+dx} ${row}h2.2`;
   }
-  return <g key={x} style={{opacity:`clamp(0,(var(--night,0) - ${.12+i*17%51/100}) * 3,1)`}}>
+  return <g key={x} style={{opacity:`clamp(0,(var(--night,0) - ${.12+i*23%51/100}) * 3,1)`}}>
     {panes.map((d,j)=><path key={j} d={d} stroke={["#ffd494","#fff0cc","#c3e8ff"][j%3]}
-      opacity={`clamp(0,(var(${activity},1) - ${((i*19+j*13)%61)/80}) * 6,.95)`}/>)}
+      opacity={`clamp(0,(var(${activity},1) + var(--window-${(i*5+j*3)%8},0) - ${((i*19+j*13)%61)/69}) * 9,.95)`}/>)}
   </g>;
 });
 

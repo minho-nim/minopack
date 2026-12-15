@@ -13,8 +13,8 @@ function strokes(seed:number) {
   }
   for (let i=0;i<265;i++) {
     const x=Math.floor(random()*500), y=Math.floor(random()*160);
-    const w=Math.round((4+random()*24)*(.5+y/160));
-    const h=(.35+random()*.9)*(1+y/200);
+    const w=Math.round((3+random()*19)*(.35+y/145));
+    const h=(.22+random()*.71)*(1+y/150);
     d+="M"+x+" "+y+"q"+w*.4+" "+(-h)+" "+w+" 0q"+(-w*.4)+" "+h+" "+(-w)+" 0";
   }
   return d;

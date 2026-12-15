@@ -13,15 +13,20 @@ export const Traffic=memo(function Traffic({portrait,cars,train}:{portrait:boole
       viewBox={`0 0 ${width} ${height}`}
       preserveAspectRatio="none"
     >
+      <defs>
+        <clipPath id="rail-water">
+          <path d={portrait?"M0 0H436V993H280L200 943H115L0 1009Z":"M0 0H636V679H355V650L0 697Z"}/>
+        </clipPath>
+      </defs>
       <Bridge phone={portrait} cars={cars}>
-        {train && <g transform={`translate(${x} ${base})`}>
+        {train && <g clipPath="url(#rail-water)"><g transform={`translate(${x} ${base})`}>
           <g className="commuter outbound">
             <Train distance={x} slope={slope-17/x} outbound/>
           </g>
           <g className="commuter">
             <Train distance={x} slope={slope}/>
           </g>
-        </g>}
+        </g></g>}
       </Bridge>
     </svg>
   );

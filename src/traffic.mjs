@@ -18,7 +18,9 @@ export function drivePlan(route, reverse, index, phone=false) {
   const cycle=bridge ? (reverse?18:17) : phone ? (reverse?17:15) : (reverse?28:25);
   // Stagger the entrances on opposite banks. Reverse animations start
   // with the offscreen hold, so include it in the initial offset.
-  const phase=index/lane.length+(reverse ? .18 : .08);
+  // Unequal headways, bounded so faster followers never catch the leader.
+  const offsets=bridge ? (reverse ? [0,.008,.024,-.016] : [0,.026,-.012,.013]) : [0,.04,-.025];
+  const phase=index/lane.length+offsets[index]+(reverse ? .18 : .08);
   const elapsed=phase+(reverse?1-travel:0);
   return {cycle,travel,delay:-elapsed*cycle};
 }
@@ -40,4 +42,10 @@ export function cityRhythm(day,minute){
   const a=hourly(hour), b=hourly(hour+1);
   const [traffic,work,residents]=a.map((v,i)=>v*(1-t)+b[i]*t);
   return {traffic,office:work,home:residents};
+}
+
+// Stagger small groups of windows without timers or per-window animations.
+export function windowDrift(minute,group){
+  const t=minute*Math.PI/720;
+  return .075*Math.sin(t*(23+group*2)+group*1.7)+.045*Math.sin(t*(41-group)+group*2.9);
 }

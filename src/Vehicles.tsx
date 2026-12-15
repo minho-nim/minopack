@@ -3,8 +3,21 @@ import { memo } from "react";
 // Project longitudinal position, distance across the track and height
 // together. The parent scales about the vanishing point during travel.
 export const Train = memo(function Train({ distance, slope, outbound=false }: { distance: number; slope: number; outbound?:boolean }) {
+  // Project the reflection with the same carriage depth and scale as the windows.
+  // Local y increases into the water, compensating for the second rail's offset.
+  const glints=Array.from({length:7*18},(_,i)=>{
+    const u=Math.floor(i/18)+.06+.88*((i*7)%18)/18;
+    const k=1/(1+u*.18);
+    const x=(-distance+10)*k;
+    const ripple=(Math.sin(i*7.13)+Math.cos(i*3.7))*10;
+    const y=(distance*slope+(outbound?118:104)+ripple)*k;
+    return `M${x.toFixed(1)} ${y.toFixed(1)}h${((2+i*13%9)*k).toFixed(1)}`;
+  }).join("");
   const stripe=outbound?"#418c80":"#477c9d";
-  return Array.from({length:7}, (_, index) => {
+  return <>
+    <path className="train-glints" d={glints} stroke={outbound?"#ffdb91":"#fff5c3"}
+      strokeWidth="2.2" strokeLinecap="round" fill="none" pointerEvents="none"/>
+    {Array.from({length:7}, (_, index) => {
     const car = 6-index;
     const p = (u:number, v:number, h:number) => {
       const scale = 1/(1+(car+u)*.18);
@@ -40,30 +53,34 @@ export const Train = memo(function Train({ distance, slope, outbound=false }: { 
         <path d={face(-4,4,22,23)} fill="#ffa961"/>
       </>}
     </g>;
-  });
+  })}
+  </>;
 });
 
-const paint=["#f0ece1","#43596b","#c3cccf","#a85c49","#e2e6e3","#667985"];
+export const carColors=["#f0ece1","#43596b","#c3cccf","#a85c49","#e2e6e3","#667985"];
 
 // Side profile in local road coordinates. A separate visible end face
 // shows the bonnet when approaching and the tailgate when receding.
 export function Car({index,bridge=false,inbound=false,slope=0}:{
   index:number;bridge?:boolean;inbound?:boolean;slope?:number;
 }) {
-  const suv=index%3===1;
+  const van=index===2;
+  const compact=index===5;
+  const suv=index%3===1 || van;
   const left=bridge?inbound:index%2===1;
   const depth=bridge?7:2.5;
   const rise=bridge?4.1:3.3;
   const front=left?-1:1;
-  const color=paint[index%paint.length];
-  const roof=suv?9.5:8;
-  const back=suv?9:6;
+  const color=carColors[index%carColors.length];
+  const roof=van?12:suv?9.5:8;
+  const back=van?10:suv?9:6;
   const size=bridge?1.07:1.45;
+  const length=size*(compact ? .83 : van ? 1.12 : 1);
   const end=left?-8:suv?-11:-9;
   const corner=left?-3:-back;
-  return <g transform={`matrix(${size} ${slope*size} 0 ${size} 0 0)`}>
+  return <g transform={`matrix(${length} ${slope*length} 0 ${size} 0 0)`}>
     <ellipse cx={-depth*.45} cy="-1.4" rx={12+depth*.55} ry="2.6" fill="#162d41" opacity=".4"/>
-    <g className="car-body" fill={color}>
+    <g className="car-body" fill={`var(--paint,${color})`}>
       <path d={`M-12 -1l${-depth} ${-rise}v-3L${end-depth} ${-5-rise}L${corner-depth} ${-roof-rise}h${3+back}l${depth} ${rise}L12 -4v3Z`}/>
       <path d={`M-12 -4L${-12-depth} ${-4-rise}L${end-depth} ${-5-rise}L${end} -5Z`} fill="white" opacity=".32"/>
       <path d={`M${corner} ${-roof}l${-depth} ${-rise}h${3+back}l${depth} ${rise}Z`} fill="#f2f6f6" opacity=".49"/>
@@ -72,6 +89,7 @@ export function Car({index,bridge=false,inbound=false,slope=0}:{
       <g transform={`scale(${-front} 1)`}>
         <path d={`M-12 -1.4Q-13 -4.7 -8 -5L-4 ${1-roof}Q-3 ${-roof} -1 ${-roof}H${back-1}Q${back} ${-roof} ${back+1} ${1-roof}L11 -5Q12 -4 12 -1.4Z`}/>
         <path d={`M-7 -5L-3 ${.8-roof}H0V-5Z M1 -5V${.8-roof}H${back-.3}L${suv?10:8} -5Z`} fill="#253f57"/>
+        {van && <path d="M1 -5V-11H9V-5Z" fill="#d4dce1"/>}
         <path d="M-11 -4.6H10" stroke="#fff" strokeWidth=".55" opacity=".65"/>
         <path d="M-12 -3.3h2.6" stroke="#ffefc4" strokeWidth="1.3"/>
         <path d="M10 -3.6h2" stroke="#d24e3c" strokeWidth="1.5"/>

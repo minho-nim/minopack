@@ -22,6 +22,9 @@ with sync_playwright() as p:
             assert page.locator("#head-beam").count()==1
             assert page.locator(".bank.ferry").count()==int(on)
             assert page.locator(".commuter").count()==2*on
+            assert page.locator(".commuter > .train-glints").count()==2*on
+            if on:
+                assert page.locator(".train-glints").first.evaluate("e=>getComputedStyle(e).opacity")=="0"
             assert page.locator(".sedan,.bridge-auto").count()==14*on
             assert page.locator(".light-trails path").first.evaluate("e=>getComputedStyle(e).animationPlayState")=="paused"
             assert page.evaluate("""()=>Array.from(document.querySelectorAll('.landscape canvas'))

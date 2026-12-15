@@ -1,6 +1,7 @@
 import {Grove} from "./Grove";
 import {openingPlate} from "./launch.mjs";
-import {cityRhythm} from "./traffic.mjs";
+import {carColors} from "./Vehicles";
+import {cityRhythm,windowDrift} from "./traffic.mjs";
 import {syncStart} from "./launch.mjs";
 import {HomeClock} from "./Home";
 import {nextHours} from "./home.mjs";
@@ -166,11 +167,14 @@ export function useSeoul(settings:Scenery) {
     document.body.toggleAttribute("data-no-sun",night===1 && !gold);
     document.body.style.setProperty("--occupancy", String(office));
     document.body.style.setProperty("--residents", String(home));
+    for(let i=0;i<8;i++){
+      document.body.style.setProperty("--window-"+i,String(windowDrift(m,i)));
+    }
     const warmth = 1 - 0.72 * sky.cloud;
     document.body.style.setProperty("--dawn", String(dawn * warmth));
     document.body.style.setProperty("--morning", String(morning * warmth));
     document.body.style.setProperty("--sunset", String(sunset * warmth));
-  }, [night, dawn, morning, sunset, gold, daylight, sky.cloud, office, home]);
+  }, [night, dawn, morning, sunset, gold, daylight, sky.cloud, office, home, m]);
   useEffect(() => {
     const timer = setTimeout(() => {
       document.body.dataset.skyReady = "true";
@@ -325,7 +329,13 @@ export const Scene = memo(function Scene({
     }
     function next(event:AnimationEvent){
       const car=event.target;
-      if(car instanceof SVGElement && car.dataset.demand) dispatch(car);
+      if(car instanceof SVGElement && car.dataset.demand){
+        dispatch(car);
+        // Repaint only at the offscreen end of a trip, never while crossing.
+        const batch=Math.round(event.elapsedTime/parseFloat(car.style.animationDuration));
+        const index=(batch+Math.round(Number(car.dataset.demand)*37))%carColors.length;
+        car.style.setProperty("--paint",carColors[index]);
+      }
     }
     node.addEventListener("animationiteration",next);
     return ()=>node.removeEventListener("animationiteration",next);

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {drivePlan,cityRhythm} from "../src/traffic.mjs";
+import {drivePlan,cityRhythm,windowDrift} from "../src/traffic.mjs";
 
 for (const [route,count] of [["bridge",4],["road",3]]) {
   for (const reverse of [false,true]) {
@@ -34,5 +34,14 @@ test("서울 평일과 주말, 자정 경계에서의 교통과 점등",()=>{
   assert.ok(cityRhythm(monday,180).home<cityRhythm(monday,1320).home);
   for(const key of ["traffic","office","home"]){
     assert.ok(Math.abs(cityRhythm(monday,1439)[key]-cityRhythm(monday+1,0)[key])<.01);
+  }
+});
+
+test("조명은 자정을 지나도 이어지고 그룹별로 다르게 변한다",()=>{
+  const samples=Array.from({length:8},(_,i)=>windowDrift(1320,i));
+  assert.equal(new Set(samples).size,8);
+  for(let i=0;i<8;i++){
+    assert.ok(Math.abs(windowDrift(0,i)-windowDrift(1440,i))<1e-10);
+    for(let m=0;m<1440;m++) assert.ok(Math.abs(windowDrift(m,i))<=.12);
   }
 });
