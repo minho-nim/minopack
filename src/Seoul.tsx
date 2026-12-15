@@ -1,3 +1,5 @@
+import {sceneDay,sceneTime,sceneSky} from "./scenery.mjs";
+import type {Scenery} from "./Scenery";
 import {Ferry} from "./Ferry";
 import {seoulDay} from "./season.mjs";
 import {Current, CityLife} from "./Waterfront";
@@ -43,7 +45,7 @@ type Weather = {
   set: number;
   expiry: number;
 };
-export function useSeoul() {
+export function useSeoul(settings:Scenery) {
   const [now, tick] = useState(Date.now);
   const [weather, setWeather] = useState<Weather>();
   useEffect(() => {
@@ -114,10 +116,18 @@ export function useSeoul() {
   const w = weather && weather.expiry > now ? weather : undefined;
   const fallback = solarTimes(now);
   const time = clock.format(now),
-    m = minutes(time),
+    actual = minutes(time),
     rise = w && Number.isFinite(w.rise) ? w.rise : fallback.rise,
     set = w && Number.isFinite(w.set) ? w.set : fallback.set;
-  const sky = w?.sky ?? clearSky;
+  const m = sceneTime(settings.time, actual, rise, set);
+  const sky = sceneSky(settings.weather, w?.sky ?? clearSky);
+  // Manual changes need immediate feedback. Keep slow solar transitions afterwards.
+  useLayoutEffect(()=>{
+    const body=document.body;
+    body.dataset.skyPreview="true";
+    const timer=setTimeout(()=>delete body.dataset.skyPreview,550);
+    return ()=>{clearTimeout(timer);delete body.dataset.skyPreview};
+  },[settings.time,settings.weather]);
   const { night, dawn, morning, sunset } = sunlight(
     m + new Date(now).getUTCSeconds() / 60,
     rise,
@@ -156,7 +166,7 @@ export function useSeoul() {
             ? "afternoon"
             : "day";
 
-  const { kind } = sky;
+  const { kind } = w?.sky ?? clearSky;
   const Icon =
     kind === "눈"
       ? CloudSnow
@@ -168,7 +178,7 @@ export function useSeoul() {
             ? CloudFog
             : kind === "흐림"
               ? Cloud
-              : phase === "night"
+              : actual < rise - 30 || actual >= set + 45
                 ? Moon
                 : kind !== "맑음"
                   ? CloudSun
@@ -176,7 +186,7 @@ export function useSeoul() {
   return {
     phase,
     time,
-    dayIndex: seoulDay(now),
+    dayIndex: sceneDay(settings.season,seoulDay(now)),
     sky,
     widget: (
       <div className="seoul">
@@ -206,7 +216,9 @@ export const Scene = memo(function Scene({
   phase,
   sky,
   paused,
+  settings,
 }: {
+  settings: Scenery;
   phase: string;
   dayIndex: number;
   sky: ReturnType<typeof atmosphere>;
@@ -221,7 +233,9 @@ export const Scene = memo(function Scene({
     media.addEventListener("change", resize);
     return () => media.removeEventListener("change", resize);
   }, []);
-  const density = sceneDensity(strength, compact);
+  const density = sceneDensity(strength, compact || settings.power);
+  const pace = settings.motion === "calm" ? .55 : 1;
+  const drops = Math.ceil(density.drops * pace * (settings.power ? .4 : 1));
   const panorama = useRef<HTMLDivElement>(null);
   const rates=motionRates(sky);
   const {drift, angle}=precipitationMotion(sky);
@@ -234,6 +248,7 @@ export const Scene = memo(function Scene({
       const groups:[string,number][]=[
         [".commuter",rates.train],[".bridge-auto,.sedan",rates.road],
         [".sailing,.wake path",rates.ferry],
+        [".drops i,.impacts b,.river-fog,.ferry-shine",1],
         [".channel,.shallows",rates.current],[".breeze",rates.surface],
         [".reflections g,.river i,.light-trails path",rates.shimmer]
       ];
@@ -248,7 +263,7 @@ export const Scene = memo(function Scene({
             }
             if(rate<0 && Number(animation.currentTime)<1e7)
               animation.currentTime=Number(animation.currentTime)+1000*Number(animation.effect!.getTiming().duration);
-            animation.updatePlaybackRate(rate);
+            animation.updatePlaybackRate(rate * pace);
           }
         }
       }
@@ -260,8 +275,9 @@ export const Scene = memo(function Scene({
       media.removeEventListener("change",sync);
       portrait.removeEventListener("change",sync);
     };
-  },[rates.ferry,rates.train,rates.road,rates.current,rates.surface,rates.shimmer,compact]);
+  },[rates.ferry,rates.train,rates.road,rates.current,rates.surface,rates.shimmer,compact,pace,kind,drops,settings.train,settings.cars,settings.ferry,settings.power]);
   const weatherStyle = {
+    filter: settings.brightness===100 ? undefined : `brightness(${settings.brightness}%)`,
     "--cloud": cloud,
     "--wind": wind,
     "--water-speed": "3.8s",
@@ -276,10 +292,14 @@ export const Scene = memo(function Scene({
       aria-hidden="true"
       className={"scene " + phase + (paused ? " paused" : "")}
       data-weather={kind}
+      data-train={settings.train}
+      data-cars={settings.cars}
+      data-ferry={settings.ferry}
+      data-power={settings.power}
       style={weatherStyle}
     >
       <div className="panorama" ref={panorama}>
-        <Landscape speed={rates.clouds} dayIndex={dayIndex} />
+        <Landscape speed={rates.clouds * pace} dayIndex={dayIndex} />
         <Current />
         <Traffic />
         <div className="haze" />
@@ -319,7 +339,7 @@ export const Scene = memo(function Scene({
         )}
         {strength > 0 && (
           <div className="drops">
-            {Array.from({ length: density.drops }, (_, i) => (
+            {Array.from({ length: drops }, (_, i) => (
               <i
                 key={i}
                 style={

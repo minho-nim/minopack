@@ -39,6 +39,7 @@ import { KEY, defaults, normalize, move, opened } from "./state.mjs";
 import "./style.css";
 import { BoardDim, Panel, usePanel } from "./Panel";
 import "./panel.css";
+import {SceneryControls,useScenery} from "./Scenery";
 type Kit = {
   version: number;
   pinned: string[];
@@ -110,24 +111,28 @@ function AppIcon({ app, large = false }: { app: AppInfo; large?: boolean }) {
 }
 function App() {
   const panel = usePanel();
-  const { phase, time, sky, widget, dayIndex } = useSeoul();
+  const scenery = useScenery();
+  const {motion} = scenery.value;
+  const { phase, time, sky, widget, dayIndex } = useSeoul(scenery.value);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [watch, setWatch] = useState(false),
     [hidden, setHidden] = useState(document.hidden);
-  const [motion, setMotion] = useState(() => {
-    try {
-      return localStorage.getItem("minopack:motion") || "auto";
-    } catch {
-      return "auto";
-    }
-  });
   useEffect(() => {
     const change = () => setHidden(document.hidden);
     document.addEventListener("visibilitychange", change);
     return () => document.removeEventListener("visibilitychange", change);
   }, []);
-  useEffect(() => {
+  const previewScroll = useRef<number | null>(null);
+  React.useLayoutEffect(() => {
     document.body.classList.toggle("watch", watch);
+    if (!watch && previewScroll.current !== null) {
+      const trigger = document.querySelector<HTMLButtonElement>(".scenery-title button");
+      if (trigger) {
+        window.scrollTo({top:previewScroll.current,behavior:"instant"});
+        trigger.focus({preventScroll:true});
+      }
+      previewScroll.current = null;
+    }
     if (watch) document.querySelector<HTMLButtonElement>(".exit")?.focus();
   }, [watch]);
 
@@ -384,6 +389,7 @@ function App() {
   return (
     <>
       <Scene
+        settings={scenery.value}
         dayIndex={dayIndex}
         phase={phase}
         sky={sky}
@@ -963,7 +969,7 @@ function App() {
             <div className="page-heading">
               <div>
                 <h1>설정</h1>
-                <p>이 기기에 저장된 내 앱을 관리해요.</p>
+                <p>화면과 배경을 꾸미고 내 앱을 관리해요.</p>
               </div>
             </div>
             <section className="settings-section">
@@ -1011,46 +1017,7 @@ function App() {
                 </button>
               </section>
             )}
-            <section className="settings-section">
-              <h2>서울 배경</h2>
-              <p>
-                서울 날씨를 15분마다 확인해 구름과 비, 눈, 안개를 반영하고 일출과 일몰에 맞춰 밝기를 조절해요. 정지를 선택하거나 기기에서 동작
-                줄이기를 켜면 움직임이 멈춰요.
-              </p>
-              <div className="theme-options">
-                {[
-                  ["auto", "자동"],
-                  ["off", "정지"],
-                ].map(([id, label]) => (
-                  <button
-                    key={id}
-                    aria-pressed={motion === id}
-                    className={motion === id ? "active" : ""}
-                    onClick={() => {
-                      setMotion(id);
-                      try {
-                        localStorage.setItem("minopack:motion", id);
-                      } catch {
-                        setError("동작 설정을 저장하지 못했어요.");
-                      }
-                    }}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <p>
-                날씨와 일출·일몰 정보는{" "}
-                <a
-                  href="https://open-meteo.com/"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Open-Meteo
-                </a>
-                에서 받아요. 연결이 안 되면 기본 시간표를 사용해요.
-              </p>
-            </section>
+            <SceneryControls settings={scenery} panel={panel} preview={()=>{previewScroll.current=window.scrollY;setWatch(true)}}/>
             <section className="settings-section">
               <h2>대시보드</h2>
               <p>홈 위쪽 손잡이를 아래로 당기거나 눌러 열어요. 0%에서는 풍경의 밝기가 그대로 유지돼요.</p>

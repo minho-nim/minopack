@@ -1,0 +1,43 @@
+.scenery-title,.scene-foot,.motion-options,.scene-switches button,.scene-foot button {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.scenery-title h2 {margin:0}
+.scenery .button {padding:0 12px;gap:6px}
+.scene-picks,.scene-sliders,.scene-switches {display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.scene-picks {grid-template-columns:repeat(3,minmax(0,1fr));margin:20px 0}
+.scene-picks label,.scene-sliders label {font-weight:600;min-width:0}
+.scene-picks select {
+  display:block;width:100%;height:44px;margin-top:7px;padding:0 9px;
+  background:#102c45a6;color:white;color-scheme:dark;border:1px solid #ffffff45;border-radius:9px;font:inherit;
+}
+.scene-sliders output {float:right;font-variant-numeric:tabular-nums;color:#c6e8ff}
+.scene-sliders input {display:block;accent-color:#b7dfff;margin:0;width:100%;height:38px}
+.motion-options {border-top:1px solid #ffffff29;margin-top:8px;padding-top:12px}
+.motion-options strong {margin-right:auto}
+.motion-options button,.scene-switches button {min-height:44px;border-radius:10px;padding:0 14px;background:#0c243f8a}
+.motion-options button[aria-pressed=true] {color:#142e47;background:#f1f8ff}
+.scene-switches {margin:14px 0;gap:8px}
+.scene-switches i {width:32px;height:19px;margin-left:auto;border-radius:20px;background:#ffffff3b;padding:3px}
+.scene-switches i:after {content:"";display:block;width:13px;height:13px;border-radius:50%;background:white}
+.scene-switches [aria-checked=true] i {background:#92e1cc}
+.scene-switches [aria-checked=true] i:after {background:#143f46;transform:translateX(13px)}
+.scene-foot {flex-wrap:wrap;font-size:13px}
+.scene-foot a {color:#c6e8ff}
+.scene-foot button {min-height:44px}
+.scene-foot svg {width:16px}
+@media(max-width:560px){
+  .scene-picks,.scene-sliders {gap:8px}
+  .scene-sliders {grid-template-columns:1fr}
+  .scene-picks select {padding:0 2px;font-size:13px}
+  .scene-switches button,.motion-options button {font-size:13px;padding:0 8px;gap:4px}
+  .motion-options {gap:4px}
+}
+.scene[data-train=false] .commuter,.scene[data-cars=false] :is(.bridge-auto,.sedan),
+.scene[data-ferry=false] .ferry,.scene[data-power=true] :is(.han,.river,.reflections,.light-trails) {display:none}
+.scene[data-power=true] :is(.cloud-band,.river-fog) {animation-play-state:paused!important}
+.scene[data-power=true] .headlights {filter:none}
+@media(prefers-reduced-motion:no-preference) {
+  body[data-sky-preview] .scene :is(.air,.haze,.river)::before,
+  body[data-sky-preview] .scene .air::after,
+  body[data-sky-preview] .scene :is(.panorama,.haze,.lamps,.river,.riverside i,.offices g,.offices path,.night-lights,.headlights,.reflections,.reflections path,.dawn-band,.morning-light,.ferry-body,.ferry-lights,.wake) {transition-duration:.32s!important}
+}
