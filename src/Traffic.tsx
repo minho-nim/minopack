@@ -16,6 +16,9 @@ function Rail({ portrait }: { portrait: boolean }) {
     >
       <Bridge phone={portrait} origin={y} slope={slope} vanishing={x}>
         <g transform={`translate(${x} ${base})`}>
+          <g className="commuter outbound">
+            <Train distance={x} slope={slope-17/x} outbound/>
+          </g>
           <g className="commuter">
             <Train distance={x} slope={slope}/>
           </g>

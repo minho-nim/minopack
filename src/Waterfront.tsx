@@ -1,3 +1,4 @@
+import {drivePlan} from "./traffic.mjs";
 import {Car} from "./Vehicles";
 import {memo, type CSSProperties} from "react";
 import "./waterfront.css";
@@ -58,17 +59,18 @@ export const CityLife=memo(function CityLife(){
         <path d="M0 0H1672V870L1496 801 1158 818V941H494V823L196 799 0 890Z"/>
       </clipPath></defs>}
       <g className="boulevard" clipPath={i?undefined:"url(#road-behind-roofs)"}>
-        {[0,1,2,3,4,5].map(n=><g key={n} className="sedan" style={{
-          // Cars sharing a lane use the same speed so they never pass through each other.
-          animationDuration:(i?(n%2?15:13):(n%2?25:22))+"s",
-          animationDelay:-(i?[2,4,6.8,8.4,11,14]:[3,6,11,14,18,23])[n]+"s",
+        {[0,1,2,3,4,5].map(n=>{
+          const {cycle,delay,travel}=drivePlan("road",Boolean(n%2),Math.floor(n/2),Boolean(i));
+          return <g key={n} className="sedan" data-travel={travel} style={{
+          animationDuration:cycle+"s", animationDelay:delay+"s",
           animationDirection:n%2?"reverse":"normal"
         } as CSSProperties}>
           {/* Anchor tires to the lane, allowing for the far lane’s dashed divider. */}
           <g transform={n%2 ? `translate(0 ${i?-26:-21}) scale(.76)` : `translate(0 ${i?27:23})`}>
             <Car index={n}/>
           </g>
-        </g>)}
+        </g>;
+        })}
       </g>
     </svg>
   )}</>;

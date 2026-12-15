@@ -2,7 +2,8 @@ import { memo } from "react";
 
 // Project longitudinal position, distance across the track and height
 // together. The parent scales about the vanishing point during travel.
-export const Train = memo(function Train({ distance, slope }: { distance: number; slope: number }) {
+export const Train = memo(function Train({ distance, slope, outbound=false }: { distance: number; slope: number; outbound?:boolean }) {
+  const stripe=outbound?"#418c80":"#477c9d";
   return Array.from({length:7}, (_, index) => {
     const car = 6-index;
     const p = (u:number, v:number, h:number) => {
@@ -23,7 +24,7 @@ export const Train = memo(function Train({ distance, slope }: { distance: number
       <path d={side(0,1,1,24,9)} fill="#344455"/>
       <path d={side(0,.97,4,25)} fill="#bfccd0"/>
       <path d={side(0,.982,22,25)+side(0,.982,9,11)} fill="#dce5e6"/>
-      <path d={side(0,.982,6,9)} fill="#477c9d"/>
+      <path d={side(0,.982,6,9)} fill={stripe}/>
       <path d={doors} opacity=".27" fill="#52677b"/>
       <path d={glass} fill="#435f76"/>
       <path d={glass} fill="#ffe3a7" opacity="var(--night,0)"/>
@@ -34,8 +35,8 @@ export const Train = memo(function Train({ distance, slope }: { distance: number
         <path d={face(-11,11,3,25)} fill="#8197a9"/>
         <path d={face(-10,10,8,24)} fill="#20364b"/>
         <path d={face(-9,-.5,12,21)+face(.5,9,12,21)} fill="#46637c"/>
-        <path d={face(-11,11,6,9)} fill="#477c9d"/>
-        <path d={face(-9,-5,7,9)+face(5,9,7,9)} fill="#fff7ce"/>
+        <path d={face(-11,11,6,9)} fill={stripe}/>
+        <path d={face(-9,-5,7,9)+face(5,9,7,9)} fill={outbound?"#ff604e":"#fff7ce"}/>
         <path d={face(-4,4,22,23)} fill="#ffa961"/>
       </>}
     </g>;

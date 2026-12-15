@@ -233,6 +233,11 @@ export const Scene = memo(function Scene({
         for(const layer of panorama.current!.querySelectorAll(selector)){
           for(const animation of layer.getAnimations()){
             if(!(animation instanceof CSSAnimation)) continue;
+            // Remap the entire trip, preserving the easing of each bend.
+            const travel=layer.getAttribute("data-travel");
+            if(travel && CSS.supports("animation-timing-function","linear(0,1)")){
+              animation.effect?.updateTiming({easing:`linear(0, 1 ${Number(travel)*100}%, 1)`});
+            }
             if(rate<0 && Number(animation.currentTime)<1e7)
               animation.currentTime=Number(animation.currentTime)+1000*Number(animation.effect!.getTiming().duration);
             animation.updatePlaybackRate(rate);

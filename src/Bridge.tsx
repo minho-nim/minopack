@@ -1,3 +1,4 @@
+import {drivePlan} from "./traffic.mjs";
 import {Car} from "./Vehicles";
 import type {ReactNode} from "react";
 
@@ -14,29 +15,31 @@ export function Bridge({phone,origin,slope,vanishing,children}:{
   const piers=phone?[46,124,176,217,249,277,300,320,336,350,362]
     :[63,183,259,325,389,433,467,492,513,529];
   const wire=piers.filter((_,i)=>i<5||i%2===0);
-  const contact=wire.map((x,i)=>{
+  const contact=(height:number)=>wire.map((x,i)=>{
     const a=wire[i-1]??-55;
-    return `M${a} ${y(a,-38)}Q${(a+x)/2} ${y((a+x)/2,-34)} ${x} ${y(x,-38)}`;
+    return `M${a} ${y(a,height)}Q${(a+x)/2} ${y((a+x)/2,height+4)} ${x} ${y(x,height)}`;
   }).join("");
   return <g>
-    <path d={strip(-15,0)} fill="#91a3a6"/>
-    <path d={strip(-16,-14)} fill="#ece7d8"/>
-    {wire.map(x=><g key={x} transform={`translate(${x} ${y(x,-12)}) scale(${1-x/vanishing})`}>
-      <path d="M0 0V-35M0 -28H19M0 -19L12 -28" stroke="#506979" fill="none" strokeWidth="2.4"/>
-      <path d="M-.6 0V-35M0 -29H19" stroke="#e6e7dc" fill="none" strokeWidth="1.3"/>
-      <path d="M15 -28v5" stroke="#435964" strokeWidth="1.8"/>
+    <path d={strip(-31,0)} fill="#91a3a6"/>
+    <path d={strip(-32,-30)} fill="#ece7d8"/>
+    {wire.map(x=><g key={x} transform={`translate(${x} ${y(x,-29)}) scale(${1-x/vanishing})`}>
+      <path d="M0 0V-35M0 -28H42M0 -19L12 -28" stroke="#506979" fill="none" strokeWidth="2.4"/>
+      <path d="M-.6 0V-35M0 -29H42" stroke="#e6e7dc" fill="none" strokeWidth="1.3"/>
+      <path d="M15 -28v5M38 -28v5" stroke="#435964" strokeWidth="1.8"/>
     </g>)}
-    <path d={contact} stroke="#4a6575" strokeWidth=".8" opacity=".78" fill="none"/>
-    <path d={strip(-9,11)} fill="#736f69"/>
-    <path d={strip(-7,7)} fill="#857f75"/>
-    <path fill="#a69d89" d={Array.from({length:85},(_,i)=>{
-      const x=vanishing*(1-Math.exp(-i*.029));
-      const k=1-x/vanishing;
-      return `M${x-10*k} ${y(x,-4)}l${20*k} ${8*k}h${4*k}l${-20*k} ${-8*k}Z`;
-    }).join("")}/>
-    {[-5,4].map(d=><g key={d}>
-      <path d={strip(d,d+2.2)} fill="#4c535a"/>
-      <path d={strip(d,d+1.15)} fill="#ede4cf"/>
+    {[-17,0].map(track=><g key={track}>
+      <path d={contact(track-38)} stroke="#4a6575" strokeWidth=".8" opacity=".78" fill="none"/>
+      <path d={strip(track-9,track+9)} fill="#736f69"/>
+      <path d={strip(track-7,track+7)} fill="#857f75"/>
+      <path fill="#a69d89" d={Array.from({length:85},(_,i)=>{
+        const x=vanishing*(1-Math.exp(-i*.029));
+        const k=1-x/vanishing;
+        return `M${x-10*k} ${y(x,track-4)}l${20*k} ${8*k}h${4*k}l${-20*k} ${-8*k}Z`;
+      }).join("")}/>
+      {[-5,4].map(d=><g key={d}>
+        <path d={strip(track+d,track+d+2.2)} fill="#4c535a"/>
+        <path d={strip(track+d,track+d+1.15)} fill="#ede4cf"/>
+      </g>)}
     </g>)}
     {children}
     <path d={strip(10,17)} fill="#667e8d"/>
@@ -47,13 +50,15 @@ export function Bridge({phone,origin,slope,vanishing,children}:{
     <g transform={`translate(${vanishing} ${y(vanishing,0)})`}>
       {[false,true].map(inbound=>{
         const lane=inbound?35:23;
-        return [0,1,2,3].map(i=><g key={lane+"-"+i} className="bridge-auto"
-          style={{animationDirection:inbound?"normal":"reverse",animationDuration:inbound?"15s":"16.5s",
-            animationDelay:-([0,3.2,7.8,11.1][i]+(inbound?1.2:3.4))+"s"}}>
+        return [0,1,2,3].map(i=>{
+          const {cycle,delay,travel}=drivePlan("bridge",!inbound,i);
+          return <g key={lane+"-"+i} className="bridge-auto" data-travel={travel}
+            style={{animationDirection:inbound?"normal":"reverse",animationDuration:cycle+"s",animationDelay:delay+"s"}}>
           <g transform={`translate(${-vanishing} ${slope*vanishing+lane})`}>
             <Car index={i+(inbound?1:0)} bridge inbound={inbound} slope={-slope-lane/vanishing}/>
           </g>
-        </g>);
+        </g>;
+        });
       })}
     </g>
     {piers.map(x=><g key={x} transform={`translate(${x} ${y(x,56)}) scale(${1-x/vanishing})`}>
