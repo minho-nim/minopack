@@ -1,14 +1,27 @@
-import {useRef,useState,type ReactNode,type PointerEvent} from "react";
-import {ChevronDown,ChevronUp,PanelsTopLeft,Star,Search,ArrowUpRight,LayoutGrid,Sun} from "lucide-react";
+import {useLayoutEffect,useRef,useState,type ReactNode,type PointerEvent} from "react";
+import {ChevronDown,ChevronUp,Star,Search,ArrowUpRight,LayoutGrid,Sun} from "lucide-react";
 import {BoardDim,type usePanel} from "./Panel";
 import {apps,type AppInfo} from "./data";
 import "./board.css";
 
-type Props={panel:ReturnType<typeof usePanel>,pinned:AppInfo[],widget:ReactNode,link:(app:AppInfo)=>ReactNode,still:boolean};
-export function Board({panel,pinned,widget,link,still}:Props){
+type Props={open:boolean,setOpen:(show:boolean)=>void,panel:ReturnType<typeof usePanel>,pinned:AppInfo[],widget:ReactNode,link:(app:AppInfo)=>ReactNode,still:boolean};
+export function Board({open,setOpen,panel,pinned,widget,link,still}:Props){
   const sheet=useRef<HTMLDialogElement>(null);
   const start=useRef<number|null>(null);
-  const [open,setOpen]=useState(false);
+  const trigger=useRef<HTMLButtonElement>(null);
+  const wasOpen=useRef(false);
+  useLayoutEffect(()=>{
+    const dialog=sheet.current!;
+    if(open){
+      if(!dialog.open) dialog.showModal();
+      dialog.focus({preventScroll:true});
+      dialog.scrollTop=0;
+    } else if(wasOpen.current) {
+      dialog.close();
+      trigger.current?.focus({preventScroll:true});
+    }
+    wasOpen.current=open;
+  },[open]);
   const [adjust,setAdjust]=useState(false);
   const [query,search]=useState("");
   const [offset,setOffset]=useState<number|null>(null);
@@ -24,12 +37,7 @@ export function Board({panel,pinned,widget,link,still}:Props){
     const slide = !still && !matchMedia("(prefers-reduced-motion: reduce)").matches;
     const startEdge = show ? "calc(100% - "+distance+"px)" : distance+"px";
     const endEdge = show ? "0px" : "100%";
-    if(show){
-      dialog.showModal();
-      dialog.focus({preventScroll:true});
-      dialog.scrollTop=0;
-      setOpen(true);
-    }
+    if(show) setOpen(true);
     const done=()=>{if(!show) dialog.close()};
     if (slide) {
       const transition = dialog.animate(
@@ -47,7 +55,7 @@ export function Board({panel,pinned,widget,link,still}:Props){
     skipClick.current=Math.abs(dy)>6;
     if(e.type!=="pointercancel" && (open?-dy:dy)>52)toggle(!open,Math.min(innerHeight,Math.abs(dy)));
   }
-  const grip=<button type="button" className="board-grip" aria-expanded={open} aria-controls="board"
+  const grip=<button ref={open?undefined:trigger} type="button" className="board-grip" aria-expanded={open} aria-controls="board"
     aria-label={open?"대시보드 접기":"대시보드 펼치기"}
     onPointerDown={e=>{
       if(!e.isPrimary||e.button!==0)return;
@@ -77,7 +85,7 @@ export function Board({panel,pinned,widget,link,still}:Props){
       onClick={e=>{if(e.target===e.currentTarget)toggle(false)}}>
       {open&&grip}
       <div className="board-content">
-        <header><h1><PanelsTopLeft/>대시보드</h1>{widget}</header>
+        <header><h1><img src={import.meta.env.BASE_URL+"icons/minopack.svg"} alt=""/>대시보드</h1>{widget}</header>
         <div className="board-tools">
           <div role="search"><Search/><input type="search" placeholder="앱 검색" aria-label="보드에서 앱 검색"
             value={query} onChange={e=>search(e.target.value)}/></div>

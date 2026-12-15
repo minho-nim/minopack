@@ -16,7 +16,7 @@ with sync_playwright() as p:
  context=browser.new_context(viewport={'width':1400,'height':1000})
  page=context.new_page()
  page.on('pageerror',lambda e:errors.append(str(e)))
- page.goto(BASE+'#/kit');page.evaluate('localStorage.clear()');page.reload();page.wait_for_selector('.kit-card')
+ page.goto(BASE+'#/kit');page.evaluate('localStorage.clear()');page.reload();page.get_by_role('button',name='대시보드 접기').click();page.wait_for_selector('.kit-card')
  assert page.locator('.kit-card').count()==4
  assert page.locator('.recent-row').count()==0
  page.get_by_role('button',name='편집',exact=True).click()
@@ -27,7 +27,7 @@ with sync_playwright() as p:
  page.get_by_role('button',name='되돌리기',exact=True).click()
  assert page.locator('.kit-card').count()==4
  page.get_by_role('button',name='완료',exact=True).click()
- page.reload();page.wait_for_selector('.kit-card')
+ page.reload();page.get_by_role('button',name='대시보드 접기').click();page.wait_for_selector('.kit-card')
  assert page.locator('.kit-card .app-copy strong').first.inner_text()=='NutriFit'
  page.goto(BASE+'#/apps')
  assert page.locator('.catalog-row').count()==9

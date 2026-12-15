@@ -27,6 +27,7 @@ with sync_playwright() as p:
             if kind:
                 assert q.get_by_role("link",name="서울 "+kind+" 7도 · Open-Meteo").is_visible()
             if code in [65,75]:
+                q.keyboard.press("Escape")
                 q.locator(".studio-enter").click()
                 q.wait_for_timeout(900)
                 assert q.locator(".studio-back").is_visible()

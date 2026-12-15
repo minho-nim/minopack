@@ -142,6 +142,7 @@ function App() {
     [error, setError] = useState(loadError),
     [install, setInstall] = useState<any>(null),
     [update, setUpdate] = useState<ServiceWorker | null>(null);
+  const [boardOpen, setBoardOpen] = useState(route === "#/kit" && !error);
   const initialKit = useRef(kit);
   const [view, setView] = useState<"grid" | "list">(readView),
     [pinnedOnly, setPinnedOnly] = useState(false);
@@ -170,6 +171,7 @@ function App() {
         : "kit";
   useEffect(() => {
     const onHash = () => {
+      setBoardOpen(false);
       setWatch(false);
       scrollPositions.current[lastRoute.current] = document.body.classList.contains("at-desk") ? 0 : window.scrollY;
       lastRoute.current = location.hash;
@@ -387,7 +389,7 @@ function App() {
         sky={sky}
         paused={hidden || motion === "off"}
       />
-      {page==="kit" && !editing && !watch && <Board panel={panel} pinned={pinned} widget={widget} link={appLink} still={motion==="off"} />}
+      {page==="kit" && !editing && !watch && <Board open={boardOpen && !error} setOpen={setBoardOpen} panel={panel} pinned={pinned} widget={widget} link={appLink} still={motion==="off"} />}
       {page==="kit" && !editing && !watch && <Studio phase={phase} still={motion==="off"}/>}
       {watch && (
         <button

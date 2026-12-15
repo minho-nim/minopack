@@ -21,7 +21,7 @@ html:has(#board[open]) {overflow:hidden}
 .board-content header,.board-tools,.board-tools a,.board-tools div,.board-content h1,.board-grid h2,#board .seoul{display:flex;align-items:center;gap:10px}
 .board-content header{justify-content:space-between;margin-bottom:22px}
 .board-content h1{font-size:21px;font-weight:650;letter-spacing:-.04em}
-.board-content h1 svg{width:22px;height:22px}
+.board-content h1 img{width:28px;height:28px;border-radius:22%}
 #board .seoul{font-size:14px;margin:0;font-weight:500;gap:12px}
 #board .seoul time{display:block;order:-1;font-size:23px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 #board .seoul a{display:flex;align-items:center;gap:6px}
@@ -56,7 +56,7 @@ html:has(#board[open]) {overflow:hidden}
  .board-content{width:92%;padding-top:calc(57px + env(safe-area-inset-top));padding-bottom:calc(24px + env(safe-area-inset-bottom))}
  .board-content header{margin-bottom:12px}
  .board-content h1{font-size:17px;gap:6px}
- .board-content h1 svg{width:18px}
+ .board-content h1 img{width:23px;height:23px}
  #board .seoul{gap:7px;font-size:12px}
  #board .seoul time{font-size:18px}
  #board .seoul .date{display:none}

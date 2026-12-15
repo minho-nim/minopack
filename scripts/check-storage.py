@@ -18,7 +18,7 @@ with sync_playwright() as p:
  # Wait until shell caches are complete and the page is controlled.
  page.evaluate('navigator.serviceWorker.ready')
  page.reload();page.wait_for_function('!!navigator.serviceWorker.controller')
- c.set_offline(True);page.reload();page.get_by_role('heading',name='내 앱',exact=True).wait_for()
+ c.set_offline(True);page.reload();page.get_by_role("button",name="대시보드 접기").click();page.get_by_role('heading',name='내 앱',exact=True).wait_for()
  assert page.locator('.kit-card').count()==1
  page.goto(BASE+'#/apps');page.locator('.catalog-row').first.wait_for();assert page.locator('.catalog-row').count()==9
  assert page.locator('img').evaluate_all('(xs)=>xs.every(i=>i.complete&&i.naturalWidth>0)')
