@@ -35,7 +35,8 @@ export function Landscape({speed,dayIndex}:{speed:number,dayIndex:number}) {
         })));
         const [source,skyline,seasonal]=await Promise.all([base,shore,seasonalPromise]);
         if (id!==request) return;
-        const layers=paint(source,phone,dayIndex,seasonal,skyline);
+        const layers=await paint(source,phone,dayIndex,seasonal,skyline,()=>id===request);
+        if(!layers || id!==request) return;
         node.dataset.phone=String(phone);
         shade.current!.replaceChildren();
         layers.forEach(({canvas,clouds,cover},i)=>{
@@ -45,7 +46,9 @@ export function Landscape({speed,dayIndex}:{speed:number,dayIndex:number}) {
           clouds?.forEach((tile,n)=>{
             const band=document.createElement("div");
             band.className="cloud-band "+(n?"close":"distant");
-            band.style.height=canvas.style.height;
+            const top=n===0?canvas.height-tile.height:0;
+            band.style.top=top/source.naturalHeight*100+"%";
+            band.style.height=tile.height/source.naturalHeight*100+"%";
             const copy=tile.cloneNode() as HTMLCanvasElement;
             copy.getContext("2d")!.drawImage(tile,0,0);
             band.append(tile,copy);
@@ -57,7 +60,7 @@ export function Landscape({speed,dayIndex}:{speed:number,dayIndex:number}) {
               strip.height=48;
               const ctx=strip.getContext("2d");
               if(!ctx)return;
-              for(const x of [0,192])ctx.drawImage(tile,x,0,192,48);
+              for(const x of [0,192])ctx.drawImage(tile,x,0,192,48*tile.height/canvas.height);
               ctx.globalCompositeOperation="source-in";
               ctx.fillStyle="#163e64";
               ctx.fillRect(0,0,384,48);

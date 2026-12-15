@@ -63,6 +63,6 @@ function Passage({phone}:{phone:boolean}) {
   </svg>;
 }
 
-export const Ferry=memo(function Ferry(){
-  return <><Passage phone={false}/><Passage phone/></>;
+export const Ferry=memo(function Ferry({phone}:{phone:boolean}){
+  return <Passage phone={phone}/>;
 });

@@ -45,7 +45,7 @@ export function Night({phone}:{phone:boolean}) {
         <stop offset=".32" stopColor="#ffb95a" stopOpacity=".39"/>
         <stop offset="1" stopColor="#ffa248" stopOpacity="0"/>
       </radialGradient>
-      <linearGradient id={phone?"head-beam-tall":"head-beam"}>
+      <linearGradient id="head-beam">
         <stop stopColor="#fff2c4" stopOpacity=".6"/>
         <stop offset="1" stopColor="#fff2c4" stopOpacity="0"/>
       </linearGradient>

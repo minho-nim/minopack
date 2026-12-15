@@ -162,6 +162,8 @@ export function useSeoul(settings:Scenery) {
     document.body.style.setProperty("--direct",String(.24*(1-sky.cloud)*(1-night)));
     document.body.style.setProperty("--gold", String(gold * (1 - sky.cloud)));
     document.body.style.setProperty("--night", String(night));
+    document.body.toggleAttribute("data-no-lamps",night<=.18);
+    document.body.toggleAttribute("data-no-sun",night===1 && !gold);
     document.body.style.setProperty("--occupancy", String(office));
     document.body.style.setProperty("--residents", String(home));
     const warmth = 1 - 0.72 * sky.cloud;
@@ -360,7 +362,7 @@ export const Scene = memo(function Scene({
         {strength>0 && <div className={"street-surface "+(snow?"snow":"rain")}/>}
         <div className="river-glow" />
         {!settings.power && <Current />}
-        <Traffic portrait={portrait}/>
+        <Traffic portrait={portrait} cars={settings.cars} train={settings.train}/>
         <div className="haze" />
         {kind === "안개" && <div className="river-fog" />}
         <div className="air">
@@ -370,9 +372,9 @@ export const Scene = memo(function Scene({
         </div>
         <div className="lamps" />
         <Riverside />
-        <CityLife />
+        <CityLife phone={portrait} cars={settings.cars}/>
         {!settings.power && <Reflections />}
-        {settings.ferry && <Ferry />}
+        {settings.ferry && <Ferry phone={portrait}/>}
         {!settings.power && <div className="river">
           {Array.from({length: density.ripples}, (_, i) => (
             <i key={i} style={{

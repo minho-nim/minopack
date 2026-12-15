@@ -1,31 +1,32 @@
+import {memo} from "react";
 import {Train} from "./Vehicles";
 import {Bridge,bridgeView} from "./Bridge";
 // Track coordinates are in the original wallpaper pixels. Scale around
 // the vanishing point so the cars stay on the rails as they approach.
-function Rail({ portrait }: { portrait: boolean }) {
+export const Traffic=memo(function Traffic({portrait,cars,train}:{portrait:boolean;cars:boolean;train:boolean}){
   const {width,height,vanishing:x,origin:y,slope}=bridgeView(portrait);
   const id = portrait ? "phone" : "wide";
   const base = y - x * slope;
   return (
     <svg
-      className={"track " + id}
+      key={id} className={"track " + id}
       viewBox={`0 0 ${width} ${height}`}
       preserveAspectRatio="none"
     >
-      <Bridge phone={portrait}>
-        <g transform={`translate(${x} ${base})`}>
+      <Bridge phone={portrait} cars={cars}>
+        {train && <g transform={`translate(${x} ${base})`}>
           <g className="commuter outbound">
             <Train distance={x} slope={slope-17/x} outbound/>
           </g>
           <g className="commuter">
             <Train distance={x} slope={slope}/>
           </g>
-        </g>
+        </g>}
       </Bridge>
     </svg>
   );
-}
-export function Riverside() {
+});
+export const Riverside=memo(function Riverside() {
   // Fixed groups so that re-rendering the clock never relocates lights.
   return (
     <div className="riverside">
@@ -45,7 +46,4 @@ export function Riverside() {
       })}
     </div>
   );
-}
-export function Traffic({portrait}:{portrait:boolean}) {
-  return <Rail key={String(portrait)} portrait={portrait}/>;
-}
+});

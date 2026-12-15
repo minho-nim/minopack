@@ -12,7 +12,7 @@ export function bridgeView(phone:boolean) {
     : {width:1672,height:941,vanishing:636,origin:658,slope:.241,piers};
 }
 
-export function Bridge({phone,children}:{phone:boolean;children:ReactNode}) {
+export function Bridge({phone,cars,children}:{phone:boolean;cars:boolean;children:ReactNode}) {
   const {origin,slope,vanishing,piers}=bridgeView(phone);
   const landing=phone?367:538;
   const end=phone?384:564;
@@ -52,7 +52,7 @@ export function Bridge({phone,children}:{phone:boolean;children:ReactNode}) {
     <path d={strip(16,39)} fill="#748492"/>
     <path fill="#d8c598" d={strip(26.5,27.5)}/>
     {[17,37].map(d=><path key={d} d={strip(d,d+1)} fill="#d7d5ca"/>)}
-    <g transform={`translate(${vanishing} ${y(vanishing,0)})`}>
+    {cars && <g transform={`translate(${vanishing} ${y(vanishing,0)})`}>
       {[false,true].map(inbound=>{
         const lane=inbound?35:23;
         return [0,1,2,3].map(i=>{
@@ -65,7 +65,7 @@ export function Bridge({phone,children}:{phone:boolean;children:ReactNode}) {
         </g>;
         });
       })}
-    </g>
+    </g>}
     {piers.map(x=><g key={x} transform={`translate(${x} ${y(x,56)}) scale(${1-x/vanishing})`}>
       <path d="M-30 -1L27 -19V-8Q16 -3 16 9L-15 17Q-16 6 -30 8Z" fill="#a49789"/>
       <path d="M-5 -6L27 -16V-9Q16 -3 16 9L-5 15Z" fill="#e4d2b7"/>

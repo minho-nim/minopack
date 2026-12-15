@@ -30,27 +30,25 @@ export const Current=memo(function Current() {
   </svg>;
 });
 
-export const CityLife=memo(function CityLife(){
-  return <>{["wide","tall"].map((view,i)=>
-    <svg key={view} className={"bank "+view} viewBox={i?"0 0 941 1672":"0 0 1672 941"} preserveAspectRatio="none">
-      <Night phone={Boolean(i)}/>
-      {!i && <defs><clipPath id="road-behind-roofs" clipPathUnits="userSpaceOnUse">
+export const CityLife=memo(function CityLife({phone,cars}:{phone:boolean;cars:boolean}){
+  return <svg className={"bank "+(phone?"tall":"wide")} viewBox={phone?"0 0 941 1672":"0 0 1672 941"} preserveAspectRatio="none">
+      <Night phone={phone}/>
+      {!phone && <defs><clipPath id="road-behind-roofs" clipPathUnits="userSpaceOnUse">
         <path d="M0 0H1672V870L1496 801 1158 818V941H494V823L196 799 0 890Z"/>
       </clipPath></defs>}
-      <g className="boulevard" clipPath={i?undefined:"url(#road-behind-roofs)"}>
+      {cars && <g className="boulevard" clipPath={phone?undefined:"url(#road-behind-roofs)"}>
         {[0,1,2,3,4,5].map(n=>{
-          const {cycle,delay,travel}=drivePlan("road",Boolean(n%2),Math.floor(n/2),Boolean(i));
+          const {cycle,delay,travel}=drivePlan("road",Boolean(n%2),Math.floor(n/2),phone);
           return <g key={n} className="sedan" data-demand={(n+.5)/6} data-travel={travel} style={{
           animationDuration:cycle+"s", animationDelay:delay+"s",
           animationDirection:n%2?"reverse":"normal"
         } as CSSProperties}>
           {/* Anchor tires to the lane, allowing for the far lane’s dashed divider. */}
-          <g transform={n%2 ? `translate(0 ${i?-26:-21}) scale(.76)` : `translate(0 ${i?27:23})`}>
+          <g transform={n%2 ? `translate(0 ${phone?-26:-21}) scale(.76)` : `translate(0 ${phone?27:23})`}>
             <Car index={n}/>
           </g>
         </g>;
         })}
-      </g>
-    </svg>
-  )}</>;
+      </g>}
+    </svg>;
 });

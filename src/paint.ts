@@ -18,7 +18,11 @@ function skyLayers(ctx:CanvasRenderingContext2D, edge:Uint16Array, phone:boolean
   const {width:w,height:h} = ctx.canvas;
   const sky = ctx.getImageData(0,0,w,h);
   const pixels = sky.data;
-  const clouds = [ctx.createImageData(w,h),ctx.createImageData(w,h)];
+  // The two cloud masks overlap only in the narrow transition band.
+  // Keep their native resolution, allocating only rows with nonzero weight.
+  const split=Math.floor(h*.72), end=Math.ceil(h*(.72+1/14));
+  const clouds=[ctx.createImageData(w,h-split),ctx.createImageData(w,end)];
+  const clearances=edge.map((v,x)=>v-((phone ? x/w>.728 && x/w<.78 : x/w>.635 && x/w<.68)?14:5));
   const floor = Math.round(h * .90);
   const colors:number[][] = [];
   for (let y=0;y<floor;y++) {
@@ -33,34 +37,36 @@ function skyLayers(ctx:CanvasRenderingContext2D, edge:Uint16Array, phone:boolean
   for (let y=0;y<h;y++) {
     const rows = colors.slice(Math.min(y,floor-1)-Math.min(y,9),y+10);
     const base = [0,1,2].map(c=>rows.reduce((s,r)=>s+r[c],0)/rows.length);
+    const distant=clamp((y/h-.72)*14);
+    const brushBase=.078+.024*Math.sin(120*y/h);
+    const denom=Math.max(55,228-base[0]);
+    const far=clouds[0].data,near=clouds[1].data;
     for (let x=0;x<w;x++) {
       const i=(y*w+x)*4;
-      const tower = phone ? x/w>.728 && x/w<.78 : x/w>.635 && x/w<.68;
-      const clearance = tower ? 14 : 5;
-      const visible = clamp((edge[x]-y-clearance)/10);
-      const red = pixels[i]-base[0];
-      const alpha = clamp((red-3)/Math.max(55,228-base[0]));
-      const brush = .078+.024*Math.sin(120*y/h)+.012*Math.sin(213*y/h+x*.12);
-      const a = alpha*visible*
-        clamp(Math.min(x,w-x)/(w*brush));
-      const distant = clamp((y/h-.72)*14);
-      const grain = Math.sin(x*17.3+y*87.1)*.8;
-      for (let c=0;c<3;c++) {
-        const raw=pixels[i+c];
-        const clear=base[c]+grain;
-        pixels[i+c]=clear+(raw-clear)*visible*clamp(1-(red-3)/10);
-        if (a>0) {
-          const color = clear+(raw-clear)/Math.max(.15,alpha);
-          clouds[0].data[i+c]=clouds[1].data[i+c]=color;
-        }
+      const excess=pixels[i]-base[0]-3;
+      if(excess<=0 || y>=clearances[x]) continue;
+      const visible=clamp((clearances[x]-y)/10);
+      const alpha=clamp(excess/denom);
+      const margin=Math.min(x,w-x)/w;
+      const feather=margin>=.115 ? 1 : clamp(margin/(brushBase+.012*Math.sin(213*y/h+x*.12)));
+      const a=255*alpha*visible*feather;
+      const j=i-split*w*4;
+      const grain=Math.sin(x*17.3+y*87.1)*.8;
+      const weight=visible*clamp(excess/10);
+      for(let c=0;c<3;c++){
+        const clear=base[c]+grain, delta=pixels[i+c]-clear;
+        pixels[i+c]=clear+delta*(1-weight);
+        const color=clear+delta/Math.max(.15,alpha);
+        if(distant>0) far[j+c]=color;
+        if(distant<1) near[i+c]=color;
       }
-      clouds[0].data[i+3]=255*a*distant;
-      clouds[1].data[i+3]=255*a*(1-distant);
+      if(distant>0) far[j+3]=a*distant;
+      if(distant<1) near[i+3]=a*(1-distant);
     }
   }
   ctx.putImageData(sky,0,0);
   return clouds.map(data=>{
-    const tile=surface(w,h);
+    const tile=surface(w,data.height);
     tile.putImageData(data,0,0);
     return tile.canvas;
   });
@@ -89,7 +95,7 @@ function openRiver(ctx:CanvasRenderingContext2D,phone:boolean,start:number) {
 
 // Rasterise once on load or rotation. Only the visible band and a small
 // backing strip are kept for each layer. No per-frame pixel reads.
-export function paint(image:HTMLImageElement, phone:boolean, dayIndex:number, seasonal:{image:HTMLImageElement,opacity:number}[], skyline:HTMLImageElement|null) {
+export async function paint(image:HTMLImageElement, phone:boolean, dayIndex:number, seasonal:{image:HTMLImageElement,opacity:number}[], skyline:HTMLImageElement|null,active:()=>boolean) {
   const w=image.naturalWidth,h=image.naturalHeight;
   const bloom=blossom(dayIndex);
   const [red,green,blue,grey]=foliage(dayIndex);
@@ -97,8 +103,9 @@ export function paint(image:HTMLImageElement, phone:boolean, dayIndex:number, se
   const cuts=[new Uint16Array(w), ...edges, new Uint16Array(w).fill(h)];
   // Register the Yongsan shore at the waterline in each composition.
   // The portrait river is deeper, so Nodeul gets its own vertical scale.
-  const shore=surface(w,h);
   const bank=phone?840:545, topEdge=phone?770:436, bottomEdge=phone?918:626;
+  const shore=surface(w,bottomEdge-topEdge);
+  shore.translate(0,-topEdge);
   if (skyline) {
     shore.drawImage(skyline,0,436,phone?1450:1672,109,0,topEdge,w,bank-topEdge);
     const left=phone?569:1130;
@@ -122,7 +129,7 @@ export function paint(image:HTMLImageElement, phone:boolean, dayIndex:number, se
     shore.fillStyle=fade;
     shore.fillRect(0,topEdge,w,bottomEdge-topEdge);
   }
-  return cuts.slice(0,-1).map((top,index)=>{
+  function draw(top:Uint16Array,index:number){
     const bottom=cuts[index+1];
     const start=Math.min(...top);
     const bleed=Math.round(h*.025);
@@ -149,7 +156,7 @@ export function paint(image:HTMLImageElement, phone:boolean, dayIndex:number, se
       ctx.restore();
     }
     if(skyline && index>0 && start<bottomEdge) {
-      ctx.drawImage(shore.canvas,0,-start);
+      ctx.drawImage(shore.canvas,0,topEdge-start);
     }
     if (index===2 || index===3) openRiver(ctx,phone,start);
     const canvas=ctx.canvas;
@@ -220,5 +227,19 @@ export function paint(image:HTMLImageElement, phone:boolean, dayIndex:number, se
     cover.canvas.style.top=topRow/h*100+"%";
     cover.canvas.style.height=rows/h*100+"%";
     return {canvas,cover:cover.canvas};
-  });
+  }
+  // Allow input between expensive passes, discarding stale rotations.
+  const layers=[];
+  const scheduler=(window as Window & {scheduler?:{yield?:()=>Promise<void>}}).scheduler;
+  let start=performance.now();
+  for(let i=0;i<cuts.length-1;i++){
+    if(performance.now()-start>12){
+      if(scheduler?.yield) await scheduler.yield();
+      else await new Promise(resolve=>setTimeout(resolve,0));
+      if(!active()) return null;
+      start=performance.now();
+    }
+    layers.push(draw(cuts[i],i));
+  }
+  return layers;
 }
