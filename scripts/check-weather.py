@@ -25,7 +25,11 @@ with sync_playwright() as p:
             assert q.locator(".scene").get_attribute("data-weather")==kind
             assert q.locator(".drops").count()==int(kind in ["비","눈","뇌우"])
             if kind:
-                assert q.get_by_role("link",name="서울 "+kind+" 7도 · Open-Meteo").is_visible()
+                forecast_button=q.locator('.home-clock [title="서울 시간별 예보"]')
+                assert "7°" in forecast_button.inner_text()
+                forecast_button.click()
+                assert q.get_by_role("link",name="날씨 제공 · Open-Meteo").is_visible()
+                q.keyboard.press("Escape")
             if code in [65,75]:
                 q.keyboard.press("Escape")
                 q.locator(".studio-enter").click()

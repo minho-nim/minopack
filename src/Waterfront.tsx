@@ -40,7 +40,7 @@ export const CityLife=memo(function CityLife(){
       <g className="boulevard" clipPath={i?undefined:"url(#road-behind-roofs)"}>
         {[0,1,2,3,4,5].map(n=>{
           const {cycle,delay,travel}=drivePlan("road",Boolean(n%2),Math.floor(n/2),Boolean(i));
-          return <g key={n} className="sedan" data-travel={travel} style={{
+          return <g key={n} className="sedan" data-demand={(n+.5)/6} data-travel={travel} style={{
           animationDuration:cycle+"s", animationDelay:delay+"s",
           animationDirection:n%2?"reverse":"normal"
         } as CSSProperties}>

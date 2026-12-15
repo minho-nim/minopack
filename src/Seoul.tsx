@@ -1,3 +1,6 @@
+import {Grove} from "./Grove";
+import {openingPlate} from "./launch.mjs";
+import {cityRhythm} from "./traffic.mjs";
 import {syncStart} from "./launch.mjs";
 import {HomeClock} from "./Home";
 import {nextHours} from "./home.mjs";
@@ -7,7 +10,7 @@ import type {Scenery} from "./Scenery";
 import {Ferry} from "./Ferry";
 import {seoulDay} from "./season.mjs";
 import {Current, CityLife} from "./Waterfront";
-import { atmosphere, sceneDensity, motionRates, precipitationMotion } from "./weather.mjs";
+import { dryingRoad, atmosphere, sceneDensity, motionRates, precipitationMotion } from "./weather.mjs";
 import type { CSSProperties } from "react";
 import { Landscape } from "./Landscape";
 import {Traffic, Riverside} from "./Traffic";
@@ -52,6 +55,9 @@ type Weather = {
 };
 export function useSeoul(settings:Scenery) {
   const [now, tick] = useState(Date.now);
+  const [lastRain,rememberRain]=useState(()=>{
+    try{return Number(sessionStorage.getItem("minopack:last-rain")) || 0}catch{return 0}
+  });
   const [weather, setWeather] = useState<Weather>();
   useEffect(() => {
     let controller: AbortController | undefined;
@@ -81,9 +87,15 @@ export function useSeoul(settings:Scenery) {
         )
           throw Error();
         if (request.signal.aborted) return;
+        const observed=atmosphere(current);
+        if(observed.kind==="비" || observed.kind==="뇌우"){
+          const timestamp=expiry-3600000;
+          rememberRain(timestamp);
+          try{sessionStorage.setItem("minopack:last-rain",String(timestamp))}catch{/* session storage unavailable */}
+        }
         setWeather({
           temp: Math.round(current.temperature_2m),
-          sky: atmosphere(current),
+          sky: observed,
           rise: minutes(daily?.sunrise?.[0] ?? "invalid"),
           set: minutes(daily?.sunset?.[0] ?? "invalid"),
           expiry,hourly,
@@ -138,21 +150,25 @@ export function useSeoul(settings:Scenery) {
     rise,
     set,
   );
+  const {traffic,office,home}=cityRhythm(seoulDay(now),m);
   const daylight = Math.max(0, Math.min(1, (m - rise) / (set - rise)));
   useLayoutEffect(() => {
     document.body.style.setProperty("--sun-x", daylight * 100 + "%");
-    document.body.style.setProperty("--glint-x", (42 + 18 * daylight) + "%");
+    // Looking north, the morning light comes from the right.
+    const side=Math.cos(Math.PI*daylight);
+    document.body.style.setProperty("--glint-x", (51 + 14*side) + "%");
+    document.body.style.setProperty("--shadow-x", -24*side+"px");
+    document.body.style.setProperty("--shadow-length",String(.7+.9*Math.abs(side)));
+    document.body.style.setProperty("--direct",String(.24*(1-sky.cloud)*(1-night)));
     document.body.style.setProperty("--gold", String(gold * (1 - sky.cloud)));
     document.body.style.setProperty("--night", String(night));
-    // Office lights dim between 22:00 and 02:00, continuously across midnight.
-    const late = (m + 120) % 1440;
-    const occupancy = late < 240 ? 1 - late / 300 : Math.min(1, .2 + (late - 240) / 300);
-    document.body.style.setProperty("--occupancy", String(occupancy));
+    document.body.style.setProperty("--occupancy", String(office));
+    document.body.style.setProperty("--residents", String(home));
     const warmth = 1 - 0.72 * sky.cloud;
     document.body.style.setProperty("--dawn", String(dawn * warmth));
     document.body.style.setProperty("--morning", String(morning * warmth));
     document.body.style.setProperty("--sunset", String(sunset * warmth));
-  }, [night, dawn, morning, sunset, gold, daylight, sky.cloud, m]);
+  }, [night, dawn, morning, sunset, gold, daylight, sky.cloud, office, home]);
   useEffect(() => {
     const timer = setTimeout(() => {
       document.body.dataset.skyReady = "true";
@@ -193,6 +209,8 @@ export function useSeoul(settings:Scenery) {
   return {
     phase,
     time,
+    damp:w && settings.weather==="자동" && !sky.strength ? dryingRoad(now,lastRain,sky.wind,sky.cloud) : 0,
+    traffic,
     dayIndex: sceneDay(settings.season,seoulDay(now)),
     sky,
     homeClock:<HomeClock now={now} time={time} date={day.format(now)} hours={nextHours(w?.hourly,now)}
@@ -221,7 +239,7 @@ export function useSeoul(settings:Scenery) {
 }
 
 export const Scene = memo(function Scene({
-  dayIndex,
+  dayIndex, traffic, damp,
   phase,
   sky,
   paused,
@@ -230,6 +248,8 @@ export const Scene = memo(function Scene({
   settings: Scenery;
   phase: string;
   dayIndex: number;
+  traffic: number;
+  damp: number;
   sky: ReturnType<typeof atmosphere>;
   paused: boolean;
 }) {
@@ -292,6 +312,22 @@ export const Scene = memo(function Scene({
 
     };
   },[rates.ferry,rates.train,rates.road,rates.current,rates.surface,rates.shimmer,portrait,compact,pace,kind,drops,settings.train,settings.cars,settings.ferry,settings.power]);
+  useLayoutEffect(()=>{
+    const node=panorama.current!;
+    function dispatch(car:SVGElement){
+      car.style.visibility=Number(car.dataset.demand)<=traffic?"visible":"hidden";
+    }
+    // Let each vehicle finish its trip before applying a new timetable.
+    for(const car of node.querySelectorAll<SVGElement>("[data-demand]")){
+      if(!car.style.visibility || paused || document.body.dataset.skyPreview) dispatch(car);
+    }
+    function next(event:AnimationEvent){
+      const car=event.target;
+      if(car instanceof SVGElement && car.dataset.demand) dispatch(car);
+    }
+    node.addEventListener("animationiteration",next);
+    return ()=>node.removeEventListener("animationiteration",next);
+  },[traffic,portrait,paused,settings.cars,settings.time]);
   const weatherStyle = {
     filter: settings.brightness===100 ? undefined : `brightness(${settings.brightness}%)`,
     "--cloud": cloud,
@@ -300,6 +336,9 @@ export const Scene = memo(function Scene({
     "--drift-x": drift + "vh",
     "--slant": angle + "deg",
     "--wet": strength,
+    "--damp": damp,
+    "--sway": sky.crosswind*1.7+"px",
+    "--leaf-cover": openingPlate(dayIndex)==="winter"?0:1,
     "--storm": kind === "뇌우" ? 1 : 0,
     "--mist": kind === "안개" ? 0.82 : snow ? 0.46 : strength * 0.32,
   } as CSSProperties;
@@ -316,6 +355,8 @@ export const Scene = memo(function Scene({
     >
       <div className="panorama" ref={panorama}>
         <Landscape speed={rates.clouds * pace} dayIndex={dayIndex} />
+        <Grove phone={portrait}/>
+        {damp>0 && <><div className="street-surface rain drying"/><div className="after-rain"/></>}
         {strength>0 && <div className={"street-surface "+(snow?"snow":"rain")}/>}
         <div className="river-glow" />
         {!settings.power && <Current />}

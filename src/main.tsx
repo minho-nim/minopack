@@ -1,3 +1,4 @@
+import {Landmarks} from "./Landmarks";
 import {matchesApp} from "./appSearch.mjs";
 import { Board } from "./Board";
 import { Studio, moveToStudio } from "./Studio";
@@ -121,7 +122,7 @@ function App() {
   const panel = usePanel();
   const scenery = useScenery();
   const {motion} = scenery.value;
-  const { phase, time, sky, widget, homeClock, dayIndex } = useSeoul(scenery.value);
+  const { phase, time, sky, widget, homeClock, dayIndex, traffic, damp } = useSeoul(scenery.value);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [watch, setWatch] = useState(false),
     [hidden, setHidden] = useState(document.hidden);
@@ -380,7 +381,7 @@ function App() {
     <>
       <Scene
         settings={scenery.value}
-        dayIndex={dayIndex}
+        dayIndex={dayIndex} traffic={traffic} damp={damp}
         phase={phase}
         sky={sky}
         paused={hidden || motion === "off"}
@@ -390,6 +391,7 @@ function App() {
         onSort={pinned=>setKit(k=>({...k,pinned}))}
         open={boardOpen && !error} setOpen={setBoardOpen} panel={panel} pinned={pinned} widget={widget} link={appLink} still={motion==="off"} />}
       {page==="kit" && !editing && !watch && <Studio sky={sky} power={scenery.value.power} phase={phase} time={time} wind={sky.wind} pinned={pinned} link={appLink} still={motion==="off"}/>}
+      {watch && <Landmarks train={scenery.value.train}/>}
       {watch && (
         <button
           className="exit"

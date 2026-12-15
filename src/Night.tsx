@@ -12,14 +12,15 @@ const blocks = [
 ];
 const phases=[0,1,2];
 const windows=blocks.map(([x,y,w],i)=>{
-  const panes=["","",""];
+  const panes=Array(6).fill("");
+  const activity=i%3===1 || w>=42?"--residents":"--occupancy";
   for(let dx=0;dx<w-2;dx+=4) for(let row=y;row<522;row+=5) {
     const seed=(i*131+dx*17+row*23+dx*row)%43;
-    if(seed<15) panes[seed%3]+=`M${x+dx} ${row}h2.2`;
+    if(seed<15) panes[seed%6]+=`M${x+dx} ${row}h2.2`;
   }
   return <g key={x} style={{opacity:`clamp(0,(var(--night,0) - ${.12+i*17%51/100}) * 3,1)`}}>
-    {panes.map((d,j)=><path key={j} d={d} stroke={["#ffd494","#fff0cc","#c3e8ff"][j]}
-      opacity={j===0?".75":`clamp(0,(var(--occupancy,1) - ${(i*7+j*3)%10/20}) * 1.7,1)`}/>)}
+    {panes.map((d,j)=><path key={j} d={d} stroke={["#ffd494","#fff0cc","#c3e8ff"][j%3]}
+      opacity={`clamp(0,(var(${activity},1) - ${((i*19+j*13)%61)/80}) * 6,.95)`}/>)}
   </g>;
 });
 

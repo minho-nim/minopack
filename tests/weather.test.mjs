@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { atmosphere, sceneDensity, motionRates, precipitationMotion } from "../src/weather.mjs";
+import { dryingRoad, atmosphere, sceneDensity, motionRates, precipitationMotion } from "../src/weather.mjs";
 test("서울 날씨 코드와 강수 종류", () => {
   for (const [code, kind] of [
     [0, "맑음"],
@@ -93,4 +93,11 @@ test("유람선은 안개와 강수에 감속하고 뇌우에는 멈춘다",()=>
   assert.ok(speed(0)>speed(45));
   assert.ok(speed(61)>speed(65) && speed(65)>0);
   assert.equal(speed(95),0);
+});
+
+test("비가 그친 뒤에는 맑고 바람 부는 날에 도로가 더 빨리 마른다",()=>{
+  const rain=1000000, later=rain+20*60000;
+  assert.equal(dryingRoad(later,0,0,1),0);
+  assert.ok(dryingRoad(later,rain,1,0)<dryingRoad(later,rain,0,1));
+  assert.equal(dryingRoad(rain+3600000,rain,0,1),0);
 });

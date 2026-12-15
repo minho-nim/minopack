@@ -1,0 +1,20 @@
+.watch .scene {z-index:0}
+.watch #root > .landmarks {display:block;position:fixed;inset:0;pointer-events:none}
+.landmarks button {
+ position:absolute;transform:translate(-50%,-50%);width:48px;height:64px;
+ padding:0;border:0;border-radius:24px;background:transparent;pointer-events:auto;
+}
+.landmarks button:focus-visible {outline:2px solid white;background:#183f6355}
+.tower-spot {left:64.4%;top:42%}
+.landmarks .rail-spot {left:17%;top:62%;pointer-events:none}
+@media(orientation:portrait){
+ .tower-spot {left:calc(50% + max(24.1vw,15.58dvh));top:49.4%}
+ .landmarks .rail-spot {left:calc(50% - max(26vw,16.8dvh));top:59%}
+}
+.watch .commuter {pointer-events:visiblePainted;cursor:pointer}
+.watch .commuter > g > path:first-child {stroke:transparent;stroke-width:26;pointer-events:stroke}
+.landmarks output:not(:empty) {
+ position:absolute;top:max(24px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+ width:max-content;max-width:90vw;padding:12px 18px;border-radius:18px;color:white;
+ background:#102a43de;font-size:14px;line-height:1.5;text-align:center;
+}

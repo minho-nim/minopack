@@ -35,6 +35,10 @@ body[data-still] .panorama {--depth:0}
 .landscape[data-painted] .plane {background:none;clip-path:none}
 .plane > canvas {position:absolute;left:0;width:100%}
 .cloud-band {position:absolute;left:0;top:0;width:200%;display:flex;animation:sky-current 184s linear infinite}
+@media(prefers-reduced-motion:no-preference){
+ .scene:not(.paused) .plane.sky .cloud-band canvas {animation:reveal-sky .7s ease-out}
+ @keyframes reveal-sky {from {opacity:0} to {opacity:1}}
+}
 .cloud-band.distant {animation-duration:375s}
 .cloud-band canvas {width:50%;height:100%}
 @keyframes sky-current {to{transform:translateX(-50%)}}

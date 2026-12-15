@@ -30,3 +30,24 @@
 .park-snow {opacity:0;transition:opacity 1.2s}
 [data-weather="눈"] .park-snow {opacity:calc(.62 + .36 * var(--wet))}
 .scene .lamps {opacity:calc(.34 * var(--night,0))}
+.grove {position:absolute;inset:0;width:100%;height:100%;transform:translateY(calc(-3.2% * var(--depth)))}
+@media(orientation:portrait){.grove{transform:translateY(calc(-1.7% * var(--depth)))}}
+.tree-shade {
+ fill:#162f4a;opacity:var(--direct,0);
+ transform:translateX(var(--shadow-x)) scaleX(var(--shadow-length));
+ transition:transform 50s linear,opacity 50s linear;
+}
+.leaves {opacity:calc(var(--leaf-cover) * var(--wind) * .65);animation:rustle 3.8s ease-in-out alternate infinite}
+@keyframes rustle {
+ from {transform:translate(0,0)}
+ to {transform:translate(var(--sway),-1.5px)}
+}
+body:not([data-sky-ready]) .tree-shade {transition:none}
+body[data-sky-preview] .tree-shade {transition-duration:.32s}
+.scene[data-power=true] .leaves,.scene.paused .leaves {display:none}
+@media(prefers-reduced-motion:reduce){.leaves{display:none}.tree-shade{transition:none}}
+.street-surface.drying {opacity:var(--damp);transition:opacity 55s linear}
+.after-rain {
+ position:absolute;inset:0;opacity:calc(var(--damp) * (1 - var(--wind)));
+ background:radial-gradient(ellipse 55% 3% at 56% calc(var(--horizon) + 3%),#e0efffac,transparent);
+}

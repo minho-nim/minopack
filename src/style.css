@@ -98,7 +98,7 @@ svg {
 }
 .air::before {
  background:
-   radial-gradient(ellipse 48% 16% at 61% calc(var(--horizon,63%) - 7%),#ffce8466,transparent),
+   radial-gradient(ellipse 48% 16% at 34% calc(var(--horizon,63%) - 7%),#ffce8466,transparent),
    linear-gradient(#75479166,#ff87a580 calc(var(--horizon,63%) - 17%),#ffad7270 var(--horizon,63%),#ca628227 calc(var(--horizon,63%) + 12%),#a44e610c);
  opacity:var(--sunset,0);
 }
@@ -107,7 +107,7 @@ svg {
  opacity:var(--dawn,0);
 }
 .morning-light {
- background:linear-gradient(120deg,#ffe7b961,#fff4d91a 55%,transparent);
+ background:linear-gradient(240deg,#ffe7b961,#fff4d91a 55%,transparent);
  opacity:var(--morning,0);
 }
 body:not([data-sky-ready]) :is(.dawn-band,.morning-light,.river),body:not([data-sky-ready]) .river::before{
@@ -135,7 +135,7 @@ body:not([data-sky-ready]) :is(.dawn-band,.morning-light,.river),body:not([data-
 .watch .scene:after {
   opacity: 0;
 }
-.watch #root > :not(.exit, .scene) {
+.watch #root > :not(.exit, .scene, .landmarks) {
   display: none;
 }
 .exit {

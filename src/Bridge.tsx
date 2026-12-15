@@ -57,7 +57,7 @@ export function Bridge({phone,children}:{phone:boolean;children:ReactNode}) {
         const lane=inbound?35:23;
         return [0,1,2,3].map(i=>{
           const {cycle,delay,travel}=drivePlan("bridge",!inbound,i);
-          return <g key={lane+"-"+i} className="bridge-auto" data-travel={travel}
+          return <g key={lane+"-"+i} className="bridge-auto" data-demand={(i*2+Number(inbound)+.5)/8} data-travel={travel}
             style={{animationDirection:inbound?"normal":"reverse",animationDuration:cycle+"s",animationDelay:delay+"s"}}>
           <g transform={`translate(${-vanishing} ${slope*vanishing+lane})`}>
             <Car index={i+(inbound?1:0)} bridge inbound={inbound} slope={-slope-lane/vanishing}/>

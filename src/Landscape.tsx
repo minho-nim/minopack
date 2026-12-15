@@ -10,7 +10,7 @@ export function Landscape({speed,dayIndex}:{speed:number,dayIndex:number}) {
   const root=useRef<HTMLDivElement>(null);
   const [generation,refresh]=useState(0);
   const [fallback,setFallback]=useState(false);
-  const plateName=fallback?"seoul":openingPlate(dayIndex);
+  const plateName=fallback?"seoul":"opening/"+openingPlate(dayIndex);
   useEffect(()=>{
     const node=root.current!;
     const media=matchMedia("(orientation:portrait)");
@@ -29,7 +29,7 @@ export function Landscape({speed,dayIndex}:{speed:number,dayIndex:number}) {
         node.removeAttribute("data-painted");
       try {
         const base=plate("seoul");
-        const shore=plate("yongsan",".webp").catch(()=>null);
+        const shore=plate("yongsan",".webp");
         const seasonalPromise=Promise.all(seasonLayers(dayIndex).map(async ({name,opacity})=>({
           image:await (name==="seoul"?base:plate(String(name))),opacity:Number(opacity)
         })));
@@ -70,8 +70,13 @@ export function Landscape({speed,dayIndex}:{speed:number,dayIndex:number}) {
         node.dataset.painted="";
         refresh(n=>n+1);
       } catch {
-        // The original CSS scene stays available if decoding or canvas fails.
-        if (id===request){setFallback(true);node.removeAttribute("data-painted")}
+        // Keep the registered still if a moving layer could not load.
+        if (id!==request || node.hasAttribute("data-painted")) return;
+        try {
+          await plate("opening/"+openingPlate(dayIndex));
+        } catch {
+          if(id===request) setFallback(true);
+        }
       }
     }
     load();

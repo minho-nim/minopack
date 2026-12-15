@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {drivePlan} from "../src/traffic.mjs";
+import {drivePlan,cityRhythm} from "../src/traffic.mjs";
 
 for (const [route,count] of [["bridge",4],["road",3]]) {
   for (const reverse of [false,true]) {
@@ -24,3 +24,15 @@ for (const [route,count] of [["bridge",4],["road",3]]) {
     });
   }
 }
+
+test("서울 평일과 주말, 자정 경계에서의 교통과 점등",()=>{
+  const monday=Date.UTC(2026,5,15)/86400000;
+  const rush=cityRhythm(monday,480);
+  assert.ok(rush.traffic>cityRhythm(monday-1,480).traffic);
+  assert.ok(rush.traffic>cityRhythm(monday,780).traffic);
+  assert.ok(cityRhythm(monday,1200).home>cityRhythm(monday,1200).office);
+  assert.ok(cityRhythm(monday,180).home<cityRhythm(monday,1320).home);
+  for(const key of ["traffic","office","home"]){
+    assert.ok(Math.abs(cityRhythm(monday,1439)[key]-cityRhythm(monday+1,0)[key])<.01);
+  }
+});

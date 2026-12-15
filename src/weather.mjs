@@ -74,3 +74,10 @@ export function precipitationMotion({kind, crosswind}) {
   const drift = (kind === "눈" ? 11 : 7) * crosswind;
   return { drift, angle: -Math.atan(drift / 120) * 180 / Math.PI };
 }
+
+// A remembered shower affects the pavement only, never the current forecast.
+export function dryingRoad(now,lastRain,wind,cloud){
+  if(!lastRain || now<lastRain) return 0;
+  const minutes=30+25*cloud-15*wind;
+  return .65*Math.max(0,1-(now-lastRain)/(minutes*60000));
+}
