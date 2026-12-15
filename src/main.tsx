@@ -22,7 +22,7 @@ import {
   Zap,
   FileCheck2,
   Download,
-  Upload,
+
   Sun,
   Moon,
   Monitor,
@@ -42,7 +42,8 @@ import { BoardDim, Panel, usePanel } from "./Panel";
 import "./panel.css";
 import "./library.css";
 import {SceneryControls,useScenery} from "./Scenery";
-type Kit = {
+import {Backup} from "./Backup";
+export type Kit = {
   board?: {groups:string[];compact:boolean};
   version: number;
   pinned: string[];
@@ -154,8 +155,8 @@ function App() {
   const initialKit = useRef(kit);
   const [view, setView] = useState<"grid" | "list">(readView),
     [pinnedOnly, setPinnedOnly] = useState(false);
-  const fileInput = useRef<HTMLInputElement>(null),
-    main = useRef<HTMLElement>(null),
+  const [restores,resetScene]=useState(0);
+  const main = useRef<HTMLElement>(null),
     scrollPositions = useRef<Record<string, number>>({}),
     lastRoute = useRef(route),
     dragged = useRef("");
@@ -283,34 +284,6 @@ function App() {
   }
   function launch(id: string) {
     setKit((k) => ({ ...k, recent: opened(k.recent, id) }));
-  }
-  function backup() {
-    const blob = new Blob([JSON.stringify(kit, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "minopack-kit.json";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-  async function restore(file?: File) {
-    if (!file) return;
-    try {
-      if (file.size > 1024 * 1024)
-        throw Error("1MB 이하의 백업을 선택해 주세요.");
-      const restored = normalize(JSON.parse(await file.text()), ids);
-      if (!window.confirm("현재 앱 구성을 백업 파일의 설정으로 바꿀까요?"))
-        return;
-      setUndo(kit);
-      setKit(restored);
-      setNotice("앱 구성을 복원했어요.");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "백업 파일을 읽지 못했어요.");
-    } finally {
-      if (fileInput.current) fileInput.current.value = "";
-    }
   }
   function shift(id: string, delta: number) {
     setKit((k) => ({ ...k, pinned: move(k.pinned, id, delta) }));
@@ -974,7 +947,7 @@ function App() {
         ) : (
           <>
             <h1 className="settings-name">설정</h1>
-            <SceneryControls settings={scenery} panel={panel}
+            <SceneryControls key={restores} settings={scenery} panel={panel}
               preview={()=>{previewScroll.current=window.scrollY;setWatch(true)}}/>
             <section className="settings-section">
               <h2>화면 테마</h2>
@@ -1026,33 +999,16 @@ function App() {
               <p>홈 위쪽 손잡이를 아래로 당기거나 눌러 열어요. 0%에서는 풍경의 밝기가 그대로 유지돼요.</p>
               <BoardDim {...panel}/>
             </section>
-            <section className="settings-section">
-              <h2>내 앱 백업</h2>
-              <p>
-                즐겨찾기, 앱 순서, 최근 실행과 테마를 파일로 보관해요.
-                <br />각 앱 안의 기록은 포함되지 않아요.
-              </p>
-              <div className="setting-buttons">
-                <button className="button" onClick={backup}>
-                  <Download />
-                  백업 저장
-                </button>
-                <button
-                  className="button"
-                  onClick={() => fileInput.current?.click()}
-                >
-                  <Upload />
-                  백업 복원
-                </button>
-                <input
-                  hidden
-                  ref={fileInput}
-                  type="file"
-                  accept="application/json,.json"
-                  onChange={(e) => restore(e.target.files?.[0])}
-                />
-              </div>
-            </section>
+            <Backup settings={{kit,view,scene:scenery.value,panel:panel.v}}
+              apply={(next,full)=>{
+                setUndo(null);setNotice("");setKit(next.kit);
+                if(full){
+                  panel.set(next.panel);
+                  scenery.update(next.scene);
+                  setView(next.view);
+                  resetScene(n=>n+1);
+                }
+              }}/>
             <section className="settings-section">
               <h2>홈 화면에 설치</h2>
               {window.matchMedia("(display-mode: standalone)").matches ? (

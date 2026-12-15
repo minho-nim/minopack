@@ -1,3 +1,4 @@
+import {keys} from "./backup.mjs";
 import {DeskSlider} from "./DeskSlider";
 import {readLevels} from "./studioLevels.mjs";
 import {apps,type AppInfo} from "./data";
@@ -15,8 +16,8 @@ import {
 } from "lucide-react";
 import "./studio.css";
 
-const levelsKey="minopack:studio-levels:v1";
-const noteKey = "minopack:studio-note";
+const levelsKey=keys.studio;
+const noteKey = keys.note;
 export function moveToStudio(open: boolean) {
   const target = document.getElementById(open ? "studio" : "root");
   target?.scrollIntoView({

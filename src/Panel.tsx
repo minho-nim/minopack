@@ -1,17 +1,12 @@
 import {useState,useEffect,useRef,useLayoutEffect} from "react";
 import {SlidersHorizontal,RotateCcw,Check,Sun,Moon} from "lucide-react";
-export const originalPanel={opacity:61,blur:21,dark:false,dim:0}
+import {keys,originalPanel,readPanel} from "./backup.mjs";
+export {originalPanel};
 export function usePanel(){
  const [saveFailed,fail]=useState(false)
  const [v,set]=useState(()=>{
    try {
-     const saved=JSON.parse(localStorage.getItem("minopack:panel:v1")||"{}")
-     return {
-       opacity:Number.isInteger(saved.opacity)&&saved.opacity>=30&&saved.opacity<=100?saved.opacity:originalPanel.opacity,
-       blur:Number.isInteger(saved.blur)&&saved.blur>=0&&saved.blur<=36?saved.blur:originalPanel.blur,
-       dim:Number.isInteger(saved.dim)&&saved.dim>=0&&saved.dim<=80?saved.dim:0,
-       dark:saved.dark===true
-     } as typeof originalPanel
+     return readPanel(JSON.parse(localStorage.getItem(keys.panel)||"{}"))
    } catch {return originalPanel}
  })
  useLayoutEffect(()=>{
@@ -19,7 +14,7 @@ export function usePanel(){
  body.style.setProperty("--panel-alpha",String(v.opacity/100))
  body.style.setProperty("--panel-blur",v.blur+"px")
  body.dataset.tone=v.dark?"ink":"frost"
- try{localStorage.setItem("minopack:panel:v1",JSON.stringify(v));fail(false)}catch{fail(true)}
+ try{localStorage.setItem(keys.panel,JSON.stringify(v));fail(false)}catch{fail(true)}
  },[v])
  return {v,set,saveFailed}
 }

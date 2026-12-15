@@ -1,0 +1,45 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {defaults} from "../src/state.mjs";
+import {defaults as scene} from "../src/scenery.mjs";
+import {snapshot,parseBackup,replaceSettings,entries,keys,originalPanel} from "../src/backup.mjs";
+
+const kit={...defaults(),board:{groups:["게임","건강","생활","도구"],compact:true}};
+const settings={kit,view:"list",panel:{...originalPanel,dim:61},scene:{...scene,weather:"비",motion:"calm"}};
+function memory(){
+ const db=new Map([[keys.note,"나만의 메모"],[keys.studio,'{"lamp":57,"curtain":25}']]);
+ return {db,getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v),removeItem:k=>db.delete(k)};
+}
+test("기본 백업은 메모를 읽지 않고 선택한 경우에만 복원한다",()=>{
+ const storage=memory();
+ const plain=snapshot(settings,{getItem:k=>{assert.notEqual(k,keys.note);return storage.getItem(k)}},false);
+ assert.equal("note" in plain,false);
+ const data=snapshot(settings,storage,true);
+ assert.deepEqual(parseBackup(JSON.parse(JSON.stringify(data)),kit.pinned),data);
+ assert.equal(entries(data,false).some(([k])=>k===keys.note),false);
+ assert.equal(entries(data,true).at(-1)[1],"나만의 메모");
+});
+test("이전 백업은 앱 구성만 기록하고 빈 즐겨찾기도 유지한다",()=>{
+ const data=parseBackup({...defaults(),pinned:[]},kit.pinned);
+ assert.deepEqual(data.kit.pinned,[]);
+ assert.deepEqual(entries(data,true).map(([key])=>key),[keys.kit]);
+});
+test("복원 취소와 저장 중 오류 모두 기존 값과 비어 있던 키를 복구한다",()=>{
+ const storage=memory(),before=[...storage.db];
+ const pairs=entries({...snapshot(settings,storage,true),note:"변경"},true);
+ const undo=replaceSettings(storage,pairs);
+ assert.equal(storage.getItem(keys.note),"변경");
+ replaceSettings(storage,undo);
+ assert.deepEqual([...storage.db],before);
+ const save=storage.setItem;
+ storage.setItem=(k,v)=>{if(k===keys.note)throw Error();save(k,v)};
+ assert.throws(()=>replaceSettings(storage,pairs));
+ assert.deepEqual([...storage.db],before);
+});
+test("지원하지 않는 버전, 누락된 설정과 잘못된 값은 거부한다",()=>{
+ const data=snapshot(settings,memory(),true);
+ for(const bad of [{version:3},{scene:null},{view:"bad"},{studio:{lamp:106,curtain:0}},
+   {note:8},{panel:{...originalPanel,opacity:12}},{scene:{...scene,weather:"임의"}}]){
+   assert.throws(()=>parseBackup({...data,...bad},kit.pinned));
+ }
+});

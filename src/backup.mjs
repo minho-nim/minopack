@@ -1,0 +1,82 @@
+import {KEY,normalize,boardLayout} from "./state.mjs";
+import {readScenery} from "./scenery.mjs";
+import {readLevels} from "./studioLevels.mjs";
+
+export const keys={
+  kit:KEY,view:KEY+":view",panel:"minopack:panel:v1",scene:"minopack:scenery:v1",
+  studio:"minopack:studio-levels:v1",note:"minopack:studio-note"
+};
+export const limit=1024*1024;
+export const sizeError="1MB 이하의 파일만 복원할 수 있어요.";
+export const originalPanel={opacity:61,blur:21,dark:false,dim:0};
+export function readPanel(value){
+  function level(key,min,max){
+    const n=value?.[key];
+    return Number.isInteger(n)&&n>=min&&n<=max?n:originalPanel[key];
+  }
+  return {opacity:level("opacity",30,100),blur:level("blur",0,36),dark:value?.dark===true,dim:level("dim",0,80)};
+}
+
+export function snapshot(settings,storage,includeNote){
+  const raw=storage.getItem(keys.studio);
+  const studio=readLevels(raw?JSON.parse(raw):null);
+  const note=includeNote?storage.getItem(keys.note):null;
+  return {version:2,kit:{...settings.kit,board:boardLayout(settings.kit.board)},view:settings.view,panel:settings.panel,scene:settings.scene,studio,
+    ...(note?{note}:{})};
+}
+
+function check(ok){
+  if(!ok)throw Error("백업 형식이나 설정값이 올바르지 않아요.");
+}
+function checked(value,clean){
+  check(value && Object.keys(clean).every(key=>value[key]===clean[key]));
+  return clean;
+}
+export function parseBackup(data,ids){
+  const legacy=data?.version===1;
+  if(!legacy && data?.version!==2)throw Error("지원하지 않는 백업 파일이에요.");
+  const raw=legacy?data:data.kit;
+  const kit=normalize(raw,ids);
+  check([...raw.pinned,...raw.recent].every(id=>typeof id==="string"));
+  if(raw.board!==undefined){
+    const clean=boardLayout(raw.board);
+    check(raw.board?.compact===clean.compact && JSON.stringify(raw.board.groups)===JSON.stringify(clean.groups));
+  }
+  if(legacy)return {version:1,kit};
+  check(raw.board!==undefined);
+  check(["grid","list"].includes(data.view));
+  check(data.note===undefined||typeof data.note==="string");
+  return {version:2,kit,view:data.view,panel:checked(data.panel,readPanel(data.panel)),
+    scene:checked(data.scene,readScenery(data.scene)),studio:checked(data.studio,readLevels(data.studio)),
+    ...(data.note?{note:data.note}:{})};
+}
+
+// Only write known keys. A legacy restore leaves other preferences untouched.
+export function entries(data,withNote){
+  const pairs=[[keys.kit,JSON.stringify(data.kit)]];
+  if(data.version===2){
+    pairs.push([keys.view,data.view]);
+    for(const name of ["scene","panel","studio"])pairs.push([keys[name],JSON.stringify(data[name])]);
+    if(withNote&&data.note)pairs.push([keys.note,data.note]);
+  }
+  return pairs;
+}
+
+export function replaceSettings(storage,pairs){
+  const previous=pairs.map(([key])=>[key,storage.getItem(key)]);
+  function write([key,value]){
+    if(value===null)storage.removeItem(key);
+    else storage.setItem(key,value);
+  }
+  let count=0;
+  try{
+    for(const pair of pairs){write(pair);count++}
+  }catch{
+    let failed=false;
+    for(const pair of previous.slice(0,count).reverse()){
+      try{write(pair)}catch{failed=true}
+    }
+    throw Error(failed?"일부 설정을 되돌리지 못했어요. 저장 공간을 확인해 주세요.":"저장하지 못해 이전 설정을 유지했어요. 기기 저장 공간을 확인해 주세요.");
+  }
+  return previous;
+}

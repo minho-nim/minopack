@@ -1,10 +1,11 @@
+import {keys} from "./backup.mjs";
 import {useEffect,useRef,useState} from "react";
 import {Eye,RotateCcw,ChevronDown,Sun,Wind,TrainFront} from "lucide-react";
 import {defaults,readScenery,times,seasons,skies} from "./scenery.mjs";
 import {originalPanel,type usePanel} from "./Panel";
 import "./scenery.css";
 
-const key="minopack:scenery:v1";
+const key=keys.scene;
 export type Scenery = typeof defaults;
 export function useScenery(){
   const [value,set]=useState(()=>{
