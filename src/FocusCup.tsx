@@ -1,0 +1,65 @@
+import {useEffect,useState,type RefObject} from "react";
+import {Coffee,Pause,Play,RotateCcw,X} from "lucide-react";
+import {clockText,durations,left,readFocus,toggleFocus} from "./focus.mjs";
+
+const key="minopack:focus:v1";
+function restore(){
+  try{return readFocus(JSON.parse(sessionStorage.getItem(key)??"null"),Date.now())}
+  catch{return readFocus(null,Date.now())}
+}
+
+export function FocusCup({dialog}:{dialog:RefObject<HTMLDialogElement|null>}){
+  const [timer,setTimer]=useState(restore);
+  const [now,tick]=useState(Date.now);
+  const remaining=left(timer,now);
+  const done=!remaining;
+  const running=!!timer.end&&!done;
+  const idle=!timer.end&&remaining===timer.minutes*60000;
+  const text=clockText(remaining);
+  function save(next:typeof timer){
+    tick(Date.now());
+    setTimer(next);
+    try{sessionStorage.setItem(key,JSON.stringify(next))}catch{/* The timer stays in memory. */}
+  }
+  useEffect(()=>{
+    if(!timer.end)return;
+    let handle:number;
+    function sync(){
+      clearTimeout(handle);
+      if(document.hidden || !document.body.classList.contains("at-desk"))return;
+      const current=Date.now();
+      tick(current);
+      const ms=left(timer,current);
+      if(ms>0)handle=window.setTimeout(sync,ms%1000||1000);
+    }
+    const observer=new MutationObserver(sync);
+    observer.observe(document.body,{attributes:true,attributeFilter:["class"]});
+    document.addEventListener("visibilitychange",sync);
+    sync();
+    return ()=>{clearTimeout(handle);observer.disconnect();document.removeEventListener("visibilitychange",sync)};
+  },[timer]);
+  return <>
+    <button className="object cup" aria-label="집중 타이머 열기" aria-haspopup="dialog"
+      data-running={running} onClick={()=>dialog.current?.showModal()}>
+      <span data-active={!idle}>{idle?"집중 타이머":done?"집중 완료":(running?"":"일시정지 ")+text}</span>
+      {running&&<i aria-hidden="true"/>}
+    </button>
+    <dialog className="focus-cup" ref={dialog} aria-label="집중 타이머"
+      onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close()}}>
+      <header><Coffee/><strong>집중 타이머</strong>
+        <button aria-label="타이머 닫기" onClick={()=>dialog.current?.close()}><X/></button>
+      </header>
+      <p role="status">{done?"집중을 마쳤어요. 잠깐 쉬어 가요.":running?"작업실을 나가도 이 탭에서 계속돼요.":idle?"집중할 시간을 골라 보세요.":"잠시 멈췄어요."}</p>
+      <time role="timer">{text}</time>
+      <progress value={timer.minutes*60000-remaining} max={timer.minutes*60000} aria-label="집중 진행률"/>
+      <footer>
+        {idle||done?durations.map(minutes=><button key={minutes} aria-pressed={minutes===timer.minutes}
+          onClick={()=>save(readFocus({minutes},Date.now()))}>{minutes}분</button>):
+          <button aria-label="타이머 초기화" onClick={()=>save(readFocus({minutes:timer.minutes},Date.now()))}><RotateCcw/></button>}
+        <button className="focus-toggle" onClick={()=>save(toggleFocus(timer,Date.now()))}>
+          {running?<Pause/>:<Play/>}{running?"일시정지":idle?"시작":done?"다시 시작":"계속"}
+        </button>
+      </footer>
+    </dialog>
+  </>;
+}

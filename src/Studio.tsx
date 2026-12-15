@@ -1,3 +1,5 @@
+import {FocusCup} from "./FocusCup";
+import {matchesApp} from "./appSearch.mjs";
 import {keys} from "./backup.mjs";
 import {DeskSlider} from "./DeskSlider";
 import {readLevels} from "./studioLevels.mjs";
@@ -7,9 +9,11 @@ import { createPortal } from "react-dom";
 import {
   ArrowUp,
   Blinds,
+  Coffee,
   LampDesk,
   LayoutGrid,
   NotebookPen,
+  Search,
   Volume2,
   VolumeX,
   X,
@@ -76,6 +80,14 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
     dialog = useRef<HTMLDialogElement>(null);
   const stop = useRef<() => void>(undefined);
   const monitor=useRef<HTMLDialogElement>(null);
+  const focusTimer=useRef<HTMLDialogElement>(null);
+  const [query,search]=useState("");
+  const filtering=!!query.trim();
+  const results=filtering?apps.filter(app=>matchesApp(app,query)):[];
+  const monitorGroups=filtering?[{title:"검색 결과",items:results}]:[
+    {title:"즐겨찾기",items:pinned},
+    {title:pinned.length?"다른 앱":"전체 앱",items:apps.filter(a=>!pinned.includes(a))}
+  ];
   const [levels,setLevels]=useState(()=>{
     try{return readLevels(JSON.parse(localStorage.getItem(levelsKey)??"null"))}
     catch{return readLevels(null)}
@@ -189,7 +201,7 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
   }, [still]);
   useEffect(() => {
     function leave(event: KeyboardEvent) {
-      if (event.key === "Escape" && section.current?.hasAttribute("data-active") && !dialog.current?.open && !monitor.current?.open)
+      if (event.key === "Escape" && section.current?.hasAttribute("data-active") && !section.current.querySelector("dialog[open]"))
         moveToStudio(false);
     }
     window.addEventListener("keydown", leave);
@@ -207,6 +219,12 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
       id: "paper",
       icon: NotebookPen,
       run: () => dialog.current?.showModal(),
+    },
+    {
+      label: "집중",
+      id: "cup",
+      icon: Coffee,
+      run: () => focusTimer.current?.showModal(),
     },
     {
       label: "음악",
@@ -254,12 +272,14 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
               {pinned.slice(0,4).map(app => <div key={app.id} title={app.name}>{link(app)}</div>)}
             </div>}
           </div>
+          <FocusCup dialog={focusTimer}/>
           <DeskSlider id="lamp" value={brightness} change={v=>update("lamp",v)} cycle={cycleLamp}/>
           <DeskSlider id="curtain" value={curtain} change={v=>update("curtain",v)} cycle={cycleCurtain}/>
           {actions.filter(a=>a.id==="speaker"||a.id==="paper").map(({ id, label, run, pressed }) => (
             <button
               key={id}
               className={"object " + id}
+              data-written={id==="paper"&&!!note.trim()}
               aria-label={label}
               aria-pressed={pressed}
               onClick={run}
@@ -295,12 +315,39 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
         )}
       </div>
       <dialog ref={monitor} className="monitor-view" aria-label="작업실 모니터"
+        onClose={()=>search("")}
+        onKeyDown={e=>{
+          if(e.nativeEvent.isComposing)return;
+          if(e.key==="Escape"&&query){
+            e.preventDefault();
+            search("");
+            monitor.current?.querySelector("input")?.focus();
+          }
+          if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){
+            e.preventDefault();
+            const input=monitor.current?.querySelector("input");
+            input?.focus();
+            input?.select();
+          }
+        }}
         onClick={e=>{if(e.target===e.currentTarget)monitor.current?.close()}}>
         <section>
           <header><strong>내 작업실</strong><time>서울 {time}</time>
             <button aria-label="모니터 닫기" onClick={()=>monitor.current?.close()}><X/></button>
           </header>
-          {[{title:"즐겨찾기",items:pinned},{title:pinned.length?"다른 앱":"전체 앱",items:apps.filter(a=>!pinned.includes(a))}].map(({title,items})=>
+          <label className="monitor-search">
+            <Search/>
+            <input type="search" placeholder="이름이나 용도로 검색" aria-label="작업실 앱 검색"
+              value={query} onChange={e=>search(e.target.value)}
+              onKeyDown={e=>{
+                if(e.nativeEvent.isComposing)return;
+                const first=monitor.current?.querySelector<HTMLAnchorElement>(".launch");
+                if(e.key==="ArrowDown"){e.preventDefault();first?.focus()}
+                if(e.key==="Enter"&&results.length===1)first?.click();
+              }}/>
+          </label>
+          {filtering&&!results.length&&<p role="status">일치하는 앱이 없어요. 다른 검색어를 입력해 보세요.</p>}
+          {monitorGroups.map(({title,items})=>
             items.length>0 && <section key={title}>
               <h2>{title}</h2>
               <ul>{items.map(app=><li key={app.id}>{link(app)}</li>)}</ul>
@@ -308,7 +355,8 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
           <a href="#/apps">전체 앱 관리 <LayoutGrid/></a>
         </section>
       </dialog>
-      <dialog ref={dialog} aria-label="작업실 메모">
+      <dialog ref={dialog} aria-label="작업실 메모"
+        onClick={e=>{if(e.target===e.currentTarget&&!failed)dialog.current?.close()}}>
         <div>
           <strong>작업실 메모</strong>
           <button

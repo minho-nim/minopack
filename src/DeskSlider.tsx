@@ -1,4 +1,4 @@
-import {useRef,useState,type PointerEvent} from "react";
+import {useRef,useState,type PointerEvent,type CSSProperties} from "react";
 import {clampLevel,stepLevel} from "./studioLevels.mjs";
 
 type Props={id:"lamp"|"curtain";value:number;change:(value:number)=>void;cycle:()=>void};
@@ -44,6 +44,6 @@ export function DeskSlider({id,value,change,cycle}:Props){
       e.preventDefault();
       change(stepLevel(value,e.key));
     }}>
-    <span>{label} {value}%<small>{lamp?"↕ 위아래로 조절":"↔ 좌우로 조절"}</small></span>
+    <span>{label} {value}%<i style={{"--level":value+"%"} as CSSProperties}/><small>{lamp?"↕ 위아래로 조절":"↔ 좌우로 조절"}</small></span>
   </button>;
 }

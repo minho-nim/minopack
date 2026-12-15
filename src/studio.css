@@ -58,7 +58,7 @@ body[data-still] .studio-view {
   mix-blend-mode: screen;
 }
 .illuminated .light-pool {
-  opacity: var(--lamp);
+  opacity: calc(var(--lamp) * (.72 + .28 * max(var(--night,0),var(--closed),var(--overcast))));
 }
 .object {
   position: absolute;
@@ -235,7 +235,7 @@ html:has(#studio dialog[open]) {
     gap: 2px;
     font-size: 12px;
     padding: 6px 0;
-    width: clamp(56px, 18vw, 74px);
+    width: clamp(44px, 15vw, 74px);
   }
 }
 
@@ -303,6 +303,7 @@ body:not([data-sky-ready]) .interior::after {transition:none}
 .object:focus-visible,
 .studio-view:has([data-object=monitor]:is(:hover,:focus-visible)) .desk-screen,
 .studio-view:has([data-object=lamp]:is(:hover,:focus-visible)) .lamp,
+.studio-view:has([data-object=cup]:is(:hover,:focus-visible)) .cup,
 .studio-view:has([data-object=paper]:is(:hover,:focus-visible)) .paper,
 .studio-view:has([data-object=speaker]:is(:hover,:focus-visible)) :is(.speaker,.second) {
   background:#fff4cd20;
@@ -512,3 +513,101 @@ body[data-still] #studio * {animation:none;transition:none}
  transition:opacity .7s;
 }
 .desk-art:has([data-dragging=true])::after {transition:none}
+
+/* Give the shade a soft cone and let the desk catch more light after sunset. */
+.light-pool::after {
+ content:"";position:absolute;inset:60% 72% 8% 3%;pointer-events:none;
+ background:linear-gradient(180deg,#fff2bb80,#ffd18916 64%,#ffc46940);
+ clip-path:polygon(55% 4%,74% 0%,100% 88%,56% 100%,0 95%);
+ mask-image:radial-gradient(ellipse 53% 58% at 53% 46%,black,transparent);opacity:calc(.38 + .54 * var(--night,0));
+}
+.desk-art .light-pool {transition:opacity .28s ease-out}
+#studio .lamp span {left:0;transform:translateY(-50%);text-align:left}
+#studio [role=slider] span i {
+ display:block;height:4px;margin:7px 0 6px;border-radius:3px;
+ background:linear-gradient(to right,#ffe3a2 var(--level),#ffffff36 var(--level));
+}
+#studio .curtain span i {
+ background:linear-gradient(to left,#b2e0ff var(--level),#ffffff36 var(--level));
+}
+.drape>div {
+ background:linear-gradient(183deg,#fff9f2a6,transparent 55%,#e3e7f68c),
+ linear-gradient(94deg,#e7ecf6de 0%,#fffef4d6 8%,#8799b060 17%,#f9fbffd4 25%,#fffaf0e8 33%,#90a2b866 44%,#d7dfecb2 49%,#fffdf6df 59%,#b3c0ce88 67%,#fff9eddc 83%,#bdcadba3);
+ clip-path:polygon(13% 0,100% 0,100% 100%,0 100%,1% 74%,5% 48%,10% 22%);
+}
+.desk-art[data-drawn=true] .sheer {opacity:calc((.7 - .42 * var(--night,0)) * (1 - var(--closed)))}
+.studio-view:has([data-object=curtain]:focus-visible) .curtain {outline:2px solid #fff9}
+.paper[data-written=true]::before {
+ content:"";position:absolute;top:10%;left:14%;width:31%;height:39%;
+ background:repeating-linear-gradient(transparent 0 19%,#3b506e99 19% 23%);
+ transform:skewX(24deg) rotate(-4deg);pointer-events:none;
+}
+.object.cup {left:79%;top:79%;width:7%;height:12%;min-width:44px;min-height:44px}
+#studio .cup span {
+ position:absolute;bottom:100%;left:50%;transform:translateX(-50%);
+ font-size:13px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums;
+}
+#studio .cup span[data-active=true]{opacity:1}
+.cup i,.cup i::after {
+ content:"";position:absolute;pointer-events:none;
+ width:9%;height:62%;bottom:86%;left:28%;border-radius:50%;
+ background:linear-gradient(transparent,#fff8,transparent);filter:blur(1.5px);
+}
+.cup i::after {left:200%;width:80%;height:85%;bottom:16%}
+@media(prefers-reduced-motion:no-preference) {
+ body.at-desk:not([data-still]) [data-power=false] .cup i {animation:steam 3.5s infinite ease-in-out}
+}
+@keyframes steam {
+ from {opacity:0;transform:translateY(20%)}
+ 42% {opacity:.76}
+ to {opacity:0;transform:translate(-70%,-70%) scaleX(1.75)}
+}
+@media(max-aspect-ratio:1/1){
+ .paper{width:24%}
+ .object.cup{left:81%;top:69%;width:12%;height:6%}
+ #studio .cup span {left:auto;right:0;transform:none}
+ .light-pool::after {inset:63% 68% 20% 1%}
+}
+#studio .focus-cup {width:min(92%,368px);padding:14px 20px 20px}
+.focus-cup header,.focus-cup footer,.focus-cup button,.monitor-search {
+ display:flex;align-items:center;gap:6px;
+}
+.focus-cup header button {margin-left:auto;margin-right:-10px}
+.focus-cup button {justify-content:center;border-radius:12px}
+.focus-cup p {text-align:center;font-size:14px;color:#526476;margin:12px 0 4px}
+.focus-cup time {
+ display:block;text-align:center;font-size:clamp(48px,15vw,68px);letter-spacing:-.05em;
+ line-height:1.25;font-weight:550;font-variant-numeric:tabular-nums;
+}
+.focus-cup progress {display:block;width:100%;height:6px;margin:12px 0 24px;accent-color:#277c78}
+.focus-cup footer button {background:#ece8df;font-size:14px;font-weight:600}
+.focus-cup button[aria-pressed=true]{background:#c9e6de;color:#114947}
+#studio .focus-cup .focus-toggle {flex:1;background:#1a475a;color:white;width:auto}
+.focus-cup svg,.monitor-search svg {width:18px}
+.monitor-search {
+ padding:0 12px;min-height:44px;margin:12px 0;border:1px solid #ffffff38;
+ color:#cce1f2;background:#071c313d;border-radius:12px;
+}
+.monitor-search:focus-within {outline:2px solid #bde7ff}
+#studio .monitor-search input {flex:1;color:white;color-scheme:dark;font-size:16px;min-width:0;outline:none}
+.monitor-search input::placeholder {color:#c2d6e8}
+.monitor-view p {font-size:14px;color:#d1e6fc;padding:16px 0}
+@media(prefers-reduced-motion:no-preference){
+ body:not([data-still]) #studio dialog.monitor-view[open] {animation:open-monitor .22s ease-out;transform-origin:45% 75%}
+}
+@keyframes open-monitor {from{opacity:0;transform:translateY(18px) scale(.95)}}
+@media(prefers-reduced-motion:reduce){
+ #studio dialog[open],#studio .desk-art[data-playing=true] .object::before{animation:none}
+}
+
+@media(min-aspect-ratio:1/1) and (min-width:721px) and (max-width:850px){
+ .desk-tools button {padding-inline:9px}
+}
+.desk-art:has([data-dragging=true]) .desk-screen::after {transition:none}
+.desk-art[data-drawn=true] .interior::before {opacity:calc((1 - var(--night,0)) * (1 - .8 * var(--closed)))}
+#studio .interior::before {transition-property:background-position,opacity;transition-duration:15s,.7s}
+#studio .desk-art:has([data-dragging=true]) .interior::before,
+body[data-still] #studio .interior::before {transition:none}
+@media(prefers-reduced-motion:reduce){
+ #studio .interior::before,#studio .desk-screen::after,#studio .desk-art::after {transition:none}
+}
