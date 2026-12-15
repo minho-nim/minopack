@@ -43,8 +43,8 @@ body:not([data-sky-ready]) :is(.offices path,.headlights,.han g) {transition:non
 .sedan path:first-child {opacity:calc(1 - .55 * var(--night,0))}
 .bridge-auto {animation:bridge-drive 22s linear infinite}
 @keyframes bridge-drive {
-  0% {transform:scale(.17);opacity:0}
-  5% {transform:scale(.18);opacity:1}
+  0% {transform:scale(.095);opacity:0}
+  5% {transform:scale(.13);opacity:1}
   25% {transform:scale(.22)}
   50% {transform:scale(.30)}
   70% {transform:scale(.41)}

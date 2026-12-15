@@ -80,7 +80,7 @@ export function paint(image:HTMLImageElement, phone:boolean, dayIndex:number, se
     const end=Math.min(h,Math.max(...bottom)+bleed);
     const ctx=surface(w,end-start);
     ctx.drawImage(image,0,-start);
-    // Keep the tower, bridge, road and the new alley on the same master plate.
+    // Keep the tower, bridge, road and the foreground villas on the same master plate.
     if (index) {
       ctx.save();
       ctx.translate(0,-start);
