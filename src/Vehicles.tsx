@@ -7,7 +7,7 @@ export const Train = memo(function Train({ distance, slope }: { distance: number
     const car = 6-index;
     const p = (u:number, v:number, h:number) => {
       const scale = 1/(1+(car+u)*.18);
-      return [(-distance+v*.86)*scale,(distance*slope+v*.26-h)*scale]
+      return [(-distance+v*.97)*scale,(distance*slope+v*.19-h)*scale]
         .map(n=>n.toFixed(2)).join(" ");
     };
     const side = (a:number,b:number,low:number,high:number,v=11) =>
@@ -16,25 +16,25 @@ export const Train = memo(function Train({ distance, slope }: { distance: number
       `M${p(a,-w,h)}L${p(b,-w,h)}L${p(b,w,h)}L${p(a,w,h)}Z`;
     const face = (v:number,w:number,low:number,high:number) =>
       `M${p(0,v,low)}L${p(0,w,low)}L${p(0,w,high)}L${p(0,v,high)}Z`;
-    const glass = Array.from({length:9},(_,i)=>side(.038+i*.105,.12+i*.105,12,21)).join("");
+    const glass = Array.from({length:9},(_,i)=>side(.038+i*.105,.117+i*.105,12,20)).join("");
     const doors = [.13,.445,.76].map(u=>side(u,u+.105,5,23)).join("");
     return <g key={car}>
       <path d={top(0,1,0,14)} fill="#243448" opacity=".46"/>
       <path d={side(0,1,1,24,9)} fill="#344455"/>
-      <path d={side(0,.982,4,25)} fill="#abbcca"/>
+      <path d={side(0,.97,4,25)} fill="#bfccd0"/>
       <path d={side(0,.982,22,25)+side(0,.982,9,11)} fill="#dce5e6"/>
-      <path d={side(0,.982,6,9)} fill="#ba5847"/>
+      <path d={side(0,.982,6,9)} fill="#477c9d"/>
       <path d={doors} opacity=".27" fill="#52677b"/>
-      <path d={glass} fill="#29445e"/>
+      <path d={glass} fill="#435f76"/>
       <path d={glass} fill="#ffe3a7" opacity="var(--night,0)"/>
-      <path d={top(0,.982,25,11)} fill="#edf0ea"/>
-      <path d={top(.15,.39,25,7)+top(.62,.86,25,7)} fill="#9bafbd"/>
+      <path d={top(0,.982,25,11)} fill="#dadfdc"/>
+      <path d={top(.15,.39,25,7)+top(.62,.86,25,7)} fill="#adbcc2"/>
       <path d={top(.16,.38,26,6)+top(.63,.85,26,6)} fill="#cbd6db"/>
       {!car && <>
         <path d={face(-11,11,3,25)} fill="#8197a9"/>
         <path d={face(-10,10,8,24)} fill="#20364b"/>
         <path d={face(-9,-.5,12,21)+face(.5,9,12,21)} fill="#46637c"/>
-        <path d={face(-11,11,6,9)} fill="#c75e46"/>
+        <path d={face(-11,11,6,9)} fill="#477c9d"/>
         <path d={face(-9,-5,7,9)+face(5,9,7,9)} fill="#fff7ce"/>
         <path d={face(-4,4,22,23)} fill="#ffa961"/>
       </>}
@@ -42,33 +42,47 @@ export const Train = memo(function Train({ distance, slope }: { distance: number
   });
 });
 
-const paint = ["#eee7db","#486783","#c0ccd2","#995f50"];
-// On the bridge the visible end is the nose inbound and the boot outbound.
-export function Car({index, bridge=false, inbound=false, slope=0}:{
-  index:number; bridge?:boolean; inbound?:boolean; slope?:number;
+const paint=["#f0ece1","#43596b","#c3cccf","#a85c49","#e2e6e3","#667985"];
+
+// Side profile in local road coordinates. A separate visible end face
+// shows the bonnet when approaching and the tailgate when receding.
+export function Car({index,bridge=false,inbound=false,slope=0}:{
+  index:number;bridge?:boolean;inbound?:boolean;slope?:number;
 }) {
-  const roof = index%3===1 ? 10 : 8;
-  const depth = bridge ? 5 : 2;
-  const rise = bridge ? 3 : 2.6;
-  const p = (x:number,z:number,back=false) =>
-    [x+(back?-depth:0), slope*x-z-(back?rise:0)].join(" ");
-  const panel = (x:number,z:number,y:number,h:number) =>
-    `M${p(x,z)}L${p(y,h)}L${p(y,h,true)}L${p(x,z,true)}Z`;
-  const nose = bridge ? inbound : index%2===1;
-  return <g>
-    <ellipse cx="-1" cy="-1" rx="14" ry="2.2" fill="#182739" opacity=".42" transform={`rotate(${Math.atan(slope)*180/Math.PI})`}/>
-    <g className="car-body" fill={paint[index%paint.length]}>
-      <path d={panel(-11,1,-11,4)+panel(-11,4,-8,5)+panel(-8,5,-4,roof)+panel(-4,roof,5,roof)+panel(5,roof,8,5)+panel(8,5,11,4)}/>
-      <path d={`M${p(-11,1)}L${p(-11,4)}L${p(-8,5)}L${p(-4,roof)}L${p(5,roof)}L${p(8,5)}L${p(11,4)}L${p(11,1)}Z`}/>
+  const suv=index%3===1;
+  const left=bridge?inbound:index%2===1;
+  const depth=bridge?7:2.5;
+  const rise=bridge?4.1:3.3;
+  const front=left?-1:1;
+  const color=paint[index%paint.length];
+  const roof=suv?9.5:8;
+  const back=suv?9:6;
+  const size=bridge?1.07:1.45;
+  const end=left?-8:suv?-11:-9;
+  const corner=left?-3:-back;
+  return <g transform={`matrix(${size} ${slope*size} 0 ${size} 0 0)`}>
+    <ellipse cx={-depth*.45} cy="-1.4" rx={12+depth*.55} ry="2.6" fill="#162d41" opacity=".4"/>
+    <g className="car-body" fill={color}>
+      <path d={`M-12 -1l${-depth} ${-rise}v-3L${end-depth} ${-5-rise}L${corner-depth} ${-roof-rise}h${3+back}l${depth} ${rise}L12 -4v3Z`}/>
+      <path d={`M-12 -4L${-12-depth} ${-4-rise}L${end-depth} ${-5-rise}L${end} -5Z`} fill="white" opacity=".32"/>
+      <path d={`M${corner} ${-roof}l${-depth} ${-rise}h${3+back}l${depth} ${rise}Z`} fill="#f2f6f6" opacity=".49"/>
+      <path d={`M${end} -5l${-depth} ${-rise}L${corner-depth} ${-roof-rise}L${corner} ${-roof}Z`} fill="#425e75"/>
+      <path d={`M-12 -1l${-depth} ${-rise}v-3l${depth} ${rise}Z`} fill="#182c40" opacity=".42"/>
+      <g transform={`scale(${-front} 1)`}>
+        <path d={`M-12 -1.4Q-13 -4.7 -8 -5L-4 ${1-roof}Q-3 ${-roof} -1 ${-roof}H${back-1}Q${back} ${-roof} ${back+1} ${1-roof}L11 -5Q12 -4 12 -1.4Z`}/>
+        <path d={`M-7 -5L-3 ${.8-roof}H0V-5Z M1 -5V${.8-roof}H${back-.3}L${suv?10:8} -5Z`} fill="#253f57"/>
+        <path d="M-11 -4.6H10" stroke="#fff" strokeWidth=".55" opacity=".65"/>
+        <path d="M-12 -3.3h2.6" stroke="#ffefc4" strokeWidth="1.3"/>
+        <path d="M10 -3.6h2" stroke="#d24e3c" strokeWidth="1.5"/>
+      </g>
     </g>
-    <path d={panel(-4,roof,5,roof)+panel(-11,4,-8,5)} fill="white" opacity=".46"/>
-    <path d={panel(-11,1,-11,4)} fill="#1b3141" opacity=".4"/>
-    <path d={panel(-8,5,-4,roof)} fill="#415971"/>
-    <path d={[-6,1].map(x=>`M${p(x,5)}L${p(x+5,5)}L${p(x+4,roof-.6)}L${p(x+2,roof-.6)}Z`).join("")} fill="#243c52"/>
-    {[-7,7].map(x=><circle key={x} cx={x} cy={slope*x-1} r="1.85" fill="#223140"/>)}
-    <path d={panel(-11,2,-11,3.4)} fill={nose?"#fff1b7":"#f56851"}/>
+    {[-7.5,7.5].map(x=><g key={x}>
+      <circle cx={x} cy="-1.65" r="2.1" fill="#233347"/>
+      <circle cx={x} cy="-1.65" r="1.05" fill="#97a6ac"/>
+    </g>)}
+    <path d={`M-12 -3l${-depth*.24} ${-rise*.24} M${-12-depth} ${-3-rise}l${depth*.24} ${rise*.24}`} stroke={left?"#fff4c6":"#fa694e"} strokeWidth="1.4"/>
     <g className="headlights">
-      <circle cx={nose?-11:11} cy={slope*(nose?-11:11)-3} r="1.6" fill="#fff7c5"/>
+      <circle cx={front*12} cy="-3" r="1.55" fill="#fff7c5"/>
     </g>
   </g>;
 }

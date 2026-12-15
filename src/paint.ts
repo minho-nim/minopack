@@ -68,11 +68,38 @@ function skyLayers(ctx:CanvasRenderingContext2D, edge:Uint16Array, phone:boolean
 
 // Rasterise once on load or rotation. Only the visible band and a small
 // backing strip are kept for each layer. No per-frame pixel reads.
-export function paint(image:HTMLImageElement, phone:boolean, dayIndex:number, seasonal:{image:HTMLImageElement,opacity:number}[]) {
+export function paint(image:HTMLImageElement, phone:boolean, dayIndex:number, seasonal:{image:HTMLImageElement,opacity:number}[], skyline:HTMLImageElement|null) {
   const w=image.naturalWidth,h=image.naturalHeight;
   const [red,green,blue,grey]=foliage(dayIndex);
   const edges=scanlines(phone,w,h);
   const cuts=[new Uint16Array(w), ...edges, new Uint16Array(w).fill(h)];
+  // Register the Yongsan shore at the waterline in each composition.
+  // The portrait river is deeper, so Nodeul gets its own vertical scale.
+  const shore=surface(w,h);
+  const bank=phone?840:545, topEdge=phone?770:436, bottomEdge=phone?918:626;
+  if (skyline) {
+    shore.drawImage(skyline,0,436,phone?1450:1672,109,0,topEdge,w,bank-topEdge);
+    const left=phone?569:1130;
+    shore.drawImage(skyline,1130,545,542,81,left,bank,w-left,bottomEdge-bank);
+    const fade=shore.createLinearGradient(0,topEdge,0,bottomEdge);
+    fade.addColorStop(0,"transparent");
+    fade.addColorStop(phone ? .12 : .055,"black");
+    fade.addColorStop(.85,"black");
+    fade.addColorStop(1,"transparent");
+    shore.globalCompositeOperation="destination-in";
+    const edge=shore.createLinearGradient(left,0,left+28,0);
+    edge.addColorStop(0,"transparent");
+    edge.addColorStop(1,"black");
+    shore.save();
+    shore.beginPath();
+    shore.rect(left,bank,28,bottomEdge-bank);
+    shore.clip();
+    shore.fillStyle=edge;
+    shore.fillRect(left,bank,28,bottomEdge-bank);
+    shore.restore();
+    shore.fillStyle=fade;
+    shore.fillRect(0,topEdge,w,bottomEdge-topEdge);
+  }
   return cuts.slice(0,-1).map((top,index)=>{
     const bottom=cuts[index+1];
     const start=Math.min(...top);
@@ -99,6 +126,9 @@ export function paint(image:HTMLImageElement, phone:boolean, dayIndex:number, se
       }
       ctx.restore();
     }
+    if(skyline && index>0 && start<bottomEdge) {
+      ctx.drawImage(shore.canvas,0,-start);
+    }
     const canvas=ctx.canvas;
     canvas.style.top=start/h*100+"%";
     canvas.style.height=(end-start)/h*100+"%";
@@ -108,14 +138,16 @@ export function paint(image:HTMLImageElement, phone:boolean, dayIndex:number, se
     for (let x=0;x<w;x++) {
       const first=top[x]-start, last=bottom[x]-start;
       // Restrict the seasonal tint to vegetation, preserving glass and blue water.
-      for (let y=Math.max(first,1220-start);phone && y<last;y++) {
+      for (let y=first;y<last;y++) {
+        const island=skyline && x>(phone?590:1160) && y+start>=bank && y+start<(phone?894:597);
+        if (!island && (!phone || y+start<1220)) continue;
         const i=(y*w+x)*4, p=data.data;
         const r=p[i],g=p[i+1],b=p[i+2];
         const hill=index===1 && x/w>.55 && x/w<.82;
         const mask=clamp((g-r-3)/16)*clamp((g-b+(hill?26:4))/15);
         if (!mask) continue;
         const mean=(r+g*2+b)/4;
-        const scale=mask*(hill ? .58 : 1);
+        const scale=mask*(island ? .82 : hill ? .58 : 1);
         p[i]+=scale*(red+(mean-r)*grey);
         p[i+1]+=scale*(green+(mean-g)*grey);
         p[i+2]+=scale*(blue+(mean-b)*grey);

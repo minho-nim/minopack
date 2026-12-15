@@ -1,44 +1,77 @@
 import {Car} from "./Vehicles";
-// Both decks converge on the same vanishing point as the centre railway.
-// Coordinates are in source painting pixels, before the panorama moves.
-export function Bridge({phone,front}:{phone:boolean;front:boolean}) {
-  const origin = phone ? 945 : 664, slope = phone ? .32 : .252;
-  const vanishing=phone?436:636;
-  const landing=phone?367:538;
-  const end=phone?396:582;
-  const offset=front?26:-23;
-  const y=(x:number,d:number)=>origin-slope*x+d*(1-x/vanishing);
+import type {ReactNode} from "react";
 
-  // A tapered strip keeps the same perspective as the railway, even on land.
+// The painting already contains the far rail, gantries and truss. Only
+// their near faces cross in front of the train. The two-way road sits
+// entirely on the river-facing side of the railway.
+export function Bridge({phone,origin,slope,vanishing,children}:{
+  phone:boolean;origin:number;slope:number;vanishing:number;children:ReactNode;
+}) {
+  const landing=phone?367:538;
+  const end=phone?384:564;
+  const y=(x:number,d:number)=>origin-slope*x+d*(1-x/vanishing);
   const strip=(a:number,b:number,to=end,from=0)=>
     `M${from} ${y(from,a)}L${to} ${y(to,a)}L${to} ${y(to,b)}L${from} ${y(from,b)}Z`;
+  const posts=phone?[[83,861],[176,847]]:[[119,561],[256,545]];
+  const start=phone?209:308;
+  const bays=phone?14:18;
+  const top=(x:number)=>y(x,13)-(phone?45:49)*(landing+22-x)/(landing+22-start);
+  const edge=(i:number)=>start+(landing-start)*(1-Math.exp(-1.12*i/bays))/(1-Math.exp(-1.12));
   return <g>
-    {!front && <g>
-      <path d={strip(-36,42,end)} fill="#b8b6aa"/>
-      <path d={strip(-12,16,end)} fill="#726e68"/>
-      <path fill="#a59a87" d={Array.from({length:108},(_,i)=>{
-        const x=vanishing*(1-Math.exp(-i*.022));
-        const k=1-x/vanishing;
-        return `M${x-8*k} ${y(x,-6)}l${16*k} ${12*k}h${4*k}l${-16*k} ${-12*k}Z`;
-      }).join("")}/>
-      {[-6,5].map(d=><path key={d} d={strip(d,d+1.7,end)} fill="#dce1de"/>)}
-    </g>}
-    <path d={strip(offset-10,offset+12)} fill="#748595"/>
-    <path fill="#deded3" d={Array.from({length:48},(_,i)=>{
-      const at=(n:number)=>vanishing*(1-Math.exp(-n*.05));
-      return strip(offset,offset+1.25,at(i+.48),at(i));
+    <path d={strip(-9,11)} fill="#736f69"/>
+    <path d={strip(-7,7)} fill="#857f75"/>
+    <path fill="#a69d89" d={Array.from({length:85},(_,i)=>{
+      const x=vanishing*(1-Math.exp(-i*.029));
+      const k=1-x/vanishing;
+      return `M${x-10*k} ${y(x,-4)}l${20*k} ${8*k}h${4*k}l${-20*k} ${-8*k}Z`;
     }).join("")}/>
-    {[-10,10].map(d=><path key={d} d={strip(offset+d-1,offset+d+1)} fill="#eee5ce"/>)}
-    <g transform={"translate("+vanishing+" "+y(vanishing,0)+")"}>
-      {[0,1,2,3].map(i=><g key={i} className="bridge-auto"
-        style={{animationDirection:front?"normal":"reverse",animationDelay:-(i*5.5+(front?1:3))+"s"}}>
-        <g transform={"translate("+(-vanishing)+" "+(slope*vanishing+offset+(i%2?5:-3))+")"}>
-          <Car index={i} bridge inbound={front} slope={-slope-offset/vanishing}/>
-        </g>
-      </g>)}
+    {[-5,4].map(d=><g key={d}>
+      <path d={strip(d,d+2.2)} fill="#4c535a"/>
+      <path d={strip(d,d+1.15)} fill="#ede4cf"/>
+    </g>)}
+    {children}
+    {posts.map(([x,t])=><g key={x}>
+      <path d={`M${x} ${t}V${y(x,12)}`} stroke="#a2b3b8" strokeWidth="4"/>
+      <path d={`M${x-.6} ${t}V${y(x,12)}`} stroke="#ede9dc" strokeWidth="2.3"/>
+    </g>)}
+    <g fill="none" strokeLinejoin="round">
+      {Array.from({length:bays},(_,i)=>{
+        const a=edge(i), b=edge(i+1), m=edge(i+.5);
+        const d=`M${a} ${y(a,13)}L${m} ${top(m)}L${b} ${y(b,13)}M${a} ${top(a)}L${b} ${top(b)}`;
+        const width=3.5*(1-i/(bays+4));
+        return <g key={i}>
+          <path d={d} stroke="#688e89" strokeWidth={width}/>
+          <path d={d} stroke="#c0cfa5" strokeWidth={width*.48}/>
+        </g>;
+      })}
     </g>
-    <path d={strip(offset+11,offset+16)} fill="#4e8298"/>
-    {front && <path d={`M${landing-5} ${y(landing-5,40)}l-2 6h9l-1 -8Z`} fill="#bab9ab"/>}
-    <path d={strip(offset+11,offset+12.6)} fill="#dce3db"/>
+    <path d={strip(10,17)} fill="#758e81"/>
+    <path d={strip(10,12)} fill="#d2dbbd"/>
+    <path d={strip(16,39)} fill="#748492"/>
+    <path fill="#d8c598" d={strip(26.5,27.5)}/>
+    {[17,37].map(d=><path key={d} d={strip(d,d+1)} fill="#d7d5ca"/>)}
+    <g transform={`translate(${vanishing} ${y(vanishing,0)})`}>
+      {[false,true].map(inbound=>{
+        const lane=inbound?35:23;
+        return [0,1,2,3].map(i=><g key={lane+"-"+i} className="bridge-auto"
+          style={{animationDirection:inbound?"normal":"reverse",animationDelay:-([0,4.6,11.5,16.3][i]+(inbound?2:4))+"s"}}>
+          <g transform={`translate(${-vanishing} ${slope*vanishing+lane})`}>
+            <Car index={i+(inbound?1:0)} bridge inbound={inbound} slope={-slope-lane/vanishing}/>
+          </g>
+        </g>);
+      })}
+    </g>
+    <path d={strip(37,57,landing)} fill="#405e72"/>
+    <path d={strip(39,53,landing)} fill="#628e91"/>
+    <path d={strip(40,44,landing)} fill="#456c7a"/>
+    <path d={strip(52,54,landing)} fill="#91aeac"/>
+    <path d={strip(55,58,landing)} fill="#354e67"/>
+    <path fill="#476d7d" d={Array.from({length:46},(_,i)=>{
+      const x=vanishing*(1-Math.exp(-i*.041));
+      return strip(42,53,x+2.3*(1-x/vanishing),x);
+    }).join("")}/>
+    <path d={strip(35,38)} fill="#96a9ac"/>
+    <path d={strip(35,36.4)} fill="#e7e1cc"/>
+    <path d={strip(37,39)} fill="#c3cbc5"/>
   </g>
 }

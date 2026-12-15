@@ -4,8 +4,8 @@ import {Bridge} from "./Bridge";
 // the vanishing point so the cars stay on the rails as they approach.
 function Rail({ portrait }: { portrait: boolean }) {
   const [width, height, x, y, slope] = portrait
-    ? [941, 1672, 436, 945, 0.32]
-    : [1672, 941, 636, 664, 0.252];
+    ? [941, 1672, 436, 939, 0.31]
+    : [1672, 941, 636, 658, 0.241];
   const id = portrait ? "phone" : "wide";
   const base = y - x * slope;
   return (
@@ -14,20 +14,20 @@ function Rail({ portrait }: { portrait: boolean }) {
       viewBox={`0 0 ${width} ${height}`}
       preserveAspectRatio="none"
     >
-      <Bridge phone={portrait} front={false}/>
-      <g transform={`translate(${x} ${base})`}>
-        <g
-          className="commuter"
-          onAnimationIteration={(event) => {
-            // Vary each crossing without resetting its position at the loop boundary.
-            const crossing = event.currentTarget.getAnimations()[0];
-            crossing?.updatePlaybackRate(0.82 + Math.random() * 0.36);
-          }}
-        >
-          <Train distance={x} slope={slope}/>
+      <Bridge phone={portrait} origin={y} slope={slope} vanishing={x}>
+        <g transform={`translate(${x} ${base})`}>
+          <g
+            className="commuter"
+            onAnimationIteration={(event) => {
+              // Vary each crossing without resetting its position at the loop boundary.
+              const crossing = event.currentTarget.getAnimations()[0];
+              crossing?.updatePlaybackRate(0.82 + Math.random() * 0.36);
+            }}
+          >
+            <Train distance={x} slope={slope}/>
+          </g>
         </g>
-      </g>
-      <Bridge phone={portrait} front/>
+      </Bridge>
     </svg>
   );
 }

@@ -16,13 +16,13 @@
 .boulevard {transform:translateY(calc(-3.2% * var(--depth)))}
 .sedan {animation:drive linear infinite}
 @keyframes drive {
-  0% {transform:translate(-24px,775px)}
-  15% {transform:translate(234px,797px)}
-  32% {transform:translate(526px,814px)}
-  50% {transform:translate(836px,824px)}
-  65% {transform:translate(1094px,823px)}
-  82% {transform:translate(1387px,812px)}
-  100% {transform:translate(1696px,789px)}
+  0% {transform:translate(-24px,775px) rotate(5deg)}
+  15% {transform:translate(234px,797px) rotate(4deg)}
+  32% {transform:translate(526px,814px) rotate(2.5deg)}
+  50% {transform:translate(836px,824px) rotate(1deg)}
+  65% {transform:translate(1094px,823px) rotate(-1deg)}
+  82% {transform:translate(1387px,812px) rotate(-3deg)}
+  100% {transform:translate(1696px,789px) rotate(-5deg)}
 }
 @media(orientation:portrait) {
   .bank.wide {display:none}
@@ -33,10 +33,10 @@
   .han {top:50.4%;height:10.5%;clip-path:polygon(47% 0,56% 0,56% 46%,100% 46%,100% 77%,43% 91%,16% 91%)}
 }
 @keyframes drive-tall {
-  from {transform:translate(-16px,1169px)}
-  28% {transform:translate(256px,1174px)}
-  50% {transform:translate(470px,1177px)}
-  to {transform:translate(958px,1171px)}
+  from {transform:translate(-16px,1169px) rotate(1deg)}
+  28% {transform:translate(256px,1174px) rotate(0.8deg)}
+  50% {transform:translate(470px,1177px) rotate(0deg)}
+  to {transform:translate(958px,1171px) rotate(-1deg)}
 }
 @media(prefers-reduced-motion:reduce) {.sedan {display:none}}
 body:not([data-sky-ready]) :is(.offices path,.headlights,.han g) {transition:none}

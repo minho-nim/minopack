@@ -15,9 +15,9 @@ export function Landscape({speed,dayIndex}:{speed:number,dayIndex:number}) {
       const id=++request;
       const phone=media.matches;
       const suffix=phone?"-phone.webp":".webp";
-      async function plate(name:string) {
+      async function plate(name:string,ext=suffix) {
         const image=new Image();
-        image.src=import.meta.env.BASE_URL+name+suffix;
+        image.src=import.meta.env.BASE_URL+name+ext;
         await image.decode();
         return image;
       }
@@ -25,12 +25,13 @@ export function Landscape({speed,dayIndex}:{speed:number,dayIndex:number}) {
         node.removeAttribute("data-painted");
       try {
         const base=plate("seoul");
+        const shore=plate("yongsan",".webp").catch(()=>null);
         const seasonal=await Promise.all(seasonLayers(dayIndex).map(async ({name,opacity})=>({
           image:await (name==="seoul"?base:plate(String(name))),opacity:Number(opacity)
         })));
-        const source=await base;
+        const [source,skyline]=await Promise.all([base,shore]);
         if (id!==request) return;
-        const layers=paint(source,phone,dayIndex,seasonal);
+        const layers=paint(source,phone,dayIndex,seasonal,skyline);
         node.dataset.phone=String(phone);
         layers.forEach(({canvas,clouds},i)=>{
           const layer=node.children[i];
