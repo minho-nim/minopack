@@ -3,7 +3,7 @@ import {X,LampDesk,Smartphone} from "lucide-react";
 
 type Props={
   studio:RefObject<HTMLElement|null>;brightness:number;angle:number;kelvin:number;
-  update:(key:"lamp"|"angle"|"kelvin",value:number)=>void;
+  update:(key:"lamp"|"angle"|"kelvin",value:number,extra?:{lamp?:number;kelvin?:number})=>void;
   quiet:boolean;
 };
 
@@ -67,12 +67,11 @@ export function DeskControls({studio,brightness,angle,kelvin,update,quiet}:Props
         <input aria-label={title} type="range" min={min} max={max} step={step} value={value}
           style={{"--fill":100*(value-min)/(max-min)+"%"} as CSSProperties}
           aria-valuetext={value+unit} onChange={e=>{
-            if(key!=="lamp"&&!brightness)update("lamp",50);
-            update(key,e.currentTarget.valueAsNumber);
+            update(key,e.currentTarget.valueAsNumber,key!=="lamp"&&!brightness?{lamp:50}:{});
           }}/>
       </label>)}
     <footer><button onClick={()=>update("lamp",brightness?0:50)}>{brightness?"끄기":"켜기"}</button>
-      <button onClick={()=>{update("angle",0);update("kelvin",3200)}}>방향·색 초기화</button>
+      <button onClick={()=>{update("angle",0,{kelvin:3200})}}>방향·색 초기화</button>
     </footer>
     {enabled&&<button className="tilt" aria-pressed={tilt} onClick={toggle}><Smartphone size={16}/>기울기에 따라 시점 이동<span>{tilt?"켬":"끔"}</span></button>}
     {notice&&<small role="status">{notice}</small>}

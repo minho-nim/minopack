@@ -102,3 +102,9 @@ test("메모를 포함할 때만 고정한 장을 복원하고 잘못된 장 번
  replaceSettings(storage,entries({...data,bookmark:undefined},true));
  assert.equal(storage.getItem(keys.bookmark),null);
 });
+
+test("작업실 폴더는 중복을 제거하고 등록된 앱만 백업에서 불러온다",()=>{
+ const folders=[{name:"생활",ids:["valumin","valumin","없는 앱"]},{name:"생활",ids:["nutrifit"]},{name:"",ids:[]}];
+ const data=snapshot({...settings,kit:{...kit,folders}},memory(),false);
+ assert.deepEqual(parseBackup(data,kit.pinned).kit.folders,[{name:"생활",ids:["valumin"]}]);
+});

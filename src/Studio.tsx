@@ -1,3 +1,5 @@
+import {startMusic,genres,type Genre} from "./roomMusic";
+import {SwingLamp,MovingCup} from "./DeskMotion";
 import {Notebook} from "./Notebook";
 import {Ambience} from "./Ambience";
 import {AudioLines} from "lucide-react";
@@ -10,15 +12,15 @@ import {useMonitor} from "./useMonitor";
 import {DeskControls} from "./DeskControls";
 import {Curtain} from "./Curtain";
 import {FocusCup} from "./FocusCup";
-import {matchesApp} from "./appSearch.mjs";
+import {MonitorLibrary,type LibraryProps} from "./MonitorLibrary";
 import {keys} from "./backup.mjs";
 import {DeskSlider} from "./DeskSlider";
 import {readStudio,wallpaper} from "./studioLevels.mjs";
-import {apps,type AppInfo} from "./data";
+
 import { useLayoutEffect, useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import {
-  Star, Palette, ArrowUp, Ellipsis,
+  Palette, ArrowUp, Ellipsis,
   Blinds,
   Coffee,
   LampDesk,
@@ -36,6 +38,7 @@ import "./workroom.css";
 import {DeskFinish} from "./DeskFinish";
 import "./finish.css";
 import "./routines.css";
+import "./desktop.css";
 
 const levelsKey=keys.studio;
 
@@ -50,45 +53,7 @@ export function moveToStudio(open: boolean) {
   });
 }
 
-// Soft, overlapping bell tones. Start audio only in response to a speaker press.
-function startMusic(ctx: AudioContext, volume:number, slow:boolean, pulse:(strength:number)=>void) {
-  const output=ctx.createGain();
-  output.gain.value=volume/100;
-  output.connect(ctx.destination);
-  let loop:number;
-  const chords = [
-    [50, 57, 61, 66, 69],
-    [47, 54, 57, 62, 66],
-    [43, 50, 54, 59, 62],
-    [45, 52, 55, 59, 64],
-  ];
-  let step = 0;
-  function play() {
-    const chord = chords[Math.floor(step / 8) % chords.length];
-    const pattern=slow?[0, 3, 1, 2, 4, 1, 2, 3]:[0, 2, 3, 1, 4, 3, 2, 1];
-    const pitch = chord[pattern[step++ % 8]] - (slow?12:0);
-    const tone = ctx.createOscillator(),
-      gain = ctx.createGain(),
-      now = ctx.currentTime;
-    tone.frequency.value = 440 * Math.pow(2, (pitch - 69) / 12);
-    gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(0.055, now + 0.09);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 3);
-    tone.connect(gain).connect(output);
-    tone.start();
-    if(volume) pulse(Math.sqrt(volume/100)*(1.35-pitch/100));
-    tone.stop(now + 3);
-    loop=window.setTimeout(play,slow?1050:650);
-  }
-  play();
-  return {
-    changeVolume(value:number){volume=value;output.gain.setTargetAtTime(value/100,ctx.currentTime,.035)},
-    changeTempo(value:boolean){slow=value},
-    close(){clearTimeout(loop);void ctx.close()}
-  };
-}
-
-type StudioProps = {
+type StudioProps = LibraryProps & {
   updateNotice: ReactNode;
   sky:{kind:string;strength:number;cloud:number;crosswind:number};
   damp:number;
@@ -99,29 +64,25 @@ type StudioProps = {
   wind: number;
   still: boolean;
   calm: boolean;
-  pinned: AppInfo[];
   onSort:(ids:string[])=>void;
-  onPin:(id:string)=>void;
-  link: (app: AppInfo) => ReactNode;
 };
 
-export function Studio({ updateNotice, weather, sky, damp, power, phase, time, wind, still, calm, pinned, onSort, onPin, link }: StudioProps) {
+export function Studio({ updateNotice, weather, sky, damp, power, phase, time, wind, still, calm, recent,folders,saveFolders,pinned, onSort, onPin, link }: StudioProps) {
   const decor=useRef<HTMLDialogElement>(null);
   const section = useRef<HTMLElement>(null),
     dialog = useRef<HTMLDialogElement>(null);
   const player = useRef<ReturnType<typeof startMusic>>(undefined);
   const [volume,setVolume]=useState(60);
+  const [genre,setGenre]=useState<Genre>("피아노");
   const [slow,setSlow]=useState(false);
   const {monitor,openMonitor,closeMonitor,resetMonitor}=useMonitor(still);
   const focusTimer=useRef<HTMLDialogElement>(null);
   const [query,search]=useState("");
-  const [category,setCategory]=useState("전체");
+  const [libraryKey,resetLibrary]=useState(0);
   const [tools,setTools]=useState(false);
   const sound=useRef<HTMLDialogElement>(null);
   const [ambient,setAmbient]=useState(false);
-  const ordered=[...pinned,...apps.filter(a=>!pinned.includes(a))];
-  const results=ordered.filter(a=>(category==="전체"||category===a.category)&&matchesApp(a,query));
-  function resetSearch(){search("");setCategory("전체")}
+  function resetSearch(){search("");resetLibrary(k=>k+1)}
   const [levels,setLevels]=useState(()=>{
     try{return readStudio(JSON.parse(localStorage.getItem(levelsKey)??"null"))}
     catch{return readStudio(null)}
@@ -137,9 +98,9 @@ export function Studio({ updateNotice, weather, sky, damp, power, phase, time, w
   const brightness=focusLamp&&running?Math.max(lamp,75):lamp;
   const lit=brightness>0;
   const drawn=curtain>0;
-  const update=(key:"lamp"|"curtain"|"angle"|"kelvin",value:number)=>{
+  const update=(key:"lamp"|"curtain"|"angle"|"kelvin",value:number,extra:{lamp?:number;kelvin?:number}={})=>{
     if(key==="lamp")setFocusLamp(false);
-    if(view[key]!==value)change({...view,[key]:value});
+    if(view[key]!==value||Object.keys(extra).length)change({...view,...extra,[key]:value});
   };
   const cycleLamp=()=>update("lamp",brightness<50?50:brightness<100?100:0);
   const cycleCurtain=()=>update("curtain",drawn?0:100);
@@ -191,7 +152,7 @@ export function Studio({ updateNotice, weather, sky, damp, power, phase, time, w
           {opacity:strength,transform:"scale(1.03)",offset:.15},
           {opacity:0,transform:"scale(1.6)"}
         ],600));
-      });
+      },genre);
       music(true);
       await ctx.resume();
     } catch {
@@ -285,7 +246,7 @@ export function Studio({ updateNotice, weather, sky, damp, power, phase, time, w
       label: "음악",
       id: "speaker",
       icon: playing ? Volume2 : VolumeX,
-      run: toggleMusic,
+      run: ()=>{setTools(false);void toggleMusic()},
       pressed: playing,
     },
     {
@@ -314,12 +275,16 @@ export function Studio({ updateNotice, weather, sky, damp, power, phase, time, w
             residue={damp} strength={sky.strength} wind={sky.crosswind} quiet={still} power={power} calm={calm}/>}
           <div className="window-post" aria-hidden="true"/>
           <div className="interior">
+            <i className="arm-cover" aria-hidden="true"/>
+            <MovingCup/>
             <DeskFinish {...view}/>
             <div className="sill" aria-hidden="true"/>
             <i className="desk-sun" aria-hidden="true"/>
             <div className="air"><div className="morning-light" /></div>
           </div>
+          <SwingLamp angle={angle}/>
           <Curtain value={curtain} change={v=>update("curtain",v)} cycle={cycleCurtain} still={still} power={power} wind={wind} crosswind={sky.crosswind} wet={sky.strength}/>
+          <MovingCup lift mug={view.mug}/>
           <div className="light-pool" aria-hidden="true">
             <i className="key-light"/><i className="paper-light"/><i className="cup-light"/>
           </div>
@@ -389,6 +354,11 @@ export function Studio({ updateNotice, weather, sky, damp, power, phase, time, w
         <DeskControls studio={section} brightness={brightness} angle={angle} kelvin={kelvin}
           update={update} quiet={power||still}/>
         {playing && <div className="desk-mixer" role="group" aria-label="작업실 음악">
+          <select aria-label="음악 장르" value={genre} onChange={e=>{
+            const next=e.target.value as Genre;
+            player.current?.select(next);
+            setGenre(next);
+          }}>{genres.map(g=><option key={g}>{g}</option>)}</select>
           <button aria-label="느린 연주" aria-pressed={slow} onClick={()=>{
             player.current?.changeTempo(!slow);
             setSlow(!slow);
@@ -400,6 +370,8 @@ export function Studio({ updateNotice, weather, sky, damp, power, phase, time, w
               setVolume(value);
             }}/>
           <span>{volume}%</span>
+          <button aria-label="공간음 조절" aria-pressed={ambient} onClick={()=>sound.current?.showModal()}><AudioLines size={18}/></button>
+          <button aria-label="음악 정지" onClick={silence}><X size={18}/></button>
         </div>}
         {updateNotice}
         {saveError && !audioError && <p role="alert">작업실 설정을 이 기기에 저장할 수 없어요.</p>}
@@ -422,11 +394,11 @@ export function Studio({ updateNotice, weather, sky, damp, power, phase, time, w
           if(e.key==="Escape"&&query){
             e.preventDefault();
             search("");
-            monitor.current?.querySelector("input")?.focus();
+            monitor.current?.querySelector<HTMLInputElement>(".monitor-search input")?.focus();
           }
           if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){
             e.preventDefault();
-            const input=monitor.current?.querySelector("input");
+            const input=monitor.current?.querySelector<HTMLInputElement>(".folder-form>input")??monitor.current?.querySelector<HTMLInputElement>(".monitor-search input");
             input?.focus();
             input?.select();
           }
@@ -435,7 +407,7 @@ export function Studio({ updateNotice, weather, sky, damp, power, phase, time, w
         <section className="tool-layout">
           <aside><RiverArch/><time>{time}</time><span>서울　·　한강 작업실</span></aside>
           <article>
-          <h1>전체 앱</h1>
+          <h1>작업실 앱</h1>
           <button className="close-tools" aria-label="모니터 닫기" onClick={closeMonitor}><X/></button>
           <label className="monitor-search">
             <Search/>
@@ -445,23 +417,10 @@ export function Studio({ updateNotice, weather, sky, damp, power, phase, time, w
                 if(e.nativeEvent.isComposing)return;
                 const first=monitor.current?.querySelector<HTMLAnchorElement>(".launch");
                 if(e.key==="ArrowDown"){e.preventDefault();first?.focus()}
-                if(e.key==="Enter"&&results.length===1)first?.click();
+                if(e.key==="Enter"&&monitor.current?.querySelectorAll("ol .launch").length===1)first?.click();
               }}/>
           </label>
-          <nav aria-label="앱 분류">
-            {["전체",...new Set(apps.map(a=>a.category))].map(name=>
-              <button key={name} aria-pressed={category===name} onClick={()=>setCategory(name)}>{name}</button>)}
-          </nav>
-          <p className="pin-help">내 앱 첫 4개가 모니터에 표시돼요.</p>
-          <ol>
-            {results.map(app=><li key={app.id}>
-              {link(app)}
-              <button className="pin-app" aria-pressed={pinned.includes(app)}
-                aria-label={app.name+(pinned.includes(app)?" 내 앱에서 빼기":" 내 앱에 담기")}
-                onClick={()=>onPin(app.id)}><Star fill={pinned.includes(app)?"currentColor":"none"}/></button>
-            </li>)}
-          </ol>
-          {!results.length&&<p role="status">일치하는 앱이 없어요. <button onClick={resetSearch}>전체 앱 보기</button></p>}
+          <MonitorLibrary key={libraryKey} {...{recent,folders,saveFolders,pinned,onPin,link,query}} clear={()=>search("")}/>
           <a className="manage-apps" href="#/apps">전체 앱 관리 <LayoutGrid/></a>
           </article>
         </section>

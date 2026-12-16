@@ -1,3 +1,4 @@
+import {useCup} from "./DeskMotion";
 import {useEffect,useState,type RefObject} from "react";
 import {Coffee,Pause,Play,RotateCcw,X} from "lucide-react";
 import {clockText,durations,left,readFocus,toggleFocus} from "./focus.mjs";
@@ -16,6 +17,7 @@ type FocusProps={
   onRunning:(value:boolean)=>void;
 };
 export function FocusCup({presetPicker,dialog,light,setLight,onRunning}:FocusProps){
+  const cup=useCup();
   const [timer,setTimer]=useState(restore);
   const [now,tick]=useState(Date.now);
   const remaining=left(timer,now);
@@ -47,7 +49,7 @@ export function FocusCup({presetPicker,dialog,light,setLight,onRunning}:FocusPro
     return ()=>{clearTimeout(handle);observer.disconnect();document.removeEventListener("visibilitychange",sync)};
   },[timer]);
   return <>
-    <button className="object cup" aria-label="집중 타이머 열기" aria-haspopup="dialog"
+    <button {...cup} className="object cup" aria-label="집중 타이머 열기" aria-haspopup="dialog"
       data-running={running} onClick={()=>dialog.current?.showModal()}>
       <span data-active={!idle}>{idle?"집중 타이머":done?"집중 완료":(running?"":"일시정지 ")+text}</span>
       <svg className="steam" aria-hidden="true" viewBox="0 0 44 72">
