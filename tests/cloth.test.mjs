@@ -72,3 +72,22 @@ test("당긴 주름은 앞으로 나오고 레일은 고정되며 놓은 뒤 깊
  for(let i=0;i<360;i++)stepLinen(c,.75,null,dt);
  assert.ok(c.points.every(p=>Math.abs(p.z-p.restZ)<.5));
 });
+
+test("천을 들면 실 자체가 늘어나기보다 주름 사이가 먼저 접힌다",()=>{
+ const cloth=createLinen(400,585,true,.75);
+ const grip=pickThread(cloth,205,435);
+ for(let i=0;i<65;i++){
+  grip.y-=3;
+  stepLinen(cloth,.75,grip,dt);
+ }
+ function deformation(kind){
+  const links=cloth.constraints.filter(c=>c.kind===kind);
+  const strain=links.map(({p,q,length})=>
+    Math.abs(Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z)/length-1));
+  return strain.reduce((sum,n)=>sum+n,0)/links.length;
+ }
+ const stretch=deformation("stretch");
+ assert.ok(stretch<.05);
+ assert.ok(deformation("bend")>stretch);
+ assert.ok(deformation("shear")>stretch);
+});

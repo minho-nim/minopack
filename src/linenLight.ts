@@ -50,11 +50,7 @@ export function linenLight(canvas:HTMLCanvasElement){
         const t=k/6;
         grid.push(seams[j].map((a,i)=>{
           const b=seams[j+1][i];
-          // Resolve smaller cross folds where the cloth has shortened.
-          const lift=(a.restY-a.y)*(1-t)+(b.restY-b.y)*t;
-          const gathered=Math.min(1,Math.max(0,lift/height-.02)*3.2);
-          const roll=height*.048*gathered*Math.sin(i*1.68-.88*(j+t));
-          const z=a.z+(b.z-a.z)*t*t*(3-2*t)+roll;
+          const z=a.z+(b.z-a.z)*t*t*(3-2*t);
           return {x:(a.x+(b.x-a.x)*t)*scale,y:(a.y+(b.y-a.y)*t)*scale,z:z*scale,light:0};
         }));
       }

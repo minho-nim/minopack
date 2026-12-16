@@ -12,13 +12,22 @@ export function createLinen(width,height,phone,amount){
     i,j,u,x:0,y:0,z:0,vz:0,oz:0,restZ:0,vx:0,vy:0,ox:0,oy:0,restX:0,restY:0,
     invMass:i===0 ? 0 : i===16 ? .72 : 1
   })));
-  const points=seams.flat(),links=[];
+  // Distance-based cloth bending as in Müller, Ten Minute Physics #14.
+  // Use softer two-hop and diagonal links than warp/weft threads.
+  const points=seams.flat(),links=[],secondary=[];
   for(const p of points){
     const {i,j}=p;
-    if(i)links.push({p,q:seams[j][i-1],vertical:true});
-    if(j&&i)links.push({p,q:seams[j-1][i],vertical:false});
+    if(!i)continue;
+    if(i>1)secondary.push({p,q:seams[j][i-2],kind:"bend",compliance:.002});
+    if(j>1)secondary.push({p,q:seams[j-2][i],kind:"bend",compliance:.003});
+    if(j){
+      secondary.push({p,q:seams[j-1][i-1],kind:"shear",compliance:.00065});
+      secondary.push({p:seams[j-1][i],q:seams[j][i-1],kind:"shear",compliance:.00065});
+      links.push({p,q:seams[j-1][i],vertical:false,kind:"stretch",compliance:.000045});
+    }
+    links.push({p,q:seams[j][i-1],vertical:true,kind:"stretch",compliance:.000008});
   }
-  const cloth={width,height,phone,amount,seams,points,links};
+  const cloth={width,height,phone,amount,seams,points,links,constraints:[...secondary,...links]};
   restShape(cloth,amount,true);
   return cloth;
 }
@@ -42,10 +51,9 @@ function restShape(cloth,amount,reset){
       p.x=p.restX;p.y=p.restY;p.vx=p.vy=0;
     }
   }
-  for(const link of cloth.links){
+  for(const link of cloth.constraints){
     const {p,q}=link;
-    // Across the pleats there is extra fabric hidden in the folds.
-    link.limit=Math.hypot(p.restX-q.restX,p.restY-q.restY,p.restZ-q.restZ)*(link.vertical?1.015:1.12);
+    link.length=Math.hypot(p.restX-q.restX,p.restY-q.restY,p.restZ-q.restZ);
   }
 }
 
@@ -59,10 +67,35 @@ export function pickThread(cloth,x,y){
   return {point,x:point.x,y:point.y};
 }
 
-// Integrate at 120 Hz, then distribute excess tension between neighbours.
-// Compression is allowed: loose material can bunch up under the fingers.
+// XPBD, Macklin et al. (2016), Eq. 18. Accumulate the multiplier across
+// iterations of one time step, never across frames or different grips.
+function solveDistances(constraints,held,dt){
+  for(const c of constraints){
+    c.lambda=0;
+    c.alpha=c.compliance/(dt*dt);
+  }
+  for(let pass=0;pass<5;pass++){
+    for(let k=0;k<constraints.length;k++){
+      const c=constraints[pass%2?k:constraints.length-1-k];
+      const {p,q}=c;
+      const a=p===held?0:p.invMass,b=q===held?0:q.invMass;
+      if(!a&&!b)continue;
+      const x=p.x-q.x,y=p.y-q.y,z=p.z-q.z;
+      const d=Math.sqrt(x*x+y*y+z*z);
+      if(d<1e-6)continue;
+      // Unresolved microfolds let a thread shorten more readily than it stretches.
+      const alpha=d<c.length ? c.alpha*5 : c.alpha;
+      const delta=(c.length-d-alpha*c.lambda)/(a+b+alpha);
+      c.lambda+=delta;
+      const u=a*delta/d,v=b*delta/d;
+      p.x+=x*u;p.y+=y*u;p.z+=z*u;
+      q.x-=x*v;q.y-=y*v;q.z-=z*v;
+    }
+  }
+}
+
 export function stepLinen(cloth,amount,grip,dt){
-  const {points,links,height,width}=cloth;
+  const {points,constraints,height,width}=cloth;
   const rail=amount+(cloth.amount-amount)*Math.exp(-dt*14);
   if(cloth.amount!==amount)restShape(cloth,Math.abs(rail-amount)<.0002?amount:rail,false);
   const held=grip?.point;
@@ -70,48 +103,22 @@ export function stepLinen(cloth,amount,grip,dt){
   for(const p of points){
     if(!p.i)continue;
     p.ox=p.x;p.oy=p.y;p.oz=p.z;
-    // A hand lifts fabric towards the viewer. Compressed threads buckle
-    // along their original fold, while neighbouring threads carry the pull.
-    const above=cloth.seams[p.j][p.i-1];
-    const buckle=Math.max(0,p.restY-above.restY-(p.y-above.y));
-    const lift=held?Math.min(height*.17,Math.hypot(grip.x-held.restX,grip.y-held.restY)*.54):0;
-    const pull=held?lift*Math.exp(-.24*(p.j-held.j)**2-.095*(p.i-held.i)**2):0;
-    // Excess vertical length rolls across the pleats under a lifted hand.
-    const slackZ=Math.min(1,Math.max(0,(p.restY-p.y)/(height*.32)));
-    const roll=Math.sin(p.i*1.65+p.j*.83)*height*.047*slackZ;
-    const target=p.restZ+pull+roll+Math.sign(p.restZ)*buckle*.52;
-    p.z+=dt*(p.vz*Math.exp(-dt*10)+dt*(p===held?740:128)*(target-p.z));
     if(p===held){
+      // The hand draws one material point out of the window plane.
+      // All other points respond through the thread constraints.
+      const lift=Math.min(height*.18,Math.hypot(grip.x-p.restX,grip.y-p.restY)*.58);
+      p.z=p.restZ+lift;
       p.x=Math.max(0,Math.min(width,grip.x));
       p.y=Math.max(p.i*1.2,Math.min(p.restY*1.045,grip.y));
       continue;
     }
-    const slack=Math.max(0,p.restY-p.y);
-    const gravity=height*4.8*Math.min(1,slack/(height*.085));
-    p.x+=dt*(p.vx*drag+dt*42*(p.restX-p.x)*p.invMass);
-    p.y+=dt*(p.vy*drag+dt*(gravity+16*(p.restY-p.y)));
+    // The illustrated hanging pose is the equilibrium under gravity.
+    const gravity=Math.min(height*3.8,Math.max(0,p.restY-p.y)*52);
+    p.x+=dt*(p.vx*drag+dt*32*(p.restX-p.x)*p.invMass);
+    p.y+=dt*(p.vy*drag+dt*(gravity+12*(p.restY-p.y)));
+    p.z+=dt*(p.vz*drag+dt*105*(p.restZ-p.z));
   }
-  for(let pass=0;pass<5;pass++){
-    for(let k=0;k<links.length;k++){
-      const {p,q,limit,vertical}=links[pass%2?k:links.length-1-k];
-      const a=p===held?0:p.invMass,b=q===held?0:q.invMass;
-      if(!a&&!b)continue;
-      const dx=p.x-q.x,dy=p.y-q.y;
-      const dz=p.z-q.z;
-      const distance=Math.sqrt(dx*dx+dy*dy+dz*dz);
-      const pull=distance>limit?(1-limit/distance)*.85:0;
-      // Shear resistance carries small tugs before a thread goes taut.
-      let cx=dx*pull+(dx-p.restX+q.restX)*(vertical ? .038 : .009);
-      let cy=dy*pull+(dy-p.restY+q.restY)*(vertical ? .004 : .023);
-      if(vertical)cy=Math.min(cy,dy-1);
-      else cx=Math.min(cx,dx-1);
-      const cz=dz*pull+((p.z-p.restZ)-(q.z-q.restZ))*.012;
-      const share=a/(a+b);
-      p.z-=cz*share;q.z+=cz*(1-share);
-      p.x-=cx*share;p.y-=cy*share;
-      q.x+=cx*(1-share);q.y+=cy*(1-share);
-    }
-  }
+  solveDistances(constraints,held,dt);
   // Keep projected folds ordered even if a flick spans several cells.
   // Sweep outwards from the held thread so its position never slips.
   const {seams}=cloth;
