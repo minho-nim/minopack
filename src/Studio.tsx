@@ -1,4 +1,7 @@
-import {RoomDesign} from "./RoomDesign";
+import {Ambience} from "./Ambience";
+import {AudioLines} from "lucide-react";
+import {useRoomRoutine} from "./useRoomRoutine";
+import {RoomDesign,PresetPicker} from "./RoomDesign";
 import {MonitorDock} from "./MonitorDock";
 import {RainGlass} from "./RainGlass";
 import {MonitorWallpaper} from "./MonitorWallpaper";
@@ -31,6 +34,7 @@ import "./studio.css";
 import "./workroom.css";
 import {DeskFinish} from "./DeskFinish";
 import "./finish.css";
+import "./routines.css";
 
 const levelsKey=keys.studio;
 const noteKey = keys.note;
@@ -111,6 +115,8 @@ export function Studio({ updateNotice, weather, sky, power, phase, time, wind, s
   const [query,search]=useState("");
   const [category,setCategory]=useState("전체");
   const [tools,setTools]=useState(false);
+  const sound=useRef<HTMLDialogElement>(null);
+  const [ambient,setAmbient]=useState(false);
   const ordered=[...pinned,...apps.filter(a=>!pinned.includes(a))];
   const results=ordered.filter(a=>(category==="전체"||category===a.category)&&matchesApp(a,query));
   function resetSearch(){search("");setCategory("전체")}
@@ -118,19 +124,20 @@ export function Studio({ updateNotice, weather, sky, power, phase, time, wind, s
     try{return readStudio(JSON.parse(localStorage.getItem(levelsKey)??"null"))}
     catch{return readStudio(null)}
   });
-  const screen=wallpaper(levels.screen,phase);
+
   const [saveError,setSaveError]=useState(false);
   const [focusLamp,setFocusLamp]=useState(false);
   const [running,setRunning]=useState(false);
-  const {lamp,curtain,angle=0,kelvin=3200}=levels;
+  const {view,active,assign,change}=useRoomRoutine(levels,setLevels,time,running);
+  const screen=wallpaper(view.screen,phase);
+  const {lamp,curtain,angle=0,kelvin=3200}=view;
   const cool=(kelvin-2700)/3300;
   const brightness=focusLamp&&running?Math.max(lamp,75):lamp;
   const lit=brightness>0;
   const drawn=curtain>0;
   const update=(key:"lamp"|"curtain"|"angle"|"kelvin",value:number)=>{
     if(key==="lamp")setFocusLamp(false);
-    setLevels(prev=>
-    prev[key]===value?prev:{...prev,[key]:value});
+    if(view[key]!==value)change({...view,[key]:value});
   };
   const cycleLamp=()=>update("lamp",brightness<50?50:brightness<100?100:0);
   const cycleCurtain=()=>update("curtain",drawn?0:100);
@@ -239,6 +246,7 @@ export function Studio({ updateNotice, weather, sky, power, phase, time, wind, s
           ?.focus({ preventScroll: true });
       if(!active)node.querySelector<HTMLElement>("#desk-light")?.hidePopover?.();
       if (!active && player.current) silence();
+      if(changed&&!active)setAmbient(false);
     }
     sync();
     const firstFrame=requestAnimationFrame(sync);
@@ -319,7 +327,7 @@ export function Studio({ updateNotice, weather, sky, power, phase, time, wind, s
             strength={sky.strength} wind={sky.crosswind} quiet={still} power={power} calm={calm}/>}
           <div className="window-post" aria-hidden="true"/>
           <div className="interior">
-            <DeskFinish {...levels}/>
+            <DeskFinish {...view}/>
             <div className="sill" aria-hidden="true"/>
             <div className="air"><div className="morning-light" /></div>
           </div>
@@ -338,7 +346,10 @@ export function Studio({ updateNotice, weather, sky, power, phase, time, wind, s
               aria-pressed={a.pressed} hidden={a.id==="cup"&&running}>
               <span>{a.id==="speaker"&&playing?"정지":a.label}</span>
             </button>)}
-          <FocusCup dialog={focusTimer} light={focusLamp} setLight={setFocusLamp} onRunning={setRunning}/>
+          <FocusCup presetPicker={levels.presets.length?
+            <PresetPicker room={levels} label="집중 중" slot="focus" assign={assign}/>:
+            <p className="first-preset">꾸미기에서 프리셋을 저장하면 집중할 때 불러올 수 있어요.</p>}
+            dialog={focusTimer} light={focusLamp} setLight={setFocusLamp} onRunning={setRunning}/>
           <DeskSlider value={brightness} change={v=>update("lamp",v)} cycle={cycleLamp}/>
           {actions.filter(a=>a.id==="speaker"||a.id==="paper").map(({ id, label, run, pressed }) => (
             <button
@@ -380,6 +391,7 @@ export function Studio({ updateNotice, weather, sky, power, phase, time, wind, s
               {label}
             </button>
           ))}
+          <button aria-label="공간 소리" aria-pressed={ambient} onClick={()=>{setTools(false);sound.current?.showModal()}}><AudioLines/>공간음</button>
           <button aria-label="작업실 꾸미기" onClick={()=>{
             setTools(false);
             decor.current?.showModal();
@@ -409,9 +421,10 @@ export function Studio({ updateNotice, weather, sky, power, phase, time, wind, s
       <dialog className="decor" ref={decor} aria-label="작업실 꾸미기"
         onClose={()=>section.current?.querySelector<HTMLButtonElement>(".room-heading button:last-child")?.focus()}
         onClick={event=>{if(event.target===event.currentTarget)decor.current?.close()}}>
-        <RoomDesign room={levels} change={setLevels} phase={phase} failed={saveError}
-          apply={next=>{setFocusLamp(false);setLevels(next)}} close={()=>decor.current?.close()}/>
+        <RoomDesign room={view} time={time} active={active} assign={assign} change={change} phase={phase} failed={saveError}
+          apply={next=>{setFocusLamp(false);change(next)}} close={()=>decor.current?.close()}/>
       </dialog>
+      <Ambience dialog={sound} playing={ambient} setPlaying={setAmbient} kind={sky.kind} strength={sky.strength} wind={wind}/>
       <dialog ref={monitor} className="monitor-view room-catalog" aria-label="작업실 모니터"
         onCancel={e=>{e.preventDefault();closeMonitor()}}
         onClose={()=>{resetMonitor();resetSearch()}}

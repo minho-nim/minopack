@@ -9,12 +9,13 @@ function restore(){
 }
 
 type FocusProps={
+  presetPicker:React.ReactNode;
   dialog:RefObject<HTMLDialogElement|null>;
   light:boolean;
   setLight:(value:boolean)=>void;
   onRunning:(value:boolean)=>void;
 };
-export function FocusCup({dialog,light,setLight,onRunning}:FocusProps){
+export function FocusCup({presetPicker,dialog,light,setLight,onRunning}:FocusProps){
   const [timer,setTimer]=useState(restore);
   const [now,tick]=useState(Date.now);
   const remaining=left(timer,now);
@@ -62,6 +63,7 @@ export function FocusCup({dialog,light,setLight,onRunning}:FocusProps){
       <p role="status">{done?"집중을 마쳤어요. 잠깐 쉬어 가요.":running?"작업실을 나가도 이 탭에서 계속돼요.":idle?"집중할 시간을 골라 보세요.":"잠시 멈췄어요."}</p>
       <time role="timer">{text}</time>
       <progress value={timer.minutes*60000-remaining} max={timer.minutes*60000} aria-label="집중 진행률"/>
+      {presetPicker}
       <label><input type="checkbox" checked={light} onChange={e=>setLight(e.target.checked)}/>집중 중 스탠드 밝히기</label>
       <footer>
         {idle||done?durations.map(minutes=><button key={minutes} aria-pressed={minutes===timer.minutes}

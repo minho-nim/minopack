@@ -60,6 +60,11 @@ export function parseBackup(data,ids){
   check(data.note===undefined||typeof data.note==="string");
   const studio=readStudio(data.studio);
   checked(data.studio,readLevels(data.studio));
+  if(data.studio.routine!==undefined){
+    const value=data.studio.routine;
+    check(value&&typeof value==="object"&&!Array.isArray(value));
+    check(Object.entries(value).every(([slot,name])=>Object.hasOwn(studio.routine,slot)&&studio.routine[slot]===name));
+  }
   if(data.studio.presets!==undefined){
     check(Array.isArray(data.studio.presets)&&data.studio.presets.length===studio.presets.length);
     studio.presets.forEach(({name,room},i)=>{

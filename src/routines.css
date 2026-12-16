@@ -1,0 +1,18 @@
+.preset-picker,.sound-room label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;min-height:58px}
+.decor .preset-picker{border-top:1px solid #ffffff20}
+.decor .preset-picker small{margin:0}
+.preset-picker select{font:inherit;background:#213e50;color:inherit;width:60%;min-width:0;height:44px;border-radius:9px;border:1px solid #ffffff42;padding:0 8px}
+.preset-picker[data-current=true] span,.preset-picker[data-current=true] small{color:#ffcf95}
+.focus-cup label.preset-picker{margin:0 0 14px}
+.focus-cup select{background:#fffcf6;border-color:#bcae96}
+.focus-cup .first-preset{margin-bottom:18px}
+.sound-room input{flex:1;min-width:0;height:44px;accent-color:#ffd292}
+.sound-room label span{width:44px;text-align:right;font-variant-numeric:tabular-nums}
+#studio .sound-room article>.sound-toggle{width:100%;display:flex;justify-content:center;align-items:center;gap:8px;background:#ffd299;color:#152e40;border-radius:9px;text-decoration:none;margin:14px 0 5px;font-size:15px}
+@media(max-width:950px),(max-aspect-ratio:1/1){
+ #studio .desk-tools button{width:clamp(44px,11vw,74px);padding:4px;flex-direction:column;justify-content:center}
+}
+@media(max-width:470px){
+ #studio .desk-tools:not([hidden]){display:grid;grid-template-columns:repeat(4,64px);justify-items:center;border-radius:20px}
+ #studio .desk-tools button{width:60px}
+}

@@ -55,10 +55,34 @@ export function readStudio(raw) {
       presets.push({name,room:readLevels(item.room)});
     }
   }
-  return {...readLevels(raw),presets};
+  /** @type {Record<string,string>} */
+  const routine={};
+  for(const slot of ["day","evening","late","focus"]){
+    const name=raw?.routine?.[slot];
+    if(presets.some(p=>p.name===name))routine[slot]=name;
+  }
+  return {...readLevels(raw),presets,routine};
 }
 
 export function wallpaper(screen,phase){
   if(screen!=="자동")return screen??"노을";
   return phase==="night"?"밤":phase==="sunset"||phase==="afternoon"?"노을":"새벽";
+}
+
+export const periods=[
+  {id:"day",label:"아침·낮",hours:"06–18시"},
+  {id:"evening",label:"저녁",hours:"18–23시"},
+  {id:"late",label:"심야",hours:"23–06시"}
+];
+
+export function roomPeriod(time){
+  const hour=Number(time.split(":")[0]);
+  return hour>=6&&hour<18?"day":hour>=18&&hour<23?"evening":"late";
+}
+
+export function roomChoice(studio,time,running){
+  const scheduled=roomPeriod(time);
+  const slot=running&&studio.routine.focus?"focus":scheduled;
+  const preset=studio.presets.find(p=>p.name===studio.routine[slot]);
+  return {slot,preset};
 }

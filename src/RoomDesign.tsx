@@ -1,12 +1,12 @@
 import {useState} from "react";
 import {Check,Plus,Trash2,X} from "lucide-react";
-import {finishes,presetLimit,readLevels,readStudio,wallpaper} from "./studioLevels.mjs";
+import {periods,roomPeriod,finishes,presetLimit,readLevels,readStudio,wallpaper} from "./studioLevels.mjs";
 import {MonitorWallpaper} from "./MonitorWallpaper";
 
 type Room=ReturnType<typeof readStudio>;
-type Props={room:Room;change:(next:Room)=>void;apply:(next:Room)=>void;close:()=>void;phase:string;failed:boolean};
-export function RoomDesign({room,change,apply,close,phase,failed}:Props){
-  const [library,show]=useState(false);
+type Props={time:string;active:string;assign:(slot:string,name:string)=>void;room:Room;change:(next:Room)=>void;apply:(next:Room)=>void;close:()=>void;phase:string;failed:boolean};
+export function RoomDesign({active,time,assign,room,change,apply,close,phase,failed}:Props){
+  const [tab,show]=useState(0);
   const [name,setName]=useState("");
   const [remove,confirm]=useState("");
   const [status,say]=useState("");
@@ -18,10 +18,17 @@ export function RoomDesign({room,change,apply,close,phase,failed}:Props){
       <button aria-label="꾸미기 닫기" onClick={close}><X/></button>
     </div>
     <nav aria-label="꾸미기 메뉴">
-      {["디자인","내 프리셋"].map((label,i)=><button key={label} aria-pressed={library===!!i}
-        onClick={()=>{show(!!i);confirm("");say("")}}>{label}</button>)}
+      {["디자인","내 프리셋","시간대"].map((label,i)=><button key={label} aria-pressed={tab===i}
+        onClick={()=>{show(i);confirm("");say("")}}>{label}</button>)}
     </nav>
-    {!library ? <>
+    {tab===2 ? <>
+      <p>서울 시간 기준 · {time}</p>
+      {periods.map(({id,label,hours})=><PresetPicker key={id} room={room} label={label} slot={id}
+        hours={hours} active={roomPeriod(time)===id} assign={assign}/>)}
+      <p>{presets.length?"선택하지 않은 시간에는 직접 꾸민 작업실로 돌아와요.":"내 프리셋에서 작업실을 먼저 저장해 주세요."}</p>
+      {presets.length===0&&<button onClick={()=>show(1)}>프리셋 만들기</button>}
+    </> : tab===0 ? <>
+      {active&&<p className="routine-note">{active} · 지금 바꾼 디자인은 임시로 적용돼요.</p>}
       {(Object.keys(finishes) as (keyof typeof finishes)[]).map(key=>{
         const label={mug:"머그잔",wood:"책상",screen:"바탕화면",prop:"노트"}[key];
         return <div key={key} role="group" aria-label={label}>
@@ -56,7 +63,7 @@ export function RoomDesign({room,change,apply,close,phase,failed}:Props){
             <button onClick={()=>{change({...room,presets:presets.filter(x=>x!==p)});confirm("");say(p.name+" 삭제됨")}}>삭제</button>
           </>:<>
             <button data-finish={screen} aria-label={p.name+" 적용"} onClick={()=>{
-              apply({...p.room,presets});say(p.name+" 적용됨");confirm("");
+              apply({...p.room,presets,routine:room.routine});say(p.name+" 적용됨");confirm("");
             }}>
               <MonitorWallpaper night={screen==="밤"}/>
               <span>{p.name}<small>조명 {p.room.lamp}% · 커튼 닫힘 {p.room.curtain}%</small></span>
@@ -69,4 +76,17 @@ export function RoomDesign({room,change,apply,close,phase,failed}:Props){
     </>}
     {failed&&<small role="alert">기기에 저장하지 못했어요. 저장 공간을 확인해 주세요.</small>}
   </article>;
+}
+
+export function PresetPicker({room,slot,label,hours,active,assign}:{
+  room:Room;slot:string;label:string;hours?:string;active?:boolean;assign:Props["assign"]
+}){
+  return <label className="preset-picker" data-current={active}>
+    <span>{label}{hours&&<small>{hours}</small>}</span>
+    <select aria-label={label+" 프리셋"} value={room.routine[slot]??""}
+      disabled={!room.presets.length} onChange={e=>assign(slot,e.target.value)}>
+      <option value="">{slot==="focus"?"현재 작업실":"직접 설정"}</option>
+      {room.presets.map(p=><option key={p.name} value={p.name}>{p.name}</option>)}
+    </select>
+  </label>;
 }

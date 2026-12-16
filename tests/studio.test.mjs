@@ -53,3 +53,16 @@ test("작업실 꾸미기 복원 시 선택지 밖의 값은 버린다",()=>{
     lamp:75,curtain:30,mug:"세이지",screen:"밤"
   });
 });
+
+import {readStudio,roomChoice,roomPeriod} from "../src/studioLevels.mjs";
+test("서울 시간대 경계, 집중 우선순위와 삭제한 프리셋",()=>{
+  assert.deepEqual(["05:59","06:00","17:59","18:00","22:59","23:00"].map(roomPeriod),
+    ["late","day","day","evening","evening","late"]);
+  const studio=readStudio({lamp:4,presets:["낮","집중"].map(name=>({name,room:{lamp:60,curtain:10}})),
+    routine:{day:"낮",focus:"집중",late:"삭제됨"}});
+  assert.equal(roomChoice(studio,"17:59",false).preset.name,"낮");
+  assert.equal(roomChoice(studio,"18:00",true).preset.name,"집중");
+  assert.equal(roomChoice(studio,"18:01",false).preset,undefined);
+  assert.equal(studio.lamp,4);
+  assert.deepEqual(readStudio({...studio,presets:[]}).routine,{});
+});
