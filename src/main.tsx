@@ -391,7 +391,7 @@ function App() {
       {page==="kit" && !editing && !watch && <Board enterStudio={()=>moveToStudio(true)} layout={kit.board}
         onLayout={board=>setKit(k=>({...k,board}))}
         onSort={pinned=>setKit(k=>({...k,pinned}))}
-        open={boardOpen && !error} setOpen={setBoardOpen} recent={recent} night={phase==="night"} panel={panel} pinned={pinned} widget={widget} link={appLink} still={motion==="off"} />}
+        open={boardOpen && !error} setOpen={setBoardOpen} recent={recent} phase={phase} panel={panel} pinned={pinned} widget={widget} link={appLink} still={motion==="off"} />}
       {page==="kit" && !editing && !watch && <Studio sky={sky} power={scenery.value.power} phase={phase} time={time} wind={sky.wind} pinned={pinned} link={appLink} still={motion==="off"}/>}
       {watch && <Landmarks train={scenery.value.train}/>}
       {watch && (

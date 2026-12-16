@@ -1,3 +1,4 @@
+import {RiverMark} from "./HomeIdentity";
 import {peekHeight,landing} from "./boardMotion.mjs";
 import {BoardOrder} from "./BoardOrder";
 import {boardLayout,boardOrder,cardStyle,sizes,details} from "./state.mjs";
@@ -20,8 +21,8 @@ function Choices({label,values,current,change}:{
       onClick={()=>change(value)}>{value}</button>)}
   </div>;
 }
-type Props={recent:AppInfo[],night:boolean,enterStudio:()=>void,layout?:Layout,onLayout:(board:Layout)=>void,onSort:(ids:string[])=>void,open:boolean,setOpen:(show:boolean)=>void,panel:ReturnType<typeof usePanel>,pinned:AppInfo[],widget:ReactNode,link:(app:AppInfo)=>ReactNode,still:boolean};
-export function Board({recent,night,enterStudio,layout,onLayout,onSort,open,setOpen,panel,pinned,widget,link,still}:Props){
+type Props={recent:AppInfo[],phase:string,enterStudio:()=>void,layout?:Layout,onLayout:(board:Layout)=>void,onSort:(ids:string[])=>void,open:boolean,setOpen:(show:boolean)=>void,panel:ReturnType<typeof usePanel>,pinned:AppInfo[],widget:ReactNode,link:(app:AppInfo)=>ReactNode,still:boolean};
+export function Board({recent,phase,enterStudio,layout,onLayout,onSort,open,setOpen,panel,pinned,widget,link,still}:Props){
   const sheet=useRef<HTMLDialogElement>(null);
   const field=useRef<HTMLInputElement>(null);
   const [peek,setPeek]=useState(false);
@@ -104,6 +105,8 @@ export function Board({recent,night,enterStudio,layout,onLayout,onSort,open,setO
   const quiet=still||matchMedia("(prefers-reduced-motion: reduce)").matches;
   const edge=offset!==null&&!quiet?offset:stops[stage];
   const quick=offset!==null&&!quiet?edge<(height+stops[1])/2:peek;
+  // Use the same reveal curve under the finger and during the release animation.
+  const reveal=(px:number)=>Math.min(1,px/stops[1]);
   const toDesk=useRef(false);
   const motion=useRef<Animation|null>(null);
   const content=useRef<HTMLDivElement>(null);
@@ -132,7 +135,9 @@ export function Board({recent,night,enterStudio,layout,onLayout,onSort,open,setO
     if(!open&&!next){finish();return}
     if(quiet||Math.abs(to-from)<2){finish();return}
     const duration=Math.max(145,Math.min(355,180+Math.abs(to-from)*.23-Math.abs(speed)*45));
-    const anim=dialog.animate([{height:from+"px"},{height:to+"px"}],
+    const anim=dialog.animate([from,to].map(px=>({
+      height:px+"px","--board-reveal":String(reveal(px))
+    })),
       {duration,easing:"cubic-bezier(.2,.78,.26,1.035)"});
     motion.current=anim;
     anim.onfinish=finish;
@@ -198,11 +203,12 @@ export function Board({recent,night,enterStudio,layout,onLayout,onSort,open,setO
   return <>
     {!open&&grip}
     <dialog ref={sheet} id="board" aria-label={quick?"간편 대시보드":"대시보드"}
-      data-still={quiet} data-quick={quick} data-night={night} data-pulling={offset!==null&&!quiet}
+      data-still={quiet} data-quick={quick} data-phase={phase} data-pulling={offset!==null&&!quiet}
       style={{
         height:edge+"px",
+        "--board-reveal":reveal(edge),
         "--shade-level":panel.v.dim+"%",
-        "--frost":Math.min(panel.v.blur,2+edge/height*7)+"px"
+        "--frost":Math.min(panel.v.blur,1+edge/height*1.5)+"px"
       } as React.CSSProperties}
       onPointerDownCapture={()=>{pointerClose.current=true}}
       onPointerCancelCapture={cancelHold}
@@ -241,7 +247,7 @@ export function Board({recent,night,enterStudio,layout,onLayout,onSort,open,setO
       }}
       onClick={e=>{if(e.target===e.currentTarget)settle(0)}}>
       <div className="board-content" ref={content}>
-        <header><h1><img src={import.meta.env.BASE_URL+"icons/minopack.svg"} alt=""/>미노팩</h1>{widget}</header>
+        <header><h1><RiverMark/>미노팩</h1>{widget}</header>
         <div className="board-tools">
           <div role="search"><Search/><input ref={field} type="search" placeholder="앱 검색" aria-label="보드에서 앱 검색"
             value={query} onChange={e=>{
