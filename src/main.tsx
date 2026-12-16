@@ -1,4 +1,4 @@
-import {concept,RiverMark} from "./HomeIdentity";
+import {RiverMark} from "./HomeIdentity";
 import {Landmarks} from "./Landmarks";
 import {matchesApp} from "./appSearch.mjs";
 import { Board, type Layout } from "./Board";
@@ -48,6 +48,7 @@ import {Backup} from "./Backup";
 import {HomeSettings,type HomeOptions} from "./Home";
 import {homeOptions} from "./home.mjs";
 import "./home.css";
+import "./identity.css";
 export type Kit = {
   home?:HomeOptions;
   board?: Layout;
@@ -413,9 +414,9 @@ function App() {
         본문으로 건너뛰기
       </a>
       <header className="topbar" data-page={page} data-align={home.align} data-placement={home.placement}
-        data-phase={concept?phase:undefined} data-rain={concept&&sky.strength>0?true:undefined} data-size={home.size} data-night={phase==="night" && panel.v.auto}>
+        data-phase={page==="kit"?phase:undefined} data-rain={page==="kit"&&sky.strength>0?true:undefined} data-size={home.size} data-night={phase==="night" && panel.v.auto}>
         <a className="brand" href="#/kit">
-          {concept&&page==="kit"?<RiverMark/>:<img src={import.meta.env.BASE_URL + "icons/minopack.svg"} width="28" height="28" alt="" />}
+          {page==="kit"?<RiverMark/>:<img src={import.meta.env.BASE_URL + "icons/minopack.svg"} width="28" height="28" alt="" />}
           <span>미노팩</span>
         </a>
         {page === "kit" && homeClock}
@@ -634,7 +635,7 @@ function App() {
             <section className="kit-panel" data-count={editing?0:pinned.length}>
             <div className="page-heading">
               <div>
-                <h1>{concept&&<RiverMark/>}내 앱</h1>
+                <h1><RiverMark/>내 앱</h1>
               </div>
               <button
                 className={"button compact " + (editing ? "selected" : "")}
@@ -1062,7 +1063,7 @@ function App() {
                 구성을 저장해요. 다른 기기로 옮길 때는 백업 파일을 이용하세요.
               </p>
             </section>
-            <p className="version">미노팩 0.5.24</p>
+            <p className="version">미노팩 0.5.25</p>
           </>
         )}
       </main>

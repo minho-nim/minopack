@@ -1,4 +1,4 @@
-/* Preview only. Shared geometry comes from home.css. */
+/* Home identity. Shared geometry comes from home.css. */
 [data-concept] #root:has(>[data-page=kit]){
  --sun:#ffbe88;
  --edge-light:#cdeeff;

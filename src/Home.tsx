@@ -1,4 +1,4 @@
-import {concept,IdentityTime} from "./HomeIdentity";
+import {IdentityTime} from "./HomeIdentity";
 import {useState,useRef,type ReactNode} from "react";
 import {ChevronLeft,ChevronRight,X} from "lucide-react";
 import {choices,homeOptions,monthGrid} from "./home.mjs";
@@ -44,7 +44,7 @@ export function HomeClock({now,date,time,weather,hours}:{now:number;date:string;
     <div className="home-clock">
       <button onClick={()=>open(true)} aria-label={date+" 달력 열기"}>{date}</button>
       <time dateTime={time} aria-label={time}>
-        {concept?<IdentityTime time={time}/>:<>{time.slice(0,2)}<span className="clock-colon" aria-hidden="true">:</span>{time.slice(3)}</>}
+        <IdentityTime time={time}/>
       </time>
       <button onClick={()=>open(false)} title="서울 시간별 예보" aria-haspopup="dialog">서울 {weather}</button>
     </div>

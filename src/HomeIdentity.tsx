@@ -1,12 +1,9 @@
-// npm run dev -- then open /?concept=glass, river, studio or mino.
-// Only development and design builds load the concept styles.
-const requested=new URLSearchParams(location.search).get("concept");
-export const concept=(import.meta.env.DEV||import.meta.env.MODE==="design") &&
-  requested && ["glass","river","studio","mino"].includes(requested)?requested:null;
-if(concept){
-  document.documentElement.dataset.concept=concept;
-  void import("./identity.css");
-}
+// Alternate designs are available only on the dev server and in design builds.
+const requested = (import.meta.env.DEV || import.meta.env.MODE === "design")
+  ? new URLSearchParams(location.search).get("concept") : null;
+export const concept = requested && ["glass", "studio", "mino"].includes(requested)
+  ? requested : "river";
+document.documentElement.dataset.concept = concept;
 
 export function RiverMark(){
   return <svg className="river-mark" viewBox="0 0 44 32" fill="none" aria-hidden="true">
