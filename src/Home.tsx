@@ -42,7 +42,9 @@ export function HomeClock({now,date,time,weather,hours}:{now:number;date:string;
   return <>
     <div className="home-clock">
       <button onClick={()=>open(true)} aria-label={date+" 달력 열기"}>{date}</button>
-      <time>{time}</time>
+      <time dateTime={time} aria-label={time}>
+        {time.slice(0,2)}<span className="clock-colon" aria-hidden="true">:</span>{time.slice(3)}
+      </time>
       <button onClick={()=>open(false)} title="서울 시간별 예보" aria-haspopup="dialog">서울 {weather}</button>
     </div>
     <dialog ref={dialog} className="clock-detail" aria-label={calendar?"서울 달력":"서울 시간별 예보"}

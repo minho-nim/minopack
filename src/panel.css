@@ -26,7 +26,7 @@ border:1px solid #ffffff54;box-shadow:0 4px 18px #102e4a12;text-shadow:none}
 .kit-grid:not(:has(.is-editing)){gap:16px 4px}
 .kit-panel .tile-info{opacity:0}
 .kit-card:is(:focus-within,:hover) .tile-info{opacity:.8}
-.kit-panel .tile:hover{transform:translateY(-3px);background:#fff2}
+@media(hover:hover) and (pointer:fine){.kit-panel .tile:hover{transform:translateY(-3px)}}
 .home-shelf,.dock-label,[data-page=kit] .toolbar-search{display:none}
 [data-page=kit] .navigation{padding:4px 8px;bottom:4vh;gap:4px;border-radius:18px}
 [data-page=kit] .navigation .mobile-search{display:flex}
@@ -35,7 +35,7 @@ border:1px solid #ffffff54;box-shadow:0 4px 18px #102e4a12;text-shadow:none}
   border-radius:14px;justify-content:center;transition:background .18s,transform .18s;color:inherit}
 [data-page=kit] .navigation svg{width:20px;height:20px}
 [data-page=kit] .navigation .toolbar-actions:before{content:"";height:20px;width:1px;background:currentColor;opacity:.22;margin-right:10px}
-[data-page=kit] .navigation :is(button,a):hover{transform:translateY(-2px);background:#fff6}
+@media(hover:hover) and (pointer:fine){[data-page=kit] .navigation :is(button,a):hover{transform:translateY(-2px)}}
 [data-page=kit] .navigation :is(button,a):active{transform:scale(.95)}
 [data-page=kit] .navigation .dock-label{display:inline}
 .adjust{position:absolute;right:calc(100% + 18px);top:0;color:#152e46;background:#f7fbffef;backdrop-filter:blur(28px);padding:16px 22px 12px;width:294px;box-shadow:0 14px 50px #112e4a2b;border:1px solid #fff;border-radius:16px;z-index:9;animation:arrive .18s ease-out}
@@ -132,8 +132,4 @@ body[data-tone=frost] .catalog-row .added {color:#885005}
  .kit-panel .tile .app-icon{width:38px}
  .kit-panel .tile{gap:3px;padding-block:2px}
  .kit-panel{padding-block:2px 6px}
-}
-/* Keep the tower visible beside a centred, single-row kit. */
-@media(min-width:1200px) {
-  .kit-panel:not(:has(.is-editing)) {max-width:max(364px,26.5vw);margin-inline:auto}
 }
