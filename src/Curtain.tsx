@@ -87,7 +87,7 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
       edgeLight.setAttribute("d",lead);
       reverse.style.opacity=String(curl);
       bottom.setAttribute("d","M"+xy(corner)+rim);
-      const inner=hem.map(p=>({x:p.x,y:p.y-height*.012}));
+      const inner=hem.map(p=>({x:p.x,y:p.y-height*.007}));
       lining.setAttribute("d","M"+trace(inner));
       shade.current!.style.clipPath='path("'+shape.getAttribute("d")+'")';
       const widest=Math.max(...seams[0].map(p=>width-p.x+6),44);
@@ -177,10 +177,10 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
       <svg ref={svg} width="100%" height="100%">
       <defs>
         <linearGradient id="linen-day" x1="0" x2=".22" y1="0" y2="1">
-          <stop stopColor="#fffaf0" stopOpacity=".72"/>
-          <stop offset=".45" stopColor="#fff3de" stopOpacity=".54"/>
-          <stop offset=".79" stopColor="#fff1df" stopOpacity=".6"/>
-          <stop offset="1" stopColor="#ffe7cc" stopOpacity=".75"/>
+          <stop stopColor="#fffaf0" stopOpacity=".49"/>
+          <stop offset=".45" stopColor="#fff3de" stopOpacity=".32"/>
+          <stop offset=".79" stopColor="#fff1df" stopOpacity=".35"/>
+          <stop offset="1" stopColor="#ffe7cc" stopOpacity=".46"/>
         </linearGradient>
         <linearGradient id="linen-shade" x1="0" x2=".83" y1=".18" y2=".62">
           <stop stopColor="#ffe9d6" stopOpacity=".8"/>
@@ -192,9 +192,9 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
       <g strokeLinejoin="round">
         <path className="reverse" fill="url(#linen-shade)" stroke="none"/>
         <path className="veil" id="linen-body" fill="url(#linen-day)"/>
-        <path className="lining" fill="none" stroke="#fff4e2" strokeWidth="6" opacity=".48" clipPath="url(#linen-outline)"/>
-        <path className="hem" fill="none" stroke="#ffebd2" opacity=".66" strokeWidth="1.8"/>
-        <path className="selvedge" fill="none" stroke="#fff9e9" strokeWidth="1.1" opacity=".94"/>
+        <path className="lining" fill="none" stroke="#fff4e2" strokeWidth="3" opacity=".42" clipPath="url(#linen-outline)"/>
+        <path className="hem" fill="none" stroke="#ffebd2" opacity=".65" strokeWidth="1.1"/>
+        <path className="selvedge" fill="none" stroke="#fff9e9" strokeWidth=".9" opacity=".72"/>
       </g>
       </svg>
       <canvas ref={shade}/>

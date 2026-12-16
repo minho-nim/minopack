@@ -1,5 +1,5 @@
 type Vertex={x:number;y:number;z:number;restY:number};
-type Lit=Omit<Vertex,"restY"> & {light:number};
+type Lit=Omit<Vertex,"restY"> & {light:number;density:number};
 
 // Shade the transparent fabric separately from the crisp SVG hem. A small
 // software buffer keeps the effect available without a WebGL context.
@@ -26,10 +26,16 @@ export function linenLight(canvas:HTMLCanvasElement){
         depth[k]=z;
         const light=a.light+u*(b.light-a.light)+v*(c.light-a.light);
         const i=4*k;
-        data[i]=light>0?255:103;
-        data[i+1]=light>0?249:87;
-        data[i+2]=light>0?230:108;
-        data[i+3]=Math.min(1,Math.abs(light))*(light>0?176:84);
+        // Transmitted skylight through folded chiffon. Composite a warm
+        // diffuse layer, keeping the thin open areas almost transparent.
+        const density=a.density+u*(b.density-a.density)+v*(c.density-a.density);
+        const shade=Math.max(0,-light);
+        const alpha=density+Math.max(0,light)*.32+shade*.16;
+        const shadow=shade*.16/Math.max(.001,alpha);
+        data[i]=255-144*shadow;
+        data[i+1]=250-148*shadow;
+        data[i+2]=241-108*shadow;
+        data[i+3]=255*alpha;
       }
     }
   }
@@ -51,7 +57,7 @@ export function linenLight(canvas:HTMLCanvasElement){
         grid.push(seams[j].map((a,i)=>{
           const b=seams[j+1][i];
           const z=a.z+(b.z-a.z)*t*t*(3-2*t);
-          return {x:(a.x+(b.x-a.x)*t)*scale,y:(a.y+(b.y-a.y)*t)*scale,z:z*scale,light:0};
+          return {x:(a.x+(b.x-a.x)*t)*scale,y:(a.y+(b.y-a.y)*t)*scale,z:z*scale,light:0,density:0};
         }));
       }
     }
@@ -67,7 +73,10 @@ export function linenLight(canvas:HTMLCanvasElement){
         const facing=(-.72*nx-.61*ny+.5*nz)/len;
         const valley=(grid[Math.max(0,j-5)][i].z+grid[Math.min(j+5,grid.length-1)][i].z)*.5;
         const ridge=Math.tanh((p.z-valley)/(h*.045));
-        p.light=.8*(facing-.26)+.41*ridge-.32*(1-nz/len);
+        // More fibres lie in the line of sight at grazing angles.
+        const cosine=Math.abs(nz)/len;
+        p.density=.035+.35*(1-cosine)**1.45;
+        p.light=Math.tanh(.78*(facing-.24)+.32*ridge-.24*(1-cosine));
         if(i&&j){
           triangle(grid[j-1][i-1],a,p);
           triangle(grid[j-1][i-1],p,l);
