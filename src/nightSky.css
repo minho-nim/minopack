@@ -30,3 +30,17 @@
 @media(prefers-reduced-motion:no-preference) {
   .scene:not(.paused)[data-power="false"] .lunar-disc {transition:top 55s linear}
 }
+/* A distant airliner crosses only part of each four-minute cycle. */
+.airliner {
+ position:absolute;left:-6%;top:22%;width:clamp(21px,2.15vw,43px);
+ opacity:0;animation:flight 247s linear infinite;pointer-events:none;
+}
+.airliner svg {display:block;width:100%}
+.airliner .hull {opacity:calc(.85 - .65 * var(--night,0))}
+.airliner .nav-light {opacity:calc(.35 + .65 * var(--night,0))}
+@keyframes flight {
+ 0% {opacity:0;transform:translate(0,0)}
+ 3%,26% {opacity:.84}
+ 29%,100% {opacity:0;transform:translate(115vw,-9vh)}
+}
+@media(prefers-reduced-motion:reduce){.airliner{display:none}}

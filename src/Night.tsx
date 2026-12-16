@@ -11,32 +11,44 @@ const blocks = [
   [1479,511,45],[1587,507,23],[1626,506,40]
 ];
 const phases=[0,1,2];
-const windows=blocks.map(([x,y,w],i)=>{
+const residential=(i:number)=>i%3===1||blocks[i][2]>=42;
+const occupancy=(i:number)=>residential(i)?"--residents":"--occupancy";
+// Keep the colour and intensity of a reflection tied to its facade.
+const colour=(i:number)=>residential(i)?"#ffce88":"#a4daff";
+const intensity=(i:number)=>`clamp(.06, (var(${occupancy(i)},1) + var(--window-${i*5%8},0)) * .9, 1)`;
+const windows=()=>blocks.map(([x,y,w],i)=>{
   const panes=Array(6).fill("");
-  const activity=i%3===1 || w>=42?"--residents":"--occupancy";
+  const activity=occupancy(i);
   for(let dx=0;dx<w-2;dx+=4) for(let row=y;row<522;row+=5) {
     const seed=(i*131+dx*17+row*23+dx*row)%43;
-    if(seed<15) panes[seed%6]+=`M${x+dx} ${row}h2.2`;
+    if(seed<17) panes[seed%6]+=`M${x+dx} ${row}h2.2`;
   }
   return <g key={x} style={{opacity:`clamp(0,(var(--night,0) - ${.12+i*23%51/100}) * 3,1)`}}>
-    {panes.map((d,j)=><path key={j} d={d} stroke={["#ffd494","#fff0cc","#c3e8ff"][j%3]}
+    {panes.map((d,j)=>d && <path key={j} d={d} stroke={j%3===1?"#fff3d1":colour(i)}
       opacity={`clamp(0,(var(${activity},1) + var(--window-${(i*5+j*3)%8},0) - ${((i*19+j*13)%61)/69}) * 9,.95)`}/>)}
   </g>;
 });
 
-export function Night({phone}:{phone:boolean}) {
+export function Night({phone,litCity,trails}:{phone:boolean;litCity:boolean;trails:boolean}) {
   const {piers,origin,slope,vanishing}=bridgeView(phone);
   const k=(x:number)=>1-x/vanishing;
   const y=(x:number,d:number)=>origin-slope*x+d*k(x);
   const glow=phone?"halo-tall":"halo-wide";
   const lastPier=piers[piers.length-1];
   const water=phone?844:549;
-  const sources=blocks.filter(([x])=>x>=576 && x<(phone?875:1140))
-    .map(([x,,w])=>[(x+w/2)*(phone?941/1450:1),water,4+x%9,12+(x*13)%63]);
-  // Start below each pier, and stop short of the near shore.
-  for(const x of piers.slice(phone?1:2)) {
+  const sources=litCity?blocks.flatMap(([x,roof,w],i)=>{
+    const centre=(x+w/2)*(phone?941/1450:1);
+    if(centre<(phone?370:542)||centre>(phone?580:1120))return [];
+    return [{x:centre,start:water,w:5+w*.22,len:12+(530-roof)*.72+(i*31)%51,
+      tint:colour(i),alpha:intensity(i)}];
+  }):[];
+  // End the light just before the near bank, even at the first visible pier.
+  if(litCity)for(const x of piers) {
     const start=y(x,91);
-    sources.push([x,start,8*k(x),Math.min((phone?(x<200?965:1010):(x<380?678:625))-start,90*k(x))]);
+    const limit=phone?(x<200?965:1010):(x<380?678:625);
+    if(limit-start<6)continue;
+    sources.push({x,start,w:8*k(x),len:Math.min(limit-start,103*k(x)),
+      tint:"#ffd493",alpha:"1"});
   }
   return <>
     <defs>
@@ -50,8 +62,9 @@ export function Night({phone}:{phone:boolean}) {
         <stop offset="1" stopColor="#fff2c4" stopOpacity="0"/>
       </linearGradient>
     </defs>
-    <g className="offices" strokeWidth="1.9">
-      <g transform={phone?"translate(0 770) scale(.649 .6422) translate(0 -436)":undefined}>{windows}</g>
+    {litCity && <>
+    <g className="offices" strokeWidth="2.1">
+      <g transform={phone?"translate(0 770) scale(.649 .6422) translate(0 -436)":undefined}>{windows()}</g>
     </g>
     <g className="night-lights">
       <g className="beacon">
@@ -63,22 +76,33 @@ export function Night({phone}:{phone:boolean}) {
         </g>
       </g>
       <path d={`M0 ${y(0,45)}L${lastPier} ${y(lastPier,45)}`} stroke="#9cdcff" opacity=".68"/>
+      {piers.slice(1).map((x,i)=>{
+        const centre=(x+piers[i])/2;
+        return <path key={x} d={`M${piers[i]} ${y(piers[i],48)}L${x} ${y(x,48)}`}
+          stroke="#80d3ff" strokeWidth={4*k(centre)} opacity=".41"/>;
+      })}
       {piers.map(x=><g key={x} transform={`translate(${x} ${y(x,35)}) scale(${k(x)})`}>
         <path d="M0 0V-24H-6" stroke="#627387" strokeWidth="1.6" fill="none"/>
         <circle cx="-6" cy="-23" r="18" fill={`url(#${glow})`}/>
         <path d="M-9 -23h6" stroke="#fff4cd" strokeWidth="3"/>
         <ellipse cy="-4" rx="36" ry="6" fill={`url(#${glow})`} opacity=".55"/>
+        <path d="M-5 50L-3 71H4L6 50" fill="#ffcb7a" opacity=".39"/>
         <ellipse cy="36" rx="18" ry="21" fill={`url(#${glow})`} opacity=".72"/>
       </g>)}
-      <g opacity="var(--occupancy,1)">
-        {sources.slice(0,phone?6:10).map(([x,start,w,len])=>
-          <ellipse key={x} cx={x} cy={start+len*.36} rx={w*2} ry={len*.85}
-            fill={`url(#${glow})`} opacity=".22"/>)}
+      <g className="reflected-sources">
+        {sources.map(({x,start,w,len,tint,alpha})=>
+          <g key={x} opacity={alpha}>
+            <ellipse cx={x} cy={start+len*.4} rx={w*1.15} ry={len*.4} fill={tint} opacity=".052"/>
+            <path d={`M${x-w*.42} ${start}h${w*.84}`} stroke={tint} strokeWidth="2.4"/>
+          </g>)}
       </g>
-      <g className="light-trails" strokeWidth="1.5" strokeLinecap="round">
-        {phases.map(p=><path key={p} stroke={p===2?"#bbddff":"#ffce86"}
-          d={sources.map(([x,start,w,len],i)=>flecks(x,start,w,len,4+(i*13)%9,p+3*i)).join("")}/>)}
-      </g>
+      {trails && <g className="light-trails" strokeWidth="1.45" strokeLinecap="round">
+        {phases.map(p=><g key={p} className="ripple-phase">
+          {sources.map(({x,start,w,len,tint,alpha},i)=>
+            <path key={x} stroke={tint} opacity={alpha}
+              d={flecks(x,start,w,len,Math.ceil(len/10)+2,p+3*i)}/>)}
+        </g>)}
+      </g>}
       <g className="boulevard">
         {(phone?[[366,1006],[733,1010]]:[[660,668],[1317,674]]).map(([x,h])=>
           <g key={x} transform={`translate(${x} ${h})`}>
@@ -88,5 +112,6 @@ export function Night({phone}:{phone:boolean}) {
           </g>)}
       </g>
     </g>
+    </>}
   </>;
 }

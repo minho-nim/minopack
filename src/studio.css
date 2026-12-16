@@ -394,26 +394,8 @@ body[data-still] #studio * {animation:none;transition:none}
 }
 
 /* Glass sits behind the curtain. */
-.window-rain {position:absolute;inset:0 0 25%;overflow:hidden;pointer-events:none}
-@media(max-aspect-ratio:1/1){.window-rain {bottom:41%}}
-.window-rain i {
- position:absolute;aspect-ratio:.85;border-radius:60% 42% 54% 48%;
- background:linear-gradient(160deg,#082b4b66,transparent 48%,#effaff7d);
- box-shadow:inset 0 -1px 1px #fff9,0 1px 1px #00203d52;
- opacity:.58;
-}
-@media(prefers-reduced-motion:no-preference){
- body.at-desk:not([data-still]) [data-power=false] .window-rain i:nth-child(5n) {
-   animation-name:glass-slide;animation-iteration-count:infinite;
- }
-}
-@keyframes glass-slide {
- 0%,100%{opacity:0}
- 12%,49%{opacity:.65;transform:translateY(0)}
- 56%,69%{transform:translateY(14px) scaleY(1.27)}
- 90%{opacity:.45;transform:translate(calc(var(--rain-drift) * .65),56px) scaleY(1.6)}
- 100%{transform:translate(var(--rain-drift),82px)}
-}
+.window-rain {position:absolute;inset:0 auto auto 0;width:100%;height:calc(75% + var(--rail-gap,0px));pointer-events:none}
+@media(max-aspect-ratio:1/1){.window-rain {height:59%}}
 .interior .air::before {background:linear-gradient(115deg,#ffc88c8c,#f8b6853b 54%,#74437c44)}
 .interior .air {background:rgb(41 67 92 / calc(.14 * var(--overcast)))}
 .desk-art::after {

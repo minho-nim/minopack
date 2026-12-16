@@ -68,3 +68,10 @@ test("예전 커튼 높이는 버리고 여닫은 폭만 복원한다",()=>{
  const data=snapshot(settings,storage,false);
  assert.deepEqual(parseBackup(data,kit.pinned).studio,{lamp:40,curtain:87});
 });
+test("비행기 설정이 없는 기존 백업을 읽고, 끄기 선택도 보존한다",()=>{
+ const data=snapshot(settings,memory(),false);
+ delete data.scene.aircraft;
+ assert.equal(parseBackup(data,kit.pinned).scene.aircraft,true);
+ data.scene.aircraft=false;
+ assert.equal(parseBackup(data,kit.pinned).scene.aircraft,false);
+});

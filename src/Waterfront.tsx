@@ -30,9 +30,9 @@ export const Current=memo(function Current() {
   </svg>;
 });
 
-export const CityLife=memo(function CityLife({phone,cars}:{phone:boolean;cars:boolean}){
+export const CityLife=memo(function CityLife({phone,cars,litCity,trails}:{phone:boolean;cars:boolean;litCity:boolean;trails:boolean}){
   return <svg className={"bank "+(phone?"tall":"wide")} viewBox={phone?"0 0 941 1672":"0 0 1672 941"} preserveAspectRatio="none">
-      <Night phone={phone}/>
+      <Night phone={phone} litCity={litCity} trails={trails}/>
       {!phone && <defs><clipPath id="road-behind-roofs" clipPathUnits="userSpaceOnUse">
         <path d="M0 0H1672V870L1496 801 1158 818V941H494V823L196 799 0 890Z"/>
       </clipPath></defs>}

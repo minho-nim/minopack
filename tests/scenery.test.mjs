@@ -21,3 +21,8 @@ test("자동은 서울 현재값을 유지하고 수동은 지정한 계절과 �
   assert.equal(sceneSky("눈",real).crosswind,real.crosswind);
   assert.equal(real.kind,"맑음");
 });
+test("비행기는 기존 설정에서 기본으로 보이고 별도로 끌 수 있다",()=>{
+  assert.equal(readScenery({ferry:false}).aircraft,true);
+  assert.equal(readScenery({aircraft:false}).aircraft,false);
+  assert.equal(readScenery({aircraft:false}).ferry,true);
+});

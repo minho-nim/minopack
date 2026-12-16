@@ -58,7 +58,7 @@ export function parseBackup(data,ids){
   check(["grid","list"].includes(data.view));
   check(data.note===undefined||typeof data.note==="string");
   return {version:2,kit,view:data.view,panel:checked({...data.panel,auto:data.panel?.auto??false},readPanel({...data.panel,auto:data.panel?.auto??false})),
-    scene:checked(data.scene,readScenery(data.scene)),studio:checked(data.studio,readLevels(data.studio)),
+    scene:checked({aircraft:true,...data.scene},readScenery(data.scene)),studio:checked(data.studio,readLevels(data.studio)),
     ...(data.note?{note:data.note}:{})};
 }
 

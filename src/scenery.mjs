@@ -7,7 +7,7 @@ export const seasons = ["자동",...Object.keys(months)];
 export const skies = ["자동",...Object.keys(codes)];
 export const defaults = {
   time:"자동", season:"자동", weather:"자동", brightness:100,
-  train:true, cars:true, ferry:true, power:false, motion:"auto"
+  train:true, cars:true, ferry:true, aircraft:true, power:false, motion:"auto"
 };
 
 export function readScenery(value, legacyMotion) {
@@ -15,7 +15,7 @@ export function readScenery(value, legacyMotion) {
   for (const [key,choices] of Object.entries({time:times,season:seasons,weather:skies})) {
     if (choices.includes(value?.[key])) result[key]=value[key];
   }
-  for (const key of ["train","cars","ferry","power"]) {
+  for (const key of ["train","cars","ferry","aircraft","power"]) {
     if (typeof value?.[key]==="boolean") result[key]=value[key];
   }
   const level=value?.brightness;

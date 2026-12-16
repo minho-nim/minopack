@@ -95,7 +95,7 @@ function openRiver(ctx:CanvasRenderingContext2D,phone:boolean,start:number) {
 
 // Rasterise once on load or rotation. Only the visible band and a small
 // backing strip are kept for each layer. No per-frame pixel reads.
-export async function paint(image:HTMLImageElement, phone:boolean, dayIndex:number, seasonal:{image:HTMLImageElement,opacity:number}[], skyline:HTMLImageElement|null,active:()=>boolean) {
+export async function paint(image:HTMLImageElement, phone:boolean, dayIndex:number, seasonal:{image:HTMLImageElement,opacity:number}[], skyline:HTMLImageElement|null,active:()=>boolean,staticSky=false) {
   const w=image.naturalWidth,h=image.naturalHeight;
   const bloom=blossom(dayIndex);
   const [red,green,blue,grey]=foliage(dayIndex);
@@ -162,13 +162,19 @@ export async function paint(image:HTMLImageElement, phone:boolean, dayIndex:numb
     const canvas=ctx.canvas;
     canvas.style.top=start/h*100+"%";
     canvas.style.height=(end-start)/h*100+"%";
-    if (!index) return {canvas, clouds:skyLayers(ctx,bottom,phone)};
+    if (!index) {
+      // The source painting already includes the clouds when no drifting layers are needed.
+      return {canvas,clouds:staticSky?undefined:skyLayers(ctx,bottom,phone)};
+    }
     const data=ctx.getImageData(0,0,w,end-start);
     const pixels=new Uint32Array(data.data.buffer);
     for (let x=0;x<w;x++) {
       const first=top[x]-start, last=bottom[x]-start;
       // Restrict the seasonal tint to vegetation, preserving glass and blue water.
-      for (let y=first;y<last;y++) {
+      // Skip untouched sky and water rows, including the foreground on wide screens.
+      const tintStart=Math.max(first,topEdge-start);
+      const tintEnd=phone?last:Math.min(last,bottomEdge-start);
+      for (let y=tintStart;y<tintEnd;y++) {
         const island=skyline && x>(phone?590:1160) && y+start>=bank && y+start<(phone?894:597);
         // The Yongsan plate replaces parts of the seasonal paintings.
         // Bring its wooded hill and tree line into the same calendar.

@@ -135,7 +135,7 @@ function App() {
   const panel = usePanel();
   const scenery = useScenery();
   const {motion} = scenery.value;
-  const { phase, time, sky, widget, studioWeather, homeClock, dayIndex, skyTime, traffic, damp } = useSeoul(scenery.value);
+  const { phase, time, sky, widget, studioWeather, homeClock, dayIndex, skyTime, traffic, damp, litCity } = useSeoul(scenery.value);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [watch, setWatch] = useState(false),
     [hidden, setHidden] = useState(document.hidden);
@@ -401,7 +401,7 @@ function App() {
     <>
       <Scene
         settings={scenery.value}
-        dayIndex={dayIndex} skyTime={skyTime} traffic={traffic} damp={damp}
+        litCity={litCity} dayIndex={dayIndex} skyTime={skyTime} traffic={traffic} damp={damp}
         phase={phase}
         sky={sky}
         paused={hidden || motion === "off"}
@@ -410,7 +410,7 @@ function App() {
         onLayout={board=>setKit(k=>({...k,board}))}
         onSort={pinned=>setKit(k=>({...k,pinned}))}
         open={boardOpen && !error} setOpen={setBoardOpen} recent={recent} phase={phase} panel={panel} pinned={pinned} widget={widget} link={appLink} still={motion==="off"} />}
-      {page==="kit" && !editing && !watch && <Studio updateNotice={update && <UpdateNotice worker={update}/>} weather={studioWeather} sky={sky} power={scenery.value.power} phase={phase} time={time} wind={sky.wind} pinned={pinned} link={appLink} still={motion==="off"}/>}
+      {page==="kit" && !editing && !watch && <Studio calm={motion==="calm"} updateNotice={update && <UpdateNotice worker={update}/>} weather={studioWeather} sky={sky} power={scenery.value.power} phase={phase} time={time} wind={sky.wind} pinned={pinned} link={appLink} still={motion==="off"}/>}
       {watch && <Landmarks train={scenery.value.train}/>}
       {watch && (
         <button

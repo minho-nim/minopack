@@ -21,7 +21,7 @@ function Passage({phone}:{phone:boolean}) {
   const style={
     "--start-x":start+"px","--start-y":waterline(start)+"px",
     "--end-x":end+"px","--end-y":waterline(end)+"px",
-    "--trip":phone?"152s":"196s","--offset":phone?"-28s":"-38s"
+    "--trip":phone?"224s":"288s","--offset":phone?"-28s":"-38s"
   } as CSSProperties;
   return <svg className={"bank ferry "+(phone?"tall":"wide")} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" style={style}>
     <defs>

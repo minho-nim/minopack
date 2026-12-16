@@ -1,3 +1,4 @@
+import {RainGlass} from "./RainGlass";
 import {MonitorWallpaper} from "./MonitorWallpaper";
 import {useMonitor} from "./useMonitor";
 import {DeskControls} from "./DeskControls";
@@ -89,11 +90,12 @@ type StudioProps = {
   weather: ReactNode;
   wind: number;
   still: boolean;
+  calm: boolean;
   pinned: AppInfo[];
   link: (app: AppInfo) => ReactNode;
 };
 
-export function Studio({ updateNotice, weather, sky, power, phase, time, wind, still, pinned, link }: StudioProps) {
+export function Studio({ updateNotice, weather, sky, power, phase, time, wind, still, calm, pinned, link }: StudioProps) {
   const decor=useRef<HTMLDialogElement>(null);
   const section = useRef<HTMLElement>(null),
     dialog = useRef<HTMLDialogElement>(null);
@@ -308,11 +310,8 @@ export function Studio({ updateNotice, weather, sky, power, phase, time, wind, s
           style={{"--spill":(angle+30)/60,"--beam":-angle+"deg","--aim":angle*.39+"%",
             "--glow":"rgba("+(255-38*cool)+","+(179+54*cool)+","+(86+169*cool)+",.78)",
             "--steam-x":sky.crosswind*18+"px","--overcast":sky.cloud, "--lamp": brightness/100, "--closed":curtain/100} as CSSProperties}>
-          {(sky.kind==="비" || sky.kind==="뇌우") && <div className="window-rain" aria-hidden="true" style={{"--rain-drift":sky.crosswind*2+"px"} as CSSProperties}>
-            {Array.from({length:power?12:Math.round(22+sky.strength*52)},(_,i)=>
-              <i key={i} style={{left:(i*61.803%99)+"%",top:(i*37.73%97)+"%",
-                width:2+(i*17%5)+"px",animationDuration:(13+i%13)/(1+.6*sky.strength+.3*wind)+"s",animationDelay:-i*2.17+"s"}}/>)}
-          </div>}
+          {(sky.kind==="비" || sky.kind==="뇌우") && <RainGlass
+            strength={sky.strength} wind={sky.crosswind} quiet={still} power={power} calm={calm}/>}
           <div className="window-post" aria-hidden="true"/>
           <div className="interior">
             <DeskFinish {...levels}/>

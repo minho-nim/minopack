@@ -41,9 +41,9 @@ body[data-still] .panorama {--depth:0}
 }
 .cloud-band.distant {animation-duration:375s}
 .cloud-band canvas {width:50%;height:100%}
-body[data-no-lamps] .light-trails path,
+body[data-no-lamps] .light-trails .ripple-phase,
 body[data-no-sun] .reflections g,
-.scene[data-power=true] .light-trails path {animation-play-state:paused!important}
+.scene[data-power=true] .light-trails .ripple-phase {animation-play-state:paused!important}
 @keyframes sky-current {to{transform:translateX(-50%)}}
 
 .reflections {

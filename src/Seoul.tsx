@@ -1,4 +1,4 @@
-import {NightSky} from "./NightSky";
+import {NightSky,Airliner} from "./NightSky";
 import {Grove} from "./Grove";
 import {openingPlate} from "./launch.mjs";
 import {carColors} from "./Vehicles";
@@ -218,6 +218,7 @@ export function useSeoul(settings:Scenery) {
     time,
     damp:w && settings.weather==="자동" && !sky.strength ? dryingRoad(now,lastRain,sky.wind,sky.cloud) : 0,
     traffic,
+    litCity:night>.04,
     skyTime: seoulDay(now)*86400000+(m-540)*60000,
     dayIndex: sceneDay(settings.season,seoulDay(now)),
     sky,
@@ -248,7 +249,7 @@ export function useSeoul(settings:Scenery) {
 }
 
 export const Scene = memo(function Scene({
-  dayIndex, traffic, damp, skyTime,
+  dayIndex, traffic, damp, skyTime, litCity,
   phase,
   sky,
   paused,
@@ -258,6 +259,7 @@ export const Scene = memo(function Scene({
   phase: string;
   dayIndex: number;
   skyTime: number;
+  litCity:boolean;
   traffic: number;
   damp: number;
   sky: ReturnType<typeof atmosphere>;
@@ -265,6 +267,7 @@ export const Scene = memo(function Scene({
 }) {
   const { kind, wind, cloud, strength } = sky;
   const snow = kind === "눈";
+  const flight=settings.aircraft && !settings.power && settings.motion!=="off" && cloud<.65 && !strength && kind!=="안개";
   const [compact, setCompact] = useState(() => matchMedia("(max-width: 740px)").matches);
   useEffect(() => {
     const media = matchMedia("(max-width: 740px)");
@@ -294,11 +297,11 @@ export const Scene = memo(function Scene({
       const now=Date.now();
       const groups:[string,number][]=[
         [".commuter",rates.train],[".bridge-auto,.sedan",rates.road],
-        [".sailing,.wake path",rates.ferry],
+        [".sailing,.wake path",rates.ferry],[".airliner",1],
         [".drops i,.impacts b,.ferry-shine",1],
         [".river-fog",-.6*rates.surface],
         [".channel,.shallows",rates.current],[".breeze",rates.surface],
-        [".reflections g,.river i,.light-trails path",rates.shimmer]
+        [".reflections g,.river i,.light-trails .ripple-phase",rates.shimmer]
       ];
       for(const [selector,rate] of groups) {
         for(const layer of panorama.current!.querySelectorAll(selector)){
@@ -322,7 +325,7 @@ export const Scene = memo(function Scene({
       media.removeEventListener("change",sync);
 
     };
-  },[rates.ferry,rates.train,rates.road,rates.current,rates.surface,rates.shimmer,portrait,compact,pace,kind,drops,damp>0,settings.train,settings.cars,settings.ferry,settings.power]);
+  },[rates.ferry,rates.train,rates.road,rates.current,rates.surface,rates.shimmer,flight,litCity,portrait,compact,pace,kind,drops,damp>0,settings.train,settings.cars,settings.ferry,settings.power]);
   useLayoutEffect(()=>{
     const node=panorama.current!;
     function dispatch(car:SVGElement){
@@ -371,7 +374,7 @@ export const Scene = memo(function Scene({
       style={weatherStyle}
     >
       <div className="panorama" ref={panorama}>
-        <Landscape speed={rates.clouds * pace} dayIndex={dayIndex} />
+        <Landscape staticSky={settings.power||settings.motion==="off"} speed={rates.clouds * pace} dayIndex={dayIndex} />
         <Grove phone={portrait}/>
         {damp>0 && <><div className="street-surface rain drying"/><div className="after-rain"/></>}
         {strength>0 && <div className={"street-surface "+(snow?"snow":"rain")}/>}
@@ -387,9 +390,10 @@ export const Scene = memo(function Scene({
           <div className="low-sun" />
         </div>
         {phase==="night" && <NightSky epoch={skyTime} cloud={cloud} moving={!settings.power && settings.motion==="auto"}/>}
+        {flight && <Airliner/>}
         <div className="lamps" />
-        <Riverside />
-        <CityLife phone={portrait} cars={settings.cars}/>
+        {litCity && <Riverside />}
+        <CityLife litCity={litCity} trails={!settings.power} phone={portrait} cars={settings.cars}/>
         {!settings.power && <Reflections />}
         {settings.ferry && <Ferry phone={portrait}/>}
         {!settings.power && <div className="river">

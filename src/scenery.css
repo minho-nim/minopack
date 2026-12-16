@@ -44,7 +44,7 @@
  .scene-picks,.scene-switches,.scene-sliders {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
  .scene-picks label {border-bottom:1px solid var(--edge)}
  .scene-picks {margin-bottom:24px}
- .scene-sliders {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .scene-switches,.scene-sliders {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 .scene[data-train=false] .commuter,.scene[data-cars=false] :is(.bridge-auto,.sedan),
 .scene[data-ferry=false] .ferry,.scene[data-power=true] :is(.han,.river,.reflections,.light-trails) {display:none}

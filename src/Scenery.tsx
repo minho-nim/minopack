@@ -54,7 +54,7 @@ export function SceneryControls({settings,panel,preview}:{
   const options=[
     ["time","시간대",times],["season","계절",seasons],["weather","날씨",skies]
   ] as const;
-  const traffic=[["train","기차"],["cars","자동차"],["ferry","유람선"]] as const;
+  const traffic=[["train","기차"],["cars","자동차"],["ferry","유람선"],["aircraft","비행기"]] as const;
   const modes=[["auto","기본"],["calm","잔잔하게"],["off","정지"]] as const;
   const visible=traffic.filter(([key])=>v[key]).map(([,name])=>name);
   const movement=modes.find(([key])=>key===v.motion)?.[1];
@@ -100,7 +100,7 @@ export function SceneryControls({settings,panel,preview}:{
       <p className="reduce-note">기기에서 동작 줄이기가 켜져 있어요.</p>
     </details>
     <details className="scene-traffic">
-      <summary><TrainFront/>교통수단<small>{visible.length===3 ? "모두 표시" : visible.join(" · ") || "모두 숨김"}</small><ChevronDown/></summary>
+      <summary><TrainFront/>교통수단<small>{visible.length===traffic.length ? "모두 표시" : visible.join(" · ") || "모두 숨김"}</small><ChevronDown/></summary>
       <div className="scene-switches">
         {traffic.map(([id,label])=><button key={id} role="switch" aria-checked={v[id]} onClick={()=>update({[id]:!v[id]})}>
           {label}<i/>

@@ -5,7 +5,7 @@ import {landscape, portrait, planes} from "./landscape.mjs";
 import {paint} from "./paint";
 import "./landscape.css";
 
-export function Landscape({speed,dayIndex}:{speed:number,dayIndex:number}) {
+export function Landscape({speed,dayIndex,staticSky}:{speed:number,dayIndex:number,staticSky:boolean}) {
   const shade=useRef<HTMLDivElement>(null);
   const root=useRef<HTMLDivElement>(null);
   const [generation,refresh]=useState(0);
@@ -35,7 +35,7 @@ export function Landscape({speed,dayIndex}:{speed:number,dayIndex:number}) {
         })));
         const [source,skyline,seasonal]=await Promise.all([base,shore,seasonalPromise]);
         if (id!==request) return;
-        const layers=await paint(source,phone,dayIndex,seasonal,skyline,()=>id===request);
+        const layers=await paint(source,phone,dayIndex,seasonal,skyline,()=>id===request,staticSky);
         if(!layers || id!==request) return;
         node.dataset.phone=String(phone);
         shade.current!.replaceChildren();
@@ -99,7 +99,7 @@ export function Landscape({speed,dayIndex}:{speed:number,dayIndex:number}) {
     load();
     media.addEventListener("change",load);
     return ()=>{request++;media.removeEventListener("change",load)};
-  },[dayIndex]);
+  },[dayIndex,staticSky]);
   useLayoutEffect(()=>{
     const media=matchMedia("(prefers-reduced-motion: reduce)");
     function sync(){

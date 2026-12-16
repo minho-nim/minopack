@@ -7,7 +7,7 @@
 .sailing {animation:cruise var(--trip) linear var(--offset) infinite}
 @keyframes cruise {
   0% {transform:translate(var(--start-x),var(--start-y)) scale(.72)}
-  64%,100% {transform:translate(var(--end-x),var(--end-y)) scale(1)}
+  43.5%,100% {transform:translate(var(--end-x),var(--end-y)) scale(1)}
 }
 .ferry-body {opacity:calc(1 - .65 * var(--night,0))}
 .ferry-lights {opacity:var(--night,0)}
