@@ -1,3 +1,4 @@
+import {Notebook} from "./Notebook";
 import {Ambience} from "./Ambience";
 import {AudioLines} from "lucide-react";
 import {useRoomRoutine} from "./useRoomRoutine";
@@ -17,7 +18,7 @@ import {apps,type AppInfo} from "./data";
 import { useLayoutEffect, useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import {
-  Star, Palette, ArrowUp, Ellipsis, ChevronLeft, ChevronRight, Plus,
+  Star, Palette, ArrowUp, Ellipsis,
   Blinds,
   Coffee,
   LampDesk,
@@ -37,7 +38,7 @@ import "./finish.css";
 import "./routines.css";
 
 const levelsKey=keys.studio;
-const noteKey = keys.note;
+
 export function moveToStudio(open: boolean) {
   const target = document.getElementById(open ? "studio" : "root");
   target?.scrollIntoView({
@@ -90,6 +91,7 @@ function startMusic(ctx: AudioContext, volume:number, slow:boolean, pulse:(stren
 type StudioProps = {
   updateNotice: ReactNode;
   sky:{kind:string;strength:number;cloud:number;crosswind:number};
+  damp:number;
   power:boolean;
   phase: string;
   time: string;
@@ -103,7 +105,7 @@ type StudioProps = {
   link: (app: AppInfo) => ReactNode;
 };
 
-export function Studio({ updateNotice, weather, sky, power, phase, time, wind, still, calm, pinned, onSort, onPin, link }: StudioProps) {
+export function Studio({ updateNotice, weather, sky, damp, power, phase, time, wind, still, calm, pinned, onSort, onPin, link }: StudioProps) {
   const decor=useRef<HTMLDialogElement>(null);
   const section = useRef<HTMLElement>(null),
     dialog = useRef<HTMLDialogElement>(null);
@@ -165,21 +167,8 @@ export function Studio({ updateNotice, weather, sky, power, phase, time, wind, s
     return ()=>clearTimeout(timer);
   },[levels]);
   const [playing, music] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [note, write] = useState(""),
-    [failed, fail] = useState(false),
-    [audioError, error] = useState(false);
-  const [page,turn]=useState(0);
-  const pages=note.split("\f");
-  const sheet=Math.min(page,pages.length-1);
-  function saveSheets(values:string[]){
-    const value=values.join("\f");
-    write(value);
-    try{
-      localStorage.setItem(noteKey,value);
-      fail(false);setSaved(true);
-    }catch{fail(true)}
-  }
+  const [paper,mark]=useState("empty");
+  const [audioError,error]=useState(false);
   function silence() {
     player.current?.close();
     player.current = undefined;
@@ -211,11 +200,6 @@ export function Studio({ updateNotice, weather, sky, power, phase, time, wind, s
     }
   }
   useLayoutEffect(() => {
-    try {
-      write(localStorage.getItem(noteKey) ?? "");
-    } catch {
-      fail(true);
-    }
     const node = section.current!,
       body = document.body;
     if (still) body.dataset.still = "true";
@@ -223,9 +207,12 @@ export function Studio({ updateNotice, weather, sky, power, phase, time, wind, s
     // Scrolling directly to the desk bypasses the delay.
     const warmup=window.setTimeout(()=>node.setAttribute("data-ready",""),1800);
     const home = document.getElementById("root")!;
+    let previous=-1;
     function sync() {
       const box = node.getBoundingClientRect();
       const progress = Math.max(0, Math.min(1, 1 - box.top / box.height));
+      if(progress===previous)return;
+      previous=progress;
       const active = progress > 0.5;
       const changed = body.classList.contains("at-desk") !== active;
       const transferFocus = changed && document.activeElement !== body;
@@ -323,12 +310,13 @@ export function Studio({ updateNotice, weather, sky, power, phase, time, wind, s
           style={{"--spill":(angle+30)/60,"--beam":-angle+"deg","--aim":angle*.39+"%",
             "--glow":"rgba("+(255-38*cool)+","+(179+54*cool)+","+(86+169*cool)+",.78)",
             "--steam-x":sky.crosswind*18+"px","--overcast":sky.cloud, "--lamp": brightness/100, "--closed":curtain/100} as CSSProperties}>
-          {(sky.kind==="비" || sky.kind==="뇌우") && <RainGlass
-            strength={sky.strength} wind={sky.crosswind} quiet={still} power={power} calm={calm}/>}
+          {(sky.kind==="비" || sky.kind==="뇌우" || damp>0) && <RainGlass
+            residue={damp} strength={sky.strength} wind={sky.crosswind} quiet={still} power={power} calm={calm}/>}
           <div className="window-post" aria-hidden="true"/>
           <div className="interior">
             <DeskFinish {...view}/>
             <div className="sill" aria-hidden="true"/>
+            <i className="desk-sun" aria-hidden="true"/>
             <div className="air"><div className="morning-light" /></div>
           </div>
           <Curtain value={curtain} change={v=>update("curtain",v)} cycle={cycleCurtain} still={still} power={power} wind={wind}/>
@@ -355,11 +343,12 @@ export function Studio({ updateNotice, weather, sky, power, phase, time, wind, s
             <button
               key={id}
               className={"object " + id}
-              data-written={id==="paper"&&!!note.trim()}
+              data-written={id==="paper"&&paper!=="empty"}
               aria-label={label}
               aria-pressed={pressed}
               onClick={run}
             >
+              {id==="paper"&&paper==="pinned"&&<i className="paper-tab" aria-hidden="true"/>}
               {id==="speaker" && <i className="cone" aria-hidden="true"/>}
               <span>{label}</span>
             </button>
@@ -477,43 +466,7 @@ export function Studio({ updateNotice, weather, sky, power, phase, time, wind, s
           </article>
         </section>
       </dialog>
-      <dialog ref={dialog} aria-label="작업실 메모"
-        onClick={e=>{if(e.target===e.currentTarget&&!failed)dialog.current?.close()}}>
-        <div>
-          <strong>작업실 메모</strong>
-          <button
-            aria-label="메모 닫기"
-            onClick={() => dialog.current?.close()}
-          >
-            <X />
-          </button>
-        </div>
-        <textarea key={sheet}
-          autoFocus
-          aria-label="메모 내용"
-          placeholder="떠오른 생각을 적어 보세요."
-          value={pages[sheet]}
-          onChange={e=>{
-            const next=pages.slice();
-            next[sheet]=e.target.value.replaceAll("\f","\n");
-            saveSheets(next);
-          }}
-        />
-        <nav className="sheet-nav" aria-label="메모 페이지">
-          <button aria-label="이전 장" disabled={!sheet} onClick={()=>turn(sheet-1)}><ChevronLeft/></button>
-          <span aria-live="polite">{sheet+1} / {pages.length}</span>
-          <button aria-label="다음 장" disabled={sheet===pages.length-1} onClick={()=>turn(sheet+1)}><ChevronRight/></button>
-          <button aria-label="새 장" onClick={()=>{
-            if(!pages.at(-1)?.trim()){turn(pages.length-1);return}
-            saveSheets([...pages,""]);turn(pages.length);
-          }}><Plus size={18}/>새 장</button>
-        </nav>
-        <small role="status">
-          {failed
-            ? "저장하지 못했어요. 닫기 전에 내용을 복사해 주세요."
-            : saved ? "이 기기에 저장했어요." : "이 브라우저에 자동 저장돼요."}
-        </small>
-      </dialog>
+      <Notebook dialog={dialog} mark={mark}/>
     </section>,
     document.body,
   );

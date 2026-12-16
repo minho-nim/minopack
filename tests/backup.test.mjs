@@ -89,3 +89,16 @@ test("작업실 프리셋과 자동 바탕화면을 복원하고 잘못된 값�
  delete data.studio.routine;
  assert.deepEqual(parseBackup(data,kit.pinned).studio,room);
 });
+
+test("메모를 포함할 때만 고정한 장을 복원하고 잘못된 장 번호를 거부한다",()=>{
+ const storage=memory();
+ storage.setItem(keys.note,"첫째\f둘째");
+ storage.setItem(keys.bookmark,"1");
+ assert.equal(snapshot(settings,storage,false).bookmark,undefined);
+ const data=parseBackup(snapshot(settings,storage,true),kit.pinned);
+ assert.equal(data.bookmark,1);
+ assert.equal(entries(data,false).some(([k])=>k===keys.bookmark),false);
+ assert.throws(()=>parseBackup({...data,bookmark:2},kit.pinned));
+ replaceSettings(storage,entries({...data,bookmark:undefined},true));
+ assert.equal(storage.getItem(keys.bookmark),null);
+});

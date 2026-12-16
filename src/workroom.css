@@ -141,15 +141,14 @@
 .studio-view:has(.desk-tools:not([hidden])) .desk-tag span{pointer-events:auto}
 #studio .object:is(.speaker,.second,.paper,.cup) span:not([data-active=true]){opacity:0}
 @media(hover:none),(pointer:coarse){
- .desk-art .desk-tag{opacity:1}
+ .desk-art .desk-tag:not(:focus-visible){opacity:0}
+ .studio-view:has(.desk-tools:not([hidden])) .desk-art .desk-tag{opacity:1}
  .desk-tag:before{opacity:.64}
  .desk-tag span,.desk-tag:after{opacity:0;transition:opacity .2s}
- #studio[data-active] .desk-tag span,#studio[data-active] .desk-tag:after{animation:desk-hint 3s ease-out}
  .studio-view:has(.desk-tools:not([hidden])) .desk-tag :is(span),
  .studio-view:has(.desk-tools:not([hidden])) .desk-tag:after,
  .desk-tag:focus-visible span,.desk-tag:focus-visible:after{opacity:1}
 }
-@keyframes desk-hint{0%,75%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){
  #studio[data-active] .desk-tag,#studio[data-active] .desk-tag span,#studio[data-active] .desk-tag:after{animation:none}
 }
@@ -233,4 +232,48 @@
 @media(max-width:520px){
  #studio .room-catalog .launch{padding-block:4px;min-height:48px}
  #studio .room-catalog .app-copy{line-height:1.2}
+}
+
+/* A quiet strip of sky behind the controls keeps small text legible at noon. */
+.room-heading::before{
+ content:"";position:absolute;z-index:-1;inset:-10dvh -4vw -7dvh;
+ background:linear-gradient(to bottom,#112d4a88 36%,transparent);
+ opacity:calc(1 - var(--night,0));pointer-events:none
+}
+#studio .room-heading :is(time,.room-weather){text-shadow:0 1px 4px #142c4dd9}
+#studio .room-heading button:last-child{border-radius:50%}
+#studio .room-heading button:last-child[aria-expanded=true]{background:#12283899}
+#studio .window-rain{transition:opacity 4s linear}
+.desk-sun{
+ position:absolute;inset:76% -8% -4%;pointer-events:none;mask-image:linear-gradient(transparent,#000 36%,#000 68%,transparent);
+ background:linear-gradient(113deg,transparent 8%,#ffe3a861 20%,#ffc88252 38%,transparent 54%),
+ radial-gradient(ellipse at 2% 30%,#ff995d66,transparent 72%);
+ opacity:calc((.12 + .72 * var(--gold,0) + .32 * var(--sunset,0)) * (1 - var(--night,0)) * (1 - var(--overcast)) * (1 - var(--coverage,var(--closed))));
+ transition:opacity 2s ease;
+}
+@media(max-aspect-ratio:1/1){.desk-sun{inset:70% -8% 16%}}
+#studio .interior .air{transition:background-color 2s ease}
+#studio .interior::before{opacity:calc((1 - var(--night,0)) * (1 - var(--overcast)) * (1 - .8 * var(--coverage,var(--closed))))}
+@media(prefers-reduced-motion:no-preference){
+ body:not([data-still]) #studio[data-active] .studio-view:not(.night) [data-power=false] .desk-sun{
+  animation:passing-light 41s ease-in-out infinite
+ }
+}
+@keyframes passing-light{0%,30%,100%{transform:translateX(0)}65%{transform:translateX(7%)}}
+
+#studio .notebook{border-radius:14px;padding:12px 20px 18px;max-height:92dvh}
+.notebook header,.notebook section,.notebook .bookmark{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.notebook header{margin-bottom:5px}
+.notebook header strong{font-size:19px;letter-spacing:-.6px}
+.notebook header button{margin-right:-10px}
+.notebook select{flex:1;min-width:0;height:44px;background:transparent;color:#34485a;border:0;border-bottom:1px solid #cfc4ad;border-radius:0;font:inherit}
+#studio .notebook .bookmark{width:auto;padding:0 8px;font-size:14px;gap:5px;border-radius:9px}
+.notebook .bookmark[aria-pressed=true]{color:#8d431c;background:#f9e5ce}
+.notebook .bookmark:disabled{color:#796e60}
+#studio .notebook textarea{border:none;border-radius:0;padding-inline:4px;caret-color:#9a4a28}
+.notebook small{display:block;margin-top:12px;color:#56616b;font-size:13px}
+.paper-tab{position:absolute;top:78%;left:39%;width:6%;height:27%;background:#aa492d;transform:skew(24deg) rotate(-4deg);clip-path:polygon(0 0,100% 0,100% 100%,50% 73%,0 100%)}
+@media(max-width:360px){
+ #studio .notebook{padding:8px 12px 14px}
+ .notebook .sheet-nav{gap:0}
 }

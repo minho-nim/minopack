@@ -2,10 +2,11 @@ import {useEffect,useRef} from "react";
 import {advanceDrops} from "./rainGlass.mjs";
 
 type Drop={x:number;y:number;r:number;v:number;seed:number};
-type Props={strength:number;wind:number;quiet:boolean;power:boolean;calm:boolean};
+type Props={residue:number;strength:number;wind:number;quiet:boolean;power:boolean;calm:boolean};
 
-export function RainGlass({strength,wind,quiet,power,calm}:Props){
+export function RainGlass({residue,strength,wind,quiet,power,calm}:Props){
   const ref=useRef<HTMLCanvasElement>(null);
+  const drying=residue>0;
   useEffect(()=>{
     const canvas=ref.current!,ctx=canvas.getContext("2d");
     if(!ctx)return;
@@ -55,14 +56,15 @@ export function RainGlass({strength,wind,quiet,power,calm}:Props){
       if(w!==canvas.clientWidth||h!==canvas.clientHeight){
         w=canvas.clientWidth;h=canvas.clientHeight;
         if(!w||!h)return;
-        const ratio=Math.min(devicePixelRatio,1.5,Math.sqrt(1300000/(w*h)));
+        const ratio=Math.min(devicePixelRatio,power?1:1.5,Math.sqrt(1300000/(w*h)));
         canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
         ctx!.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
-        limit=power?16:Math.min(132,Math.round((40+w*.07)*(.62+strength)));
+        limit=drying?24:power?16:Math.min(132,Math.round((40+w*.07)*(.62+strength)));
         drops=Array.from({length:limit},bead);
+        if(drying)for(const d of drops)d.r*=.65;
       }
-      draw();
-      if(!quiet&&!power&&!reduced.matches){last=performance.now();frame()}
+      if(!drying&&!quiet&&!power&&!reduced.matches){last=performance.now();frame()}
+      else draw();
     }
     const resize=new ResizeObserver(sync);
     const active=new MutationObserver(sync);
@@ -76,6 +78,6 @@ export function RainGlass({strength,wind,quiet,power,calm}:Props){
       reduced.removeEventListener("change",sync);
       document.removeEventListener("visibilitychange",sync);
     };
-  },[strength,wind,quiet,power,calm]);
-  return <canvas ref={ref} className="window-rain" aria-hidden="true"/>;
+  },[drying,strength,wind,quiet,power,calm]);
+  return <canvas ref={ref} className="window-rain" style={{opacity:drying?residue:1}} aria-hidden="true"/>;
 }

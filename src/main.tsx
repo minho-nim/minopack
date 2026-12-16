@@ -412,7 +412,7 @@ function App() {
         onSort={pinned=>setKit(k=>({...k,pinned}))}
         open={boardOpen && !error} setOpen={setBoardOpen} recent={recent} phase={phase} panel={panel} pinned={pinned} widget={widget} link={appLink} still={motion==="off"} />}
       {page==="kit" && !editing && !watch && <Studio onPin={id=>toggle(id,true)} onSort={pinned=>{setUndo(null);setKit(k=>({...k,pinned}))}}
-          calm={motion==="calm"} updateNotice={update && <UpdateNotice worker={update}/>} weather={studioWeather} sky={sky} power={scenery.value.power} phase={phase} time={time} wind={sky.wind} pinned={pinned} link={appLink} still={motion==="off"}/>}
+          calm={motion==="calm"} updateNotice={update && <UpdateNotice worker={update}/>} weather={studioWeather} damp={damp} sky={sky} power={scenery.value.power} phase={phase} time={time} wind={sky.wind} pinned={pinned} link={appLink} still={motion==="off"}/>}
       {watch && <Landmarks train={scenery.value.train}/>}
       {watch && (
         <button

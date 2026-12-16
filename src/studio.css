@@ -545,7 +545,7 @@ body[data-still] #studio .interior::before {transition:none}
 }
 .tick{font-weight:inherit}
 @keyframes clock-tick {50%{opacity:.44}}
-@keyframes open-sheet{from{transform:perspective(850px) rotateY(-24deg);opacity:.55}}
+@keyframes open-sheet{from{opacity:.55}}
 .cup[data-running=false] i{animation-duration:6s!important;filter:blur(2px) opacity(.55)}
 .sheet-nav{display:flex;align-items:center;gap:4px;font-size:14px}
 .sheet-nav span{min-width:52px;text-align:center;font-variant-numeric:tabular-nums}

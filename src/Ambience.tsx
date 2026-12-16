@@ -87,14 +87,24 @@ export function Ambience({dialog,kind,strength,wind,playing,setPlaying}:Props){
   useEffect(()=>{
     if(!engine||!playing)return;
     const {ctx,voices}=engine;
-    function update(){
+    const target=(i:number,level:number)=>voices[i].setTargetAtTime(level*levels[i]*.003,ctx.currentTime,.16);
+    target(0,wet ? .35+strength*.65 : 0);
+    target(1,.2+.8*wind);
+    let timer=0,previous=-1;
+    function sample(){
+      clearTimeout(timer);
       if(document.hidden)return;
-      const mix=[wet ? .35+strength*.65 : 0,.2+.8*wind,levels[2]?passingTrain():0];
-      voices.forEach((gain,i)=>gain.setTargetAtTime(mix[i]*levels[i]*.003,ctx.currentTime,.16));
+      const train=levels[2]?passingTrain():0;
+      if(previous!==train)target(2,train);
+      previous=train;
+      if(levels[2])timer=window.setTimeout(sample,train>0?300:850);
     }
-    update();
-    const timer=setInterval(update,300);
-    return ()=>clearInterval(timer);
+    document.addEventListener("visibilitychange",sample);
+    sample();
+    return ()=>{
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange",sample);
+    };
   },[engine,playing,levels,wet,strength,wind]);
   return <dialog ref={dialog} className="decor sound-room" aria-label="공간 소리"
     onClose={()=>document.querySelector<HTMLButtonElement>("#studio .room-heading button:last-child")?.focus()}
