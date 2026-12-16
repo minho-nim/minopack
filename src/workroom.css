@@ -204,3 +204,11 @@
 }
 #studio:has(.room-catalog[open]) .room-heading,
 #studio:has(.room-catalog[open]) .desk-tag{visibility:hidden}
+
+/* The home notice is inert while the user is at the desk. */
+#studio .studio-view>.alert {
+ position:absolute;top:18%;left:50%;transform:translateX(-50%);z-index:4;
+ display:flex;align-items:center;gap:12px;width:max-content;max-width:94vw;
+ background:#142e43f2;color:white;font-size:14px;padding:4px 14px;border-radius:14px
+}
+#studio .studio-view>.alert button {min-height:44px;color:#ffdbab;white-space:nowrap}

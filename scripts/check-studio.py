@@ -25,6 +25,11 @@ with sync_playwright() as p:
             q.mouse.move(x,420)
             q.wait_for_timeout(500)
             assert monitor.bounding_box()==start, "마우스 이동 시 모니터 위치가 변경됨"
+        q.mouse.move(width-20,190)
+        q.wait_for_timeout(350)
+        assert q.locator(".object.curtain").evaluate("""e=>e.matches(":hover") &&
+            getComputedStyle(e).backgroundColor==="rgba(0, 0, 0, 0)" """), "커튼 밑단에 조작 영역이 노출됨"
+        q.mouse.move(width//2,420)
         q.screenshot(path=f'/tmp/desk-{width}.png')
         q.locator('.object.lamp').click()
         assert q.locator('.illuminated').count()

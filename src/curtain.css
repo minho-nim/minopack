@@ -24,13 +24,15 @@
  transform-origin:100% 0;
 }
 #studio .object.curtain {
- cursor:grab;touch-action:none;border-radius:0;
+ /* The pointer target extends past the hem. Only the fabric paints here. */
+ background:transparent;cursor:grab;touch-action:none;border-radius:0;
  clip-path:polygon(100% 0,var(--edge,0 0,0 100%,100% 100%));
 }
 #studio .curtain[data-dragging=true] {cursor:grabbing}
 #studio .object.curtain[data-dragging=true]:not(:focus-visible) span {display:none}
 #studio .object.curtain span {top:var(--hint-y,50%);font-size:12px;padding:5px 8px}
-#studio .curtain:focus-visible {background:#ffffff30}
+#studio .curtain:focus-visible {outline:2px solid white;outline-offset:-3px}
+#studio .curtain:focus-visible span {outline:2px solid white}
 @media(max-aspect-ratio:1/1){
  .window-post {bottom:40%;width:2.4%}
  .sill {

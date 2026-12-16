@@ -243,8 +243,8 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
       <g strokeLinejoin="round">
         <path className="reverse" fill="url(#linen-shade)" stroke="none"/>
         <path className="veil" id="linen-body" fill="url(#linen-day)"/>
-        <path className="lining" fill="none" stroke="#fff4e2" strokeWidth="3" opacity=".42" clipPath="url(#linen-outline)"/>
-        <path className="hem" fill="none" stroke="#ffebd2" opacity=".65" strokeWidth="1.1"/>
+        <path className="lining" fill="none" stroke="#fff4e2" strokeWidth="1.4" opacity=".22" clipPath="url(#linen-outline)"/>
+        <path className="hem" clipPath="url(#linen-outline)" fill="none" stroke="#ffebd2" opacity=".65" strokeWidth="1.1"/>
         <path className="selvedge" fill="none" stroke="#fff9e9" strokeWidth=".9" opacity=".72"/>
       </g>
       </svg>

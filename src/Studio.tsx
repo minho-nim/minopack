@@ -80,6 +80,7 @@ function startMusic(ctx: AudioContext, volume:number, slow:boolean, pulse:(stren
 }
 
 type StudioProps = {
+  updateNotice: ReactNode;
   sky:{kind:string;strength:number;cloud:number;crosswind:number};
   power:boolean;
   phase: string;
@@ -91,7 +92,7 @@ type StudioProps = {
   link: (app: AppInfo) => ReactNode;
 };
 
-export function Studio({ weather, sky, power, phase, time, wind, still, pinned, link }: StudioProps) {
+export function Studio({ updateNotice, weather, sky, power, phase, time, wind, still, pinned, link }: StudioProps) {
   const decor=useRef<HTMLDialogElement>(null);
   const section = useRef<HTMLElement>(null),
     dialog = useRef<HTMLDialogElement>(null);
@@ -398,6 +399,7 @@ export function Studio({ weather, sky, power, phase, time, wind, still, pinned, 
             }}/>
           <span>{volume}%</span>
         </div>}
+        {updateNotice}
         {saveError && !audioError && <p role="alert">조명과 커튼 설정을 이 기기에 저장할 수 없어요.</p>}
         {audioError && (
           <p role="alert">이 브라우저에서 음악을 재생할 수 없어요.</p>

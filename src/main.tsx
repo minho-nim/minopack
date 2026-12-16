@@ -120,6 +120,17 @@ function AppIcon({ app, large = false }: { app: AppInfo; large?: boolean }) {
     </span>
   );
 }
+function UpdateNotice({worker}:{worker:ServiceWorker}) {
+  return <div className="alert" role="status">
+    <span>새 버전이 준비됐어요.</span>
+    <button onClick={()=>{
+      if(worker.state==="activated"||worker.state==="redundant") return location.reload();
+      navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload(),{once:true});
+      worker.postMessage("SKIP_WAITING");
+    }}>새로 열기</button>
+  </div>;
+}
+
 function App() {
   const panel = usePanel();
   const scenery = useScenery();
@@ -241,14 +252,20 @@ function App() {
       navigator.serviceWorker
         .register(import.meta.env.BASE_URL + "sw.js")
         .then((r) => {
-          r.update().catch(() => {});
+          // Registration checks for updates. It may already be installing when we subscribe.
+          const observe = () => {
+            const candidate = r.installing;
+            if (!candidate) return;
+            const check = () => {
+              if (candidate.state === "installed" && r.active && navigator.serviceWorker.controller)
+                setUpdate(candidate);
+            };
+            candidate.addEventListener("statechange", check);
+            check();
+          };
+          r.addEventListener("updatefound", observe);
+          observe();
           if (r.waiting) setUpdate(r.waiting);
-          r.addEventListener("updatefound", () =>
-            r.installing?.addEventListener("statechange", () => {
-              if (r.waiting && navigator.serviceWorker.controller)
-                setUpdate(r.waiting);
-            }),
-          );
         })
         .catch(() => {});
     return () => window.removeEventListener("beforeinstallprompt", handler);
@@ -393,7 +410,7 @@ function App() {
         onLayout={board=>setKit(k=>({...k,board}))}
         onSort={pinned=>setKit(k=>({...k,pinned}))}
         open={boardOpen && !error} setOpen={setBoardOpen} recent={recent} phase={phase} panel={panel} pinned={pinned} widget={widget} link={appLink} still={motion==="off"} />}
-      {page==="kit" && !editing && !watch && <Studio weather={studioWeather} sky={sky} power={scenery.value.power} phase={phase} time={time} wind={sky.wind} pinned={pinned} link={appLink} still={motion==="off"}/>}
+      {page==="kit" && !editing && !watch && <Studio updateNotice={update && <UpdateNotice worker={update}/>} weather={studioWeather} sky={sky} power={scenery.value.power} phase={phase} time={time} wind={sky.wind} pinned={pinned} link={appLink} still={motion==="off"}/>}
       {watch && <Landmarks train={scenery.value.train}/>}
       {watch && (
         <button
@@ -535,23 +552,7 @@ function App() {
             </button>
           </div>
         )}
-        {update && (
-          <div className="alert">
-            <span>새 버전이 준비됐어요.</span>
-            <button
-              onClick={() => {
-                navigator.serviceWorker.addEventListener(
-                  "controllerchange",
-                  () => location.reload(),
-                  { once: true },
-                );
-                update.postMessage("SKIP_WAITING");
-              }}
-            >
-              새로 열기
-            </button>
-          </div>
-        )}
+        {update && <UpdateNotice worker={update}/>}
         {detail ? (
           <>
             <a className="back" href="#/apps">
