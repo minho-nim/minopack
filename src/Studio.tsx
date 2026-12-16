@@ -72,6 +72,14 @@ type StudioProps = LibraryProps & {
 
 export function Studio({ updateNotice, weather, sky, damp, power, phase, time, wind, still, calm, recent,folders,saveFolders,pinned, onSort, onPin, link }: StudioProps) {
   const placement=usePlacement();
+  const [artReady,prepare]=useState(false);
+  const [tall,setTall]=useState(()=>matchMedia("(max-aspect-ratio:1/1)").matches);
+  useLayoutEffect(()=>{
+    const media=matchMedia("(max-aspect-ratio:1/1)");
+    const resize=()=>setTall(media.matches);
+    media.addEventListener("change",resize);
+    return ()=>media.removeEventListener("change",resize);
+  },[]);
   const decor=useRef<HTMLDialogElement>(null);
   const section = useRef<HTMLElement>(null),
     dialog = useRef<HTMLDialogElement>(null);
@@ -171,13 +179,14 @@ export function Studio({ updateNotice, weather, sky, damp, power, phase, time, w
     if (still) body.dataset.still = "true";
     // Defer the desk image until the home scene has had time to paint.
     // Scrolling directly to the desk bypasses the delay.
-    const warmup=window.setTimeout(()=>node.setAttribute("data-ready",""),1800);
+    const warmup=window.setTimeout(()=>prepare(true),1800);
     const home = document.getElementById("root")!;
     let previous=-1;
     function sync() {
       const box = node.getBoundingClientRect();
       const progress = Math.max(0, Math.min(1, 1 - box.top / box.height));
       if(progress===previous)return;
+      if(previous<=0&&progress>0)prepare(true);
       previous=progress;
       node.style.setProperty("--arrival",String(progress*progress*(3-2*progress)));
       const active = progress > 0.5;
@@ -281,12 +290,12 @@ export function Studio({ updateNotice, weather, sky, damp, power, phase, time, w
             residue={damp} strength={sky.strength} wind={sky.crosswind} quiet={still} power={power} calm={calm}/>}
           <div className="window-post" aria-hidden="true"/>
           <div className="interior">
-            <DeskBase wood={view.wood}/>
+            {artReady&&<DeskBase tall={tall} wood={view.wood}/>}
             <i className="desk-sun" aria-hidden="true"/>
             <div className="air"><div className="morning-light" /></div>
           </div>
           <Curtain value={curtain} change={v=>update("curtain",v)} cycle={cycleCurtain} still={still} power={power} wind={wind} crosswind={sky.crosswind} wet={sky.strength}/>
-          <DeskObjects {...view} angle={angle}/>
+          {artReady&&<DeskObjects tall={tall} mug={view.mug} shade={view.shade} prop={view.prop} angle={angle}/>}
           <div className="light-pool" aria-hidden="true">
             <i className="key-light"/><i className="paper-light"/><i className="cup-light"/>
           </div>

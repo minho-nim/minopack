@@ -325,7 +325,7 @@ export const Scene = memo(function Scene({
       media.removeEventListener("change",sync);
 
     };
-  },[rates.ferry,rates.train,rates.road,rates.current,rates.surface,rates.shimmer,flight,litCity,portrait,compact,pace,kind,drops,damp>0,settings.train,settings.cars,settings.ferry,settings.power]);
+  },[rates.ferry,rates.train,rates.road,rates.current,rates.surface,rates.shimmer,flight,litCity,portrait,compact,pace,kind,phase,drops,damp>0,settings.train,settings.cars,settings.ferry,settings.power]);
   useLayoutEffect(()=>{
     const node=panorama.current!;
     function dispatch(car:SVGElement){
@@ -382,8 +382,8 @@ export const Scene = memo(function Scene({
         {!settings.power && <Current />}
         <Traffic portrait={portrait} cars={settings.cars} train={settings.train}/>
         <div className="haze" />
-        {(kind==="안개" || kind==="비" || kind==="뇌우" || damp>0) &&
-          <div className="river-fog" style={{opacity:kind==="안개"?1:.32*(strength||damp)}}/>}
+        {(kind==="안개" || kind==="비" || kind==="뇌우" || damp>0 || phase==="morning") &&
+          <div className="river-fog" style={{opacity:kind==="안개" ? .93 : Math.max(.36*(strength||damp),phase==="morning" ? .22*(1-wind) : 0)}}/>}
         <div className="air">
           <div className="dawn-band" />
           <div className="morning-light" />

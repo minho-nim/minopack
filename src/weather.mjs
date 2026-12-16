@@ -43,7 +43,7 @@ export function atmosphere(current) {
 // Use the same distribution on narrow screens, with fewer animated layers.
 export function sceneDensity(strength, compact) {
   return {
-    ripples: compact ? 18 : 36,
+    ripples: compact ? 9 : 30,
     drops: strength > 0
       ? Math.round((compact ? 12 : 24) + (compact ? 36 : 76) * strength)
       : 0,

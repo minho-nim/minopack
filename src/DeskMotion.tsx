@@ -1,4 +1,5 @@
-import {useRef,type PointerEvent} from "react";
+import {settle} from "./coffee.mjs";
+import {memo,useEffect,useRef,type PointerEvent} from "react";
 
 // Reuse the painted silhouettes. The hinge and hand coordinates stay in the
 // artwork's coordinate system, independent of the display's aspect ratio.
@@ -27,8 +28,9 @@ const art=[
 
 // Build a continuous wall and tabletop first. Only sample unoccupied paint
 // from the source, so moving a prop never exposes its original silhouette.
-export function DeskBase({wood}:{wood?:string}){
+export const DeskBase=memo(function DeskBase({wood,tall}:{wood?:string;tall:boolean}){
  return art.map(({w,h,src,wall,edge,sample,table,inputs},i)=>{
+   if(Boolean(i)!==tall)return null;
    const paint=<image width={w} height={h} href={import.meta.env.BASE_URL+src}/>;
    return <div className={i?"portrait-finish":"wide-finish"} key={src}>
     <svg aria-hidden="true" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
@@ -51,10 +53,11 @@ export function DeskBase({wood}:{wood?:string}){
     </svg>
    </div>
  });
-}
+});
 
-export function DeskObjects({angle,mug,shade,prop}:{angle:number;mug?:string;shade?:string;prop?:string}){
+export const DeskObjects=memo(function DeskObjects({angle,mug,shade,prop,tall}:{tall:boolean;angle:number;mug?:string;shade?:string;prop?:string}){
  return art.map(({w,h,src,joint,arm,leg,speakers,monitor,note,cup,cx,cy},i)=>{
+   if(Boolean(i)!==tall)return null;
    const parts={leg,arm,monitor,speakers,note,cup};
    const part=(name:keyof typeof parts)=><image width={w} height={h} href={import.meta.env.BASE_URL+src} clipPath={`url(#${name}${i})`}/>;
    return <div key={src} className={i?"portrait-finish":"wide-finish"}>
@@ -89,25 +92,76 @@ export function DeskObjects({angle,mug,shade,prop}:{angle:number;mug?:string;sha
        </g>
      </g>
      <g className="held-mug">
-       {part("cup")}
-       {mug&&mug!=="블루"&&<path d={cup} fillRule="evenodd" style={{mixBlendMode:"color"}} fill={mug==="세이지"?"#75a384":"#ce6848"}/>}
+      <g className="ceramic">
+        {part("cup")}
+        {mug&&mug!=="블루"&&<path d={cup} fillRule="evenodd" style={{mixBlendMode:"color"}} fill={mug==="세이지"?"#75a384":"#ce6848"}/>}
+       <g transform={i?"translate(428 644) scale(.69 .73)":"translate(817.5 456)"}>
+        <defs>
+          <clipPath id={"mouth"+i}><ellipse rx="21.5" ry="4.1"/></clipPath>
+          <linearGradient id={"coffee"+i} x2="0" y2="1">
+            <stop stopColor="#40251d"/><stop offset=".66" stopColor="#764026"/>
+            <stop offset="1" stopColor="#c88852"/>
+          </linearGradient>
+        </defs>
+        <g clipPath={`url(#mouth${i})`}>
+         <ellipse rx="22" ry="4.2" fill="#2e2c2a"/>
+         <g className="coffee">
+          <ellipse cy="1.4" rx="23" ry="4.1" fill={`url(#coffee${i})`}/>
+          <path d="M-16 -.6Q-9 -2.5 -2 -1.7M5 -1.6L11 -1" stroke="#ffda9a" strokeWidth=".95" strokeLinecap="round" fill="none"/>
+          <path d="M-15 3Q0 5 17 2" fill="none" stroke="#f6b46a" opacity=".65"/>
+         </g>
+        </g>
+       </g>
+      </g>
      </g>
     </svg>
    </div>
  });
-}
+});
 
 // A tap still opens the timer. Dragging lifts the cup until release.
 export function useCup(){
- const drag=useRef<{x:number;y:number;id:number;desk:HTMLElement}|undefined>(undefined);
+ const drag=useRef<{x:number;y:number;id:number;desk:HTMLElement;width:number;height:number}|undefined>(undefined);
  const lifted=useRef(false);
+ const wave=useRef({angle:0,velocity:0,target:0,last:0,frame:0});
+ useEffect(()=>()=>{
+   cancelAnimationFrame(wave.current.frame);
+   wave.current.frame=0;
+ },[]);
+ function tilt(desk:HTMLElement,degrees:number){
+   const state=wave.current;
+   const quiet=desk.dataset.power==="true"||document.body.hasAttribute("data-still")||
+     matchMedia("(prefers-reduced-motion:reduce)").matches;
+   desk.style.setProperty("--tilt",(quiet?0:degrees)+"deg");
+   state.target=quiet?0:-degrees;
+   if(quiet){
+     cancelAnimationFrame(state.frame);
+     state.frame=state.angle=state.velocity=0;
+     desk.style.removeProperty("--wave");
+     return;
+   }
+   if(state.frame)return;
+   state.last=performance.now();
+   function step(now:number){
+     Object.assign(state,settle(state.angle,state.velocity,state.target,(now-state.last)/1000));
+     state.last=now;
+     const rest=Math.abs(state.angle-state.target)<.03&&Math.abs(state.velocity)<.25;
+     if(rest){state.angle=state.target;state.velocity=0}
+     desk.style.setProperty("--wave",state.angle+"deg");
+     state.frame=rest?0:requestAnimationFrame(step);
+   }
+   state.frame=requestAnimationFrame(step);
+ }
  function finish(e:PointerEvent){
    const start=drag.current;
    if(start?.id!==e.pointerId)return;
    drag.current=undefined;
    const desk=start.desk;
    desk.removeAttribute("data-lifting");
+   tilt(desk,0);
    desk.style.removeProperty("--drift");
+   desk.style.removeProperty("--grip-x");
+   desk.style.removeProperty("--grip-y");
    desk.style.setProperty("--cup-x","0px");
    desk.style.setProperty("--cup-y","0px");
    setTimeout(()=>{if(!desk.hasAttribute("data-lifting"))desk.removeAttribute("data-held")},255);
@@ -116,7 +170,9 @@ export function useCup(){
    onPointerDown(e:PointerEvent<HTMLButtonElement>){
      if(!e.isPrimary||e.button!==0)return;
      lifted.current=false;
-     drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,desk:e.currentTarget.closest<HTMLElement>(".desk-art")!};
+     const desk=e.currentTarget.closest<HTMLElement>(".desk-art")!;
+     const {width,height}=desk.getBoundingClientRect();
+     drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,desk,width,height};
      e.currentTarget.setPointerCapture(e.pointerId);
    },
    onPointerMove(e:PointerEvent){
@@ -127,10 +183,16 @@ export function useCup(){
      lifted.current=true;
      const desk=start.desk;
      desk.style.setProperty("--drift",Math.max(-22,Math.min(22,-x*.32))+"px");
+     tilt(desk,Math.max(-8,Math.min(8,x*70/innerWidth))*Math.min(1,Math.max(0,-y/30)));
      desk.dataset.held="";
      desk.dataset.lifting="";
-     desk.style.setProperty("--cup-x",Math.max(-innerWidth*.15,Math.min(innerWidth*.055,x))+"px");
-     desk.style.setProperty("--cup-y",Math.max(-innerHeight*.16,Math.min(-5,y))+"px");
+     const dx=Math.max(-innerWidth*.15,Math.min(innerWidth*.055,x));
+     const dy=Math.max(-innerHeight*.16,Math.min(-5,y));
+     // SVG uses the painting's coordinates. Steam and light use CSS pixels.
+     desk.style.setProperty("--grip-x",100*dx/start.width+"%");
+     desk.style.setProperty("--grip-y",100*dy/start.height+"%");
+     desk.style.setProperty("--cup-x",dx+"px");
+     desk.style.setProperty("--cup-y",dy+"px");
    },
    onPointerUp:finish,onPointerCancel:finish,onLostPointerCapture:finish,
    onClickCapture(e:React.MouseEvent){if(lifted.current&&e.detail)e.stopPropagation();lifted.current=false}

@@ -50,6 +50,8 @@ export function usePlacement(){
  },[]);
  const style:Record<string,string>={};
  for(const id of items){
+  style["--"+id+"-left"]=points[id].x+"%";
+  style["--"+id+"-top"]=points[id].y+"%";
   style["--"+id+"-dx"]=points[id].x+"cqw";
   style["--"+id+"-dy"]=points[id].y+"cqh";
  }

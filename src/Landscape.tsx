@@ -49,38 +49,15 @@ export function Landscape({speed,dayIndex,staticSky}:{speed:number,dayIndex:numb
             const top=n===0?canvas.height-tile.height:0;
             band.style.top=top/source.naturalHeight*100+"%";
             band.style.height=tile.height/source.naturalHeight*100+"%";
-            const copy=tile.cloneNode() as HTMLCanvasElement;
-            copy.getContext("2d")!.drawImage(tile,0,0);
-            band.append(tile,copy);
+            // The river needs only a small projection of each cloud bank.
+            // Keep its duration and phase locked to the matching sky tile.
+            const strip=projectCloud(tile,top,canvas.height,n===0);
+            if(strip)shade.current!.append(strip);
+            const display=phone?compactTile(tile):tile;
+            const copy=display.cloneNode() as HTMLCanvasElement;
+            copy.getContext("2d")!.drawImage(display,0,0);
+            band.append(display,copy);
             layer.append(band);
-            if (n===1) {
-              // Project the same moving cloud silhouettes onto the river at low resolution.
-              const strip=document.createElement("canvas");
-              strip.width=384;
-              strip.height=48;
-              const ctx=strip.getContext("2d");
-              if(!ctx)return;
-              // Reflect the sky vertically. Break the silhouette into shallow
-              // horizontal ripples once, rather than filtering the whole river per frame.
-              for(let y=0;y<48;y++){
-                const depth=y/48;
-                const row=Math.floor((1-depth)*canvas.height);
-                if(row>=tile.height)continue;
-                const offset=Math.round((1+depth*3)*Math.sin(2.37*y));
-                for(let x=offset>0?-192:0;x+offset<384;x+=192){
-                  ctx.drawImage(tile,0,row,tile.width,1,x+offset,y,192,1);
-                }
-              }
-              ctx.globalCompositeOperation="source-in";
-              const tint=ctx.createLinearGradient(0,0,0,48);
-              tint.addColorStop(0,"#173958");
-              tint.addColorStop(.64,"#294c65");
-              tint.addColorStop(1,"#31516ba0");
-              ctx.fillStyle=tint;
-              ctx.fillRect(0,0,384,48);
-              strip.className="cloud-band shade-strip";
-              shade.current!.append(strip);
-            }
           });
         });
         setFallback(false);
@@ -123,4 +100,43 @@ export function Landscape({speed,dayIndex,staticSky}:{speed:number,dayIndex:numb
       style={{"--wide-edge":landscape[name],"--tall-edge":portrait[name]} as CSSProperties}/>)}
     <div className="river-shade" ref={shade}/>
   </div>;
+}
+
+function compactTile(source:HTMLCanvasElement){
+  const tile=document.createElement("canvas");
+  tile.width=Math.ceil(source.width*.68);
+  tile.height=Math.ceil(source.height*.68);
+  const ctx=tile.getContext("2d");
+  if(!ctx)return source;
+  ctx.drawImage(source,0,0,tile.width,tile.height);
+  return tile;
+}
+
+// Read progressively higher rows of sky towards the near shore. Both halves
+// wrap identically so the repeating river strip never flashes at the seam.
+function projectCloud(tile:HTMLCanvasElement,top:number,height:number,far:boolean){
+  const strip=document.createElement("canvas");
+  const width=192,rows=48;
+  strip.width=width*2;
+  strip.height=rows;
+  strip.className="cloud-band shade-strip "+(far?"distant":"close");
+  const ctx=strip.getContext("2d");
+  if(!ctx)return;
+  for(let y=0;y<rows;y++){
+    const depth=y/rows;
+    const row=Math.floor(height*(.96-depth*.83))-top;
+    if(row<0||row>=tile.height)continue;
+    const offset=Math.round((1+depth*3)*Math.sin(2.37*y));
+    for(let x=offset>0?-width:0;x+offset<strip.width;x+=width)
+      ctx.drawImage(tile,0,row,tile.width,1,x+offset,y,width,1);
+  }
+  ctx.globalCompositeOperation="source-in";
+  const tint=ctx.createLinearGradient(0,0,0,rows);
+  tint.addColorStop(0,"#c4e4ef");
+  tint.addColorStop(.27,"#5689a2");
+  tint.addColorStop(.52,"#163f62");
+  tint.addColorStop(1,"#23485ba8");
+  ctx.fillStyle=tint;
+  ctx.fillRect(0,0,strip.width,rows);
+  return strip;
 }

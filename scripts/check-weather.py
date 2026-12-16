@@ -34,14 +34,14 @@ with sync_playwright() as p:
                 q.keyboard.press("Escape")
                 q.locator(".studio-enter").click()
                 q.wait_for_timeout(900)
-                assert q.locator(".studio-back").is_visible()
+                assert q.locator(".room-home").is_visible()
             q.screenshot(path=f"/tmp/weather-{width}-{code}.png")
             if code==75:
                 q.emulate_media(reduced_motion="reduce")
                 assert q.locator(".drops i").first.evaluate("e=>getComputedStyle(e).animationName")=="none"
                 q.emulate_media(reduced_motion="no-preference")
             if code in [65,75]:
-                q.locator(".studio-back").click()
+                q.locator(".room-home").click()
                 q.wait_for_timeout(900)
         assert not errors,errors
         q.close()

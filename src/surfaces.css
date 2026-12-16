@@ -53,14 +53,17 @@ body[data-sky-preview] .tree-shade {transition-duration:.32s}
  inset:calc(var(--horizon) - 10%) -8% auto;
  height:24%;
  background:
-  radial-gradient(ellipse 43% 27% at 18% 42%,#f1f5f9b0,transparent),
-  radial-gradient(ellipse 55% 36% at 81% 58%,#e7f0f7cc,transparent);
+  radial-gradient(ellipse 43% 27% at 18% 42%,#f1f5f978,transparent),
+  radial-gradient(ellipse 55% 36% at 81% 58%,#e7f0f789,transparent);
  transition:opacity 3s;
 }
-.scene[data-weather="안개"] .river-fog::after {
+.river-fog::after {
+ content:"";position:absolute;inset:0;
+ transform:translateX(calc(var(--sway) * 4));
+ opacity:calc(.82 - .46 * var(--wind));
  background:
-  radial-gradient(ellipse 29% 9% at 42% 71%,#deecf6b3,transparent),
-  radial-gradient(ellipse 22% 7% at 74% 79%,#dcecf693,transparent);
+  radial-gradient(ellipse 29% 9% at 42% 63%,#deecf6b3,transparent),
+  radial-gradient(ellipse 22% 7% at 74% 69%,#dcecf693,transparent);
 }
 .falling-leaf{opacity:0}
 @media(prefers-reduced-motion:no-preference){

@@ -14,8 +14,8 @@ export function flecks(x:number, y:number, spread:number, length:number, count:n
 }
 
 const waves=[0,1,2].map(phase=>({
-  sun:flecks(468,7,52,141,35,phase)+flecks(385,8,22,92,14,phase),
-  dusk:flecks(500,5,34,129,32,phase)
+  sun:flecks(468,7,48,141,31,phase)+flecks(468,4,10,118,18,phase),
+  dusk:flecks(500,5,46,142,29,phase)+flecks(500,4,13,132,16,phase)
 }));
 
 export function Reflections() {

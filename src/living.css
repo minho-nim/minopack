@@ -1,7 +1,11 @@
-#studio .desk-art :is(.task-lamp,.lamp-shadow,.object.lamp){translate:var(--lamp-dx) var(--lamp-dy)}
-#studio .desk-art :is(.desk-book,.object.paper,.tag-paper,.paper-light){translate:var(--paper-dx) var(--paper-dy)}
-#studio .desk-art :is(.object.cup,.tag-cup,.mug-shadow){translate:var(--cup-dx) var(--cup-dy)}
-#studio .desk-art :is(.held-mug,.cup-light){translate:calc(var(--cup-dx) + var(--cup-x,0px)) calc(var(--cup-dy) + var(--cup-y,0px))}
+#studio .desk-objects :is(.task-lamp,.lamp-shadow){translate:var(--lamp-left) var(--lamp-top)}
+#studio .desk-objects .desk-book{translate:var(--paper-left) var(--paper-top)}
+#studio .desk-objects .mug-shadow{translate:var(--cup-left) var(--cup-top)}
+#studio .desk-objects .held-mug{translate:calc(var(--cup-left) + var(--grip-x,0%)) calc(var(--cup-top) + var(--grip-y,0%))}
+#studio .desk-art .object.lamp{translate:var(--lamp-dx) var(--lamp-dy)}
+#studio .desk-art :is(.object.paper,.tag-paper,.paper-light){translate:var(--paper-dx) var(--paper-dy)}
+#studio .desk-art :is(.object.cup,.tag-cup){translate:var(--cup-dx) var(--cup-dy)}
+#studio .desk-art .cup-light{translate:calc(var(--cup-dx) + var(--cup-x,0px)) calc(var(--cup-dy) + var(--cup-y,0px))}
 .placement{position:absolute;inset:0;z-index:8;touch-action:none}
 .placement-bar{position:absolute;top:24%;left:50%;translate:-50% 0;border-radius:16px;background:#102b40ed;padding:6px 14px 12px;color:#fff;white-space:nowrap;text-align:center}
 .placement-bar small{display:block;color:#d5e5ef;font-size:12px}
@@ -64,3 +68,12 @@
  #studio .note-mode button{padding-inline:6px}
 }
 .notebook .sheet-nav{touch-action:pan-y}
+
+.portrait-finish .ceramic{transform-origin:428px 663px}
+.wide-finish .ceramic{transform-origin:817px 482px}
+.ceramic{transform-box:view-box;transform:rotate(var(--tilt,0deg))}
+.coffee{transform:rotate(var(--wave,0deg))}
+@media(prefers-reduced-motion:no-preference){
+ body:not([data-still]) [data-power=false] .ceramic{transition:transform .09s ease-out}
+ body:not([data-still]) [data-power=false]:not([data-lifting]) .ceramic{transition-duration:.24s}
+}

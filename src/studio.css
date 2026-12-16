@@ -419,7 +419,7 @@ body[data-still] #studio * {animation:none;transition:none}
 .cup .steam {
  position:absolute;pointer-events:none;bottom:88%;left:6%;width:61%;height:89%;
  fill:none;stroke:#fffaf0;stroke-width:3.5;stroke-linecap:round;filter:blur(1.65px);
- overflow:visible;opacity:calc(.47 + .12 * var(--night,0) + .28 * var(--morning,0));
+ overflow:visible;opacity:calc(var(--heat,1) * (.47 + .12 * var(--night,0) + .28 * var(--morning,0)));transition:opacity 12s linear;
 }
 .steam path {opacity:0;transform-origin:50% 100%}
 @media(prefers-reduced-motion:no-preference) {
@@ -482,9 +482,6 @@ body[data-still] #studio .interior::before {transition:none}
 }
 #studio:not([data-visible]) .desk-art *,
 #studio:not([data-visible]) .desk-art *::before {animation-play-state:paused!important}
-@media(max-width:740px), (hover:none) and (pointer:coarse) {
- #studio:not([data-ready]):not([data-visible]) .interior {background-image:none}
-}
 
 .desk-mixer {
   position:absolute;

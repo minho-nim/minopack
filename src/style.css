@@ -186,7 +186,7 @@ body:not([data-sky-ready]) :is(.dawn-band,.morning-light,.river),body:not([data-
 
 .scene[data-weather="안개"] .haze {
  opacity:1;
- background:linear-gradient(#899faf,#d8e2e9cc var(--horizon),transparent calc(var(--horizon) + 23%));
+ background:linear-gradient(#8ba5b9ad,#d9e4ef91 calc(var(--horizon) - 6%),#d3e3eb66 var(--horizon),transparent calc(var(--horizon) + 15%));
 }
 @keyframes fog-drift {from{transform:translateX(-5%)}to{transform:translateX(5%)}}
 [data-weather="안개"] :is(.offices,.beacon,.riverside,.light-trails) {opacity:.23}
@@ -213,7 +213,7 @@ body:not([data-sky-ready]) :is(.dawn-band,.morning-light,.river),body:not([data-
  48%,100% {transform:scale(1.25);opacity:0}
 }
 .scene[data-weather="안개"] .haze::before {
- background:linear-gradient(transparent 12%,#e5edf38a var(--horizon),transparent 73%);
+ background:linear-gradient(transparent 12%,#e5edf37a calc(var(--horizon) - 3%),transparent calc(var(--horizon) + 6%));
 }
 .scene[data-weather="눈"] .river {opacity:.09}
 .drops {

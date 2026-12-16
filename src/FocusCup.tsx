@@ -1,5 +1,6 @@
 import {useCup} from "./DeskMotion";
-import {useEffect,useState,type RefObject} from "react";
+import {coolingTime,warmth} from "./coffee.mjs";
+import {useRef,useEffect,useState,type RefObject} from "react";
 import {Coffee,Pause,Play,RotateCcw,X} from "lucide-react";
 import {clockText,durations,left,readFocus,toggleFocus} from "./focus.mjs";
 
@@ -18,6 +19,27 @@ type FocusProps={
 };
 export function FocusCup({presetPicker,dialog,light,setLight,onRunning}:FocusProps){
   const cup=useCup();
+  const steam=useRef<SVGSVGElement>(null);
+  useEffect(()=>{
+    const el=steam.current!;
+    let started:number|undefined;
+    let timer:number;
+    function cool(){
+      clearTimeout(timer);
+      if(document.hidden||!document.body.classList.contains("at-desk"))return;
+      const now=Date.now();
+      started??=now;
+      const age=now-started;
+      el.style.setProperty("--heat",String(warmth(age)));
+      if(age>=coolingTime){el.style.display="none";return}
+      timer=window.setTimeout(cool,Math.min(15000,coolingTime-age));
+    }
+    const observer=new MutationObserver(cool);
+    observer.observe(document.body,{attributes:true,attributeFilter:["class"]});
+    document.addEventListener("visibilitychange",cool);
+    cool();
+    return ()=>{observer.disconnect();clearTimeout(timer);document.removeEventListener("visibilitychange",cool)};
+  },[]);
   const [timer,setTimer]=useState(restore);
   const [now,tick]=useState(Date.now);
   const remaining=left(timer,now);
@@ -52,7 +74,7 @@ export function FocusCup({presetPicker,dialog,light,setLight,onRunning}:FocusPro
     <button {...cup} className="object cup" aria-label="집중 타이머 열기" aria-haspopup="dialog"
       data-running={running} onClick={()=>dialog.current?.showModal()}>
       <span data-active={!idle}>{idle?"집중 타이머":done?"집중 완료":(running?"":"일시정지 ")+text}</span>
-      <svg className="steam" aria-hidden="true" viewBox="0 0 44 72">
+      <svg ref={steam} className="steam" aria-hidden="true" viewBox="0 0 44 72">
         <path d="M14 70C29 51 1 48 12 29Q23 16 16 7"/>
         <path d="M29 69C13 54 42 40 29 25Q22 17 30 4"/>
       </svg>
