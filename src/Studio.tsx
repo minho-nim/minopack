@@ -1,3 +1,4 @@
+import {useMonitor} from "./useMonitor";
 import {DeskControls} from "./DeskControls";
 import {Curtain} from "./Curtain";
 import {FocusCup} from "./FocusCup";
@@ -93,7 +94,7 @@ export function Studio({ weather, sky, power, phase, time, wind, still, pinned, 
   const player = useRef<ReturnType<typeof startMusic>>(undefined);
   const [volume,setVolume]=useState(60);
   const [slow,setSlow]=useState(false);
-  const monitor=useRef<HTMLDialogElement>(null);
+  const {monitor,openMonitor,closeMonitor,resetMonitor}=useMonitor(still);
   const focusTimer=useRef<HTMLDialogElement>(null);
   const [query,search]=useState("");
   const [category,setCategory]=useState("전체");
@@ -249,7 +250,7 @@ export function Studio({ weather, sky, power, phase, time, wind, still, pinned, 
       label: "모니터",
       id: "monitor",
       icon: LayoutGrid,
-      run: () => monitor.current?.showModal(),
+      run: openMonitor,
     },
     {
       label: "메모",
@@ -289,7 +290,7 @@ export function Studio({ weather, sky, power, phase, time, wind, still, pinned, 
     <section id="studio" ref={section} aria-label="내 작업실">
       <div className={"studio-view " + phase + (lit ? " illuminated" : "")}>
         <div className="desk-art" data-power={power} data-playing={playing} data-drawn={drawn}
-          style={{"--beam":-angle+"deg","--aim":angle*.39+"%",
+          style={{"--spill":(angle+30)/60,"--beam":-angle+"deg","--aim":angle*.39+"%",
             "--glow":"rgba("+(255-38*cool)+","+(179+54*cool)+","+(86+169*cool)+",.78)",
             "--overcast":sky.cloud, "--lamp": brightness/100, "--closed":curtain/100} as CSSProperties}>
           {(sky.kind==="비" || sky.kind==="뇌우") && <div className="window-rain" aria-hidden="true" style={{"--rain-drift":sky.crosswind*2+"px"} as CSSProperties}>
@@ -303,9 +304,11 @@ export function Studio({ weather, sky, power, phase, time, wind, still, pinned, 
             <div className="air"><div className="morning-light" /></div>
           </div>
           <Curtain value={curtain} change={v=>update("curtain",v)} cycle={cycleCurtain} still={still} power={power} wind={wind}/>
-          <div className="light-pool" />
+          <div className="light-pool" aria-hidden="true">
+            <i className="key-light"/><i className="paper-light"/><i className="cup-light"/>
+          </div>
           <div className="desk-screen">
-            <button onClick={()=>monitor.current?.showModal()} aria-label="모니터 확대">
+            <button onClick={openMonitor} aria-label="모니터 확대">
               <RiverArch/>
               <span className="desk-index"><b>작업 도구 ↗</b>
                 {ordered.slice(0,4).map((app,i)=><small key={app.id}>
@@ -382,7 +385,8 @@ export function Studio({ weather, sky, power, phase, time, wind, still, pinned, 
         )}
       </div>
       <dialog ref={monitor} className="monitor-view room-catalog" aria-label="작업실 모니터"
-        onClose={resetSearch}
+        onCancel={e=>{e.preventDefault();closeMonitor()}}
+        onClose={()=>{resetMonitor();resetSearch()}}
         onKeyDown={e=>{
           if(e.nativeEvent.isComposing)return;
           if(e.key==="Escape"&&query){
@@ -397,12 +401,12 @@ export function Studio({ weather, sky, power, phase, time, wind, still, pinned, 
             input?.select();
           }
         }}
-        onClick={e=>{if(e.target===e.currentTarget)monitor.current?.close()}}>
+        onClick={e=>{if(e.target===e.currentTarget)closeMonitor()}}>
         <section className="tool-layout">
           <aside><RiverArch/><time>{time}</time><span>서울　·　한강 작업실</span></aside>
           <article>
           <h1>작업 도구</h1>
-          <button className="close-tools" aria-label="모니터 닫기" onClick={()=>monitor.current?.close()}><X/></button>
+          <button className="close-tools" aria-label="모니터 닫기" onClick={closeMonitor}><X/></button>
           <label className="monitor-search">
             <Search/>
             <input type="search" placeholder="이름이나 용도로 검색" aria-label="작업실 앱 검색"

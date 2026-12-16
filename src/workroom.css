@@ -128,3 +128,79 @@
 @media(max-width:335px){
  .room-home .river-mark{display:none}
 }
+
+/* The room comes forward behind the expanding monitor. */
+#studio dialog.room-catalog[open]{animation:none!important;transform-origin:center}
+@media(prefers-reduced-motion:no-preference){
+ body:not([data-still]) .studio-view{transition:scale .34s ease,translate .34s ease}
+ body:not([data-still]) #studio:has(.room-catalog[open]:not([data-returning])) .studio-view{
+   scale:1.36;translate:9% -13%;transition-duration:.48s;
+ }
+ body:not([data-still]) #studio .room-catalog[open]::backdrop{animation:desk-fog .44s both}
+ body:not([data-still]) #studio .room-catalog[data-returning]::backdrop{animation:desk-clear .32s both}
+}
+@media(max-aspect-ratio:1/1) and (prefers-reduced-motion:no-preference){
+ body:not([data-still]) #studio:has(.room-catalog[open]:not([data-returning])) .studio-view{translate:0 -15%}
+}
+@keyframes desk-fog{from{opacity:0}to{opacity:1}}
+@keyframes desk-clear{from{opacity:1}to{opacity:0}}
+
+/* Keep the hit areas on the objects. A touch user can reveal every label
+   again from the tools menu without guessing where to touch. */
+.desk-tag{opacity:0;transition:opacity .19s}
+.desk-tag span{pointer-events:none}
+.desk-art:has(.speaker:is(:hover,:focus-visible),.second:is(:hover,:focus-visible)) .tag-speaker,
+.desk-art:has(.paper:is(:hover,:focus-visible)) .tag-paper,
+.desk-art:has(.cup:is(:hover,:focus-visible)) .tag-cup,
+.desk-tag:focus-visible,.studio-view:has(.desk-tools:not([hidden])) .desk-tag{opacity:1}
+.studio-view:has(.desk-tools:not([hidden])) .desk-tag span{pointer-events:auto}
+#studio .object:is(.speaker,.second,.paper,.cup) span:not([data-active=true]){opacity:0}
+@media(hover:none),(pointer:coarse){
+ .desk-art .desk-tag{opacity:1}
+ .desk-tag:before{opacity:.64}
+ .desk-tag span,.desk-tag:after{opacity:0;transition:opacity .2s}
+ #studio[data-active] .desk-tag span,#studio[data-active] .desk-tag:after{animation:desk-hint 3s ease-out}
+ .studio-view:has(.desk-tools:not([hidden])) .desk-tag :is(span),
+ .studio-view:has(.desk-tools:not([hidden])) .desk-tag:after,
+ .desk-tag:focus-visible span,.desk-tag:focus-visible:after{opacity:1}
+}
+@keyframes desk-hint{0%,75%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){
+ #studio[data-active] .desk-tag,#studio[data-active] .desk-tag span,#studio[data-active] .desk-tag:after{animation:none}
+}
+
+/* The three reflections share the lamp's dimmer, direction and colour. */
+.light-pool i{position:absolute;display:block}
+.key-light{
+ inset:85.7% 52.2% 7.8% 25.8%;
+ background:radial-gradient(ellipse 95% 90% at calc(6% + var(--spill)*40%) 30%,var(--glow),transparent);
+ clip-path:polygon(6% 0,95% 1%,100% 93%,0 96%);
+ opacity:calc(.36 + var(--spill)*.52);
+}
+.paper-light{
+ inset:84.2% 21.5% 6% 61.4%;
+ clip-path:polygon(0 22%,36% 2%,48% 10%,83% 1%,100% 84%,59% 85%,48% 97%,10% 96%);
+ background:radial-gradient(ellipse at 0 38%,var(--glow),transparent 70%),linear-gradient(90deg,transparent 42%,var(--glow) 54%,transparent 84%);
+ opacity:calc(.16 + var(--spill)*.42);
+}
+.cup-light{
+ inset:80% 16% 9.5% 79.3%;
+ border-radius:50% / 12%;
+ background:linear-gradient(96deg,var(--glow),transparent 34%),radial-gradient(ellipse 55% 11% at 50% 5%,transparent 75%,var(--glow) 83%,transparent);
+ opacity:calc(.26 + var(--spill)*.46);
+}
+@media(max-aspect-ratio:1/1){
+ .key-light{inset:76.3% 48% 20.3% 21%}
+ .paper-light{inset:75.4% 12% 19.5% 62%}
+ .cup-light{inset:70.1% 10.5% 23.1% 82.4%}
+}
+
+.light-pool{filter:blur(1.8px)}
+.light-pool::after{clip-path:none;mask-image:radial-gradient(ellipse 45% 66% at 52% 50%,#0009,transparent)}
+@media(hover:hover) and (pointer:fine){
+ .desk-art .object:is(.speaker,.second,.paper,.cup)::after{
+   content:"";position:absolute;inset:-10px;border-radius:24px
+ }
+}
+#studio:has(.room-catalog[open]) .room-heading,
+#studio:has(.room-catalog[open]) .desk-tag{visibility:hidden}
