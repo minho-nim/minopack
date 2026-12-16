@@ -58,3 +58,17 @@ test("밑단을 놓으면 관성이 남고 중력과 감쇠로 원래 길이를 
  }
  assert.ok(c.points.every(p=>Math.hypot(p.x-p.restX,p.y-p.restY)<1));
 });
+
+test("당긴 주름은 앞으로 나오고 레일은 고정되며 놓은 뒤 깊이가 복원된다",()=>{
+ const c=createLinen(400,585,true,.75);
+ const g=pickThread(c,205,435);
+ for(let i=0;i<65;i++){
+  g.y-=3;
+  stepLinen(c,.75,g,dt);
+ }
+ assert.ok(g.point.z>g.point.restZ+20);
+ assert.ok(c.seams.every(line=>line[0].z===line[0].restZ));
+ assert.ok(c.points.every(p=>Number.isFinite(p.z)));
+ for(let i=0;i<360;i++)stepLinen(c,.75,null,dt);
+ assert.ok(c.points.every(p=>Math.abs(p.z-p.restZ)<.5));
+});
