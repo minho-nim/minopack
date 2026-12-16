@@ -221,6 +221,7 @@ export function useSeoul(settings:Scenery) {
     skyTime: seoulDay(now)*86400000+(m-540)*60000,
     dayIndex: sceneDay(settings.season,seoulDay(now)),
     sky,
+    studioWeather:w?<><Icon/>{w.temp}°</>:null,
     homeClock:<HomeClock now={now} time={time} date={day.format(now)} hours={nextHours(w?.hourly,now)}
       weather={w?<><Icon/>{w.temp}°</>:"날씨"}/>,
     widget: (

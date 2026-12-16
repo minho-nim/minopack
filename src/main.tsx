@@ -124,7 +124,7 @@ function App() {
   const panel = usePanel();
   const scenery = useScenery();
   const {motion} = scenery.value;
-  const { phase, time, sky, widget, homeClock, dayIndex, skyTime, traffic, damp } = useSeoul(scenery.value);
+  const { phase, time, sky, widget, studioWeather, homeClock, dayIndex, skyTime, traffic, damp } = useSeoul(scenery.value);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [watch, setWatch] = useState(false),
     [hidden, setHidden] = useState(document.hidden);
@@ -159,11 +159,12 @@ function App() {
     [install, setInstall] = useState<any>(null),
     [update, setUpdate] = useState<ServiceWorker | null>(null);
   const home=homeOptions(kit.home);
-  const [boardOpen, setBoardOpen] = useState(route === "#/kit" && !error && home.start==="대시보드");
+  const startInStudio=new URLSearchParams(location.search).get("studio")==="1";
+  const [boardOpen, setBoardOpen] = useState(route === "#/kit" && !error && !startInStudio && home.start==="대시보드");
   React.useLayoutEffect(()=>{
     if(route!=="#/kit"||error)return;
     history.scrollRestoration="manual";
-    if(home.start==="작업실")document.getElementById("studio")?.scrollIntoView({behavior:"instant"});
+    if(startInStudio||home.start==="작업실")document.getElementById("studio")?.scrollIntoView({behavior:"instant"});
     else window.scrollTo(0,0);
   },[]);
   const initialKit = useRef(kit);
@@ -392,7 +393,7 @@ function App() {
         onLayout={board=>setKit(k=>({...k,board}))}
         onSort={pinned=>setKit(k=>({...k,pinned}))}
         open={boardOpen && !error} setOpen={setBoardOpen} recent={recent} phase={phase} panel={panel} pinned={pinned} widget={widget} link={appLink} still={motion==="off"} />}
-      {page==="kit" && !editing && !watch && <Studio sky={sky} power={scenery.value.power} phase={phase} time={time} wind={sky.wind} pinned={pinned} link={appLink} still={motion==="off"}/>}
+      {page==="kit" && !editing && !watch && <Studio weather={studioWeather} sky={sky} power={scenery.value.power} phase={phase} time={time} wind={sky.wind} pinned={pinned} link={appLink} still={motion==="off"}/>}
       {watch && <Landmarks train={scenery.value.train}/>}
       {watch && (
         <button
@@ -1063,7 +1064,7 @@ function App() {
                 구성을 저장해요. 다른 기기로 옮길 때는 백업 파일을 이용하세요.
               </p>
             </section>
-            <p className="version">미노팩 0.5.26</p>
+            <p className="version">미노팩 0.5.27</p>
           </>
         )}
       </main>

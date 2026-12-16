@@ -9,7 +9,7 @@ import {apps,type AppInfo} from "./data";
 import { useLayoutEffect, useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import {
-  ArrowUp, ChevronLeft, ChevronRight, Plus,
+  ArrowUp, Ellipsis, ChevronLeft, ChevronRight, Plus,
   Blinds,
   Coffee,
   LampDesk,
@@ -20,7 +20,10 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
+import {RiverArch} from "./RiverArch";
+import {RiverMark} from "./HomeIdentity";
 import "./studio.css";
+import "./workroom.css";
 
 const levelsKey=keys.studio;
 const noteKey = keys.note;
@@ -77,13 +80,14 @@ type StudioProps = {
   power:boolean;
   phase: string;
   time: string;
+  weather: ReactNode;
   wind: number;
   still: boolean;
   pinned: AppInfo[];
   link: (app: AppInfo) => ReactNode;
 };
 
-export function Studio({ sky, power, phase, time, wind, still, pinned, link }: StudioProps) {
+export function Studio({ weather, sky, power, phase, time, wind, still, pinned, link }: StudioProps) {
   const section = useRef<HTMLElement>(null),
     dialog = useRef<HTMLDialogElement>(null);
   const player = useRef<ReturnType<typeof startMusic>>(undefined);
@@ -92,12 +96,11 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
   const monitor=useRef<HTMLDialogElement>(null);
   const focusTimer=useRef<HTMLDialogElement>(null);
   const [query,search]=useState("");
-  const filtering=!!query.trim();
-  const results=filtering?apps.filter(app=>matchesApp(app,query)):[];
-  const monitorGroups=filtering?[{title:"검색 결과",items:results}]:[
-    {title:"즐겨찾기",items:pinned},
-    {title:pinned.length?"다른 앱":"전체 앱",items:apps.filter(a=>!pinned.includes(a))}
-  ];
+  const [category,setCategory]=useState("전체");
+  const [tools,setTools]=useState(false);
+  const ordered=[...pinned,...apps.filter(a=>!pinned.includes(a))];
+  const results=ordered.filter(a=>(category==="전체"||category===a.category)&&matchesApp(a,query));
+  function resetSearch(){search("");setCategory("전체")}
   const [levels,setLevels]=useState(()=>{
     try{return readLevels(JSON.parse(localStorage.getItem(levelsKey)??"null"))}
     catch{return readLevels(null)}
@@ -195,6 +198,7 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
       const progress = Math.max(0, Math.min(1, 1 - box.top / box.height));
       const active = progress > 0.5;
       const changed = body.classList.contains("at-desk") !== active;
+      const transferFocus = changed && document.activeElement !== body;
       body.classList.toggle("at-desk", active);
       home.inert = active;
       node.inert = !active;
@@ -204,10 +208,10 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
       const t = Math.max(0, (progress - 0.52) / 0.48);
       body.style.setProperty("--sky-pan", String(t * t * (3 - 2 * t)));
       node.toggleAttribute("data-active", active);
-      if (changed)
+      if (transferFocus)
         document
           .querySelector<HTMLButtonElement>(
-            active ? ".studio-back" : ".studio-enter",
+            active ? ".room-home" : ".studio-enter",
           )
           ?.focus({ preventScroll: true });
       if(!active)node.querySelector<HTMLElement>("#desk-light")?.hidePopover?.();
@@ -302,12 +306,19 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
           <div className="light-pool" />
           <div className="desk-screen">
             <button onClick={()=>monitor.current?.showModal()} aria-label="모니터 확대">
-              <time>{time.split(":").map((part,i)=><span key={i}>{i>0&&<b className="tick">:</b>}{part}</span>)}</time>
+              <RiverArch/>
+              <span className="desk-index"><b>작업 도구 ↗</b>
+                {ordered.slice(0,4).map((app,i)=><small key={app.id}>
+                  <i>0{i+1}</i>{app.name}<span>{app.short}</span>
+                </small>)}
+              </span>
             </button>
-            {pinned.length > 0 && <div className="screen-dock" role="group" aria-label="즐겨찾는 앱">
-              {pinned.slice(0,4).map(app => <div key={app.id} title={app.name}>{link(app)}</div>)}
-            </div>}
           </div>
+          {actions.filter(a=>["speaker","paper","cup"].includes(a.id)).map(a=>
+            <button key={a.id} className={"desk-tag tag-"+a.id} onClick={a.run}
+              aria-pressed={a.pressed} hidden={a.id==="cup"&&running}>
+              <span>{a.id==="speaker"&&playing?"정지":a.label}</span>
+            </button>)}
           <FocusCup dialog={focusTimer} light={focusLamp} setLight={setFocusLamp} onRunning={setRunning}/>
           <DeskSlider value={brightness} change={v=>update("lamp",v)} cycle={cycleLamp}/>
           {actions.filter(a=>a.id==="speaker"||a.id==="paper").map(({ id, label, run, pressed }) => (
@@ -332,11 +343,14 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
             <span>음악</span>
           </button>
         </div>
-        <button className="studio-back" onClick={() => moveToStudio(false)}>
-          <ArrowUp />
-          풍경으로
-        </button>
-        <div className="desk-tools">
+        <div className="room-heading">
+          <button className="room-home" onClick={()=>moveToStudio(false)} aria-label="풍경으로">
+            <ArrowUp/><RiverMark/><em>Mino</em><span>작업실</span>
+          </button>
+          <time>{time}</time><span className="room-weather">서울 {weather}</span>
+          <button aria-label="작업실 도구" aria-expanded={tools} onClick={()=>setTools(!tools)}><Ellipsis/></button>
+        </div>
+        <div className="desk-tools" hidden={!tools}>
           {actions.map(({ id, label, icon: Icon, run, pressed }) => (
             <button key={id} data-object={id} aria-label={id==="lamp" ? "조명 조절 · "+brightness+"%" : label}
               popoverTarget={id==="lamp"?"desk-light":undefined}
@@ -367,8 +381,8 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
           <p role="alert">이 브라우저에서 음악을 재생할 수 없어요.</p>
         )}
       </div>
-      <dialog ref={monitor} className="monitor-view" aria-label="작업실 모니터"
-        onClose={()=>search("")}
+      <dialog ref={monitor} className="monitor-view room-catalog" aria-label="작업실 모니터"
+        onClose={resetSearch}
         onKeyDown={e=>{
           if(e.nativeEvent.isComposing)return;
           if(e.key==="Escape"&&query){
@@ -384,10 +398,11 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
           }
         }}
         onClick={e=>{if(e.target===e.currentTarget)monitor.current?.close()}}>
-        <section>
-          <header><strong>내 작업실</strong><time>서울 {time}</time>
-            <button aria-label="모니터 닫기" onClick={()=>monitor.current?.close()}><X/></button>
-          </header>
+        <section className="tool-layout">
+          <aside><RiverArch/><time>{time}</time><span>서울　·　한강 작업실</span></aside>
+          <article>
+          <h1>작업 도구</h1>
+          <button className="close-tools" aria-label="모니터 닫기" onClick={()=>monitor.current?.close()}><X/></button>
           <label className="monitor-search">
             <Search/>
             <input type="search" placeholder="이름이나 용도로 검색" aria-label="작업실 앱 검색"
@@ -399,13 +414,18 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
                 if(e.key==="Enter"&&results.length===1)first?.click();
               }}/>
           </label>
-          {filtering&&!results.length&&<p role="status">일치하는 앱이 없어요. 다른 검색어를 입력해 보세요.</p>}
-          {monitorGroups.map(({title,items})=>
-            items.length>0 && <section key={title}>
-              <h2>{title}</h2>
-              <ul>{items.map(app=><li key={app.id}>{link(app)}</li>)}</ul>
-            </section>)}
-          <a href="#/apps">전체 앱 관리 <LayoutGrid/></a>
+          <nav aria-label="앱 분류">
+            {["전체",...new Set(apps.map(a=>a.category))].map(name=>
+              <button key={name} aria-pressed={category===name} onClick={()=>setCategory(name)}>{name}</button>)}
+          </nav>
+          <ol>
+            {results.map(app=><li key={app.id}>
+              <i aria-hidden="true">{String(ordered.indexOf(app)+1).padStart(2,"0")}</i>{link(app)}
+            </li>)}
+          </ol>
+          {!results.length&&<p role="status">일치하는 앱이 없어요. <button onClick={resetSearch}>전체 앱 보기</button></p>}
+          <a className="manage-apps" href="#/apps">전체 앱 관리 <LayoutGrid/></a>
+          </article>
         </section>
       </dialog>
       <dialog ref={dialog} aria-label="작업실 메모"
