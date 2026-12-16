@@ -8,4 +8,19 @@ export const apps:AppInfo[]=[
 {id:'minfolder',name:'MinFolder',short:'파일 정리',category:'도구',description:'가로 폴더 지도에서 필요한 가지를 펼쳐 보고, 파일명 추천과 드래그로 파일을 정리해요.',uses:['폴더 구조를 한눈에 살펴볼 때','파일 이름과 위치를 정리할 때'],icon:'minfolder.png',color:'#966515',tint:'#fff7df',url:'https://minho-nim.github.io/MinLab/apps/minfolder/'},
 {id:'minova',name:'MINOVA',short:'스토리 카드 게임',category:'게임',description:'AI 행정 시스템의 정책을 검토하고, 시민의 권리와 공정성, 안전 사이에서 선택하는 스토리 게임이에요.',uses:['선택에 따라 이어지는 이야기를 즐길 때','정책과 공정성에 관한 질문을 만날 때'],icon:'minova.png',color:'#7660a6',tint:'#f2edfa',url:'https://minho-nim.github.io/MINOVA/'},
 {id:'minsnakey',name:'MinSnakey',short:'손그림 경주',category:'게임',description:'직접 그린 뱀으로 여러 코스를 달리고, 친구의 기록에 도전하는 손그림 경주 게임이에요.',uses:['내가 그린 뱀으로 경주하고 싶을 때','친구 기록에 도전하고 싶을 때'],icon:'minsnakey.png',color:'#b24b68',tint:'#fff0f4',url:'https://minho-nim.github.io/MinSnakey/'},
-{id:'minoom',name:'minoom',short:'3D 공간 꾸미기',category:'게임',description:'두 개의 방을 둘러보고, 가구를 배치하며 함께 사는 공간을 꾸미는 3D 온라인 하우스예요.',uses:['가구를 배치해 내 공간을 꾸밀 때','함께 사는 온라인 공간을 둘러볼 때'],symbol:'word',color:'#397c79',tint:'#eaf5f3',url:'https://minho-nim.github.io/minoom/'}];
+{id:'minoom',name:'minoom',short:'3D 공간 꾸미기',category:'게임',description:'두 개의 방을 둘러보고, 가구를 배치하며 함께 사는 공간을 꾸미는 3D 온라인 하우스예요.',uses:['가구를 배치해 내 공간을 꾸밀 때','함께 사는 온라인 공간을 둘러볼 때'],symbol:'word',color:'#397c79',tint:'#eaf5f3',url:'https://minho-nim.github.io/minoom/'},...utilities()];
+
+function utilities():AppInfo[]{
+  return [
+    ["image","이미지 압축·변환","사진 용량 줄이기","JPG, PNG, WebP 형식을 바꾸거나 사진의 가로 크기와 품질을 조절해요.","#297685"],
+    ["merge","PDF 합치기","문서 병합","PDF 여러 개를 원하는 순서로 하나의 파일로 만들어요.","#ab5244"],
+    ["split","PDF 나누기","페이지 추출","필요한 쪽만 골라 새 PDF로 저장해요.","#985450"],
+    ["photos","이미지 → PDF","사진 묶기","여러 장의 사진을 한 장씩 A4 페이지에 맞춰 PDF로 만들어요.","#486b9b"],
+    ["xlsx-to-pdf","Excel → PDF","엑셀 표 변환","XLSX 시트의 값과 기본 서식을 A4 표로 옮겨요.","#267658"],
+    ["qr","QR 코드","큐알 생성","링크나 문장을 QR 코드로 만들어 PNG로 저장해요.","#344b67"],
+    ["text","텍스트 정리","글자 수 세기","공백 정리와 중복 줄 제거 후 글자 수를 확인하고 복사해요.","#725d8e"]
+  ].map(([key,name,short,description,color])=>({
+    id:"tool-"+key,name,short,description,color,category:"도구",symbol:key,tint:"#eef4f5",
+    uses:["간편 도구",short+"가 필요할 때"],url:import.meta.env.BASE_URL+"#/tools/"+key
+  }));
+}

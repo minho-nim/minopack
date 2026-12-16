@@ -1,5 +1,6 @@
 import {RiverMark} from "./HomeIdentity";
 import {Landmarks} from "./Landmarks";
+import {ToolIcon} from "./tools/ToolIcon";
 import {History} from "lucide-react";
 import {QuickLaunch,openLauncher} from "./QuickLaunch";
 import {companion,demo,searchApps} from "./appSearch.mjs";
@@ -102,7 +103,7 @@ function AppIcon({ app, large = false }: { app: AppInfo; large?: boolean }) {
         } as React.CSSProperties
       }
     >
-      {app.icon ? (
+      {app.id.startsWith("tool-") ? <ToolIcon name={app.symbol!}/> : app.icon ? (
         <img src={import.meta.env.BASE_URL + "icons/" + app.icon} alt="" />
       ) : app.symbol === "compass" ? (
         <span className="choice-symbol">
@@ -227,9 +228,23 @@ function App() {
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
+  const receivedKit=useRef<Kit|null>(null);
+  useEffect(()=>{
+    function sync(event:StorageEvent){
+      if(event.key!==KEY||!event.newValue)return;
+      try{
+        const next=normalize(JSON.parse(event.newValue),ids);
+        if(localStorage.getItem(KEY)!==event.newValue)return;
+        receivedKit.current=next;
+        setKit(next);
+      }catch{}
+    }
+    window.addEventListener("storage",sync);
+    return ()=>window.removeEventListener("storage",sync);
+  },[]);
   useEffect(() => {
     try {
-      if (!(recoveryRaw !== null && kit === initialKit.current))
+      if (kit!==receivedKit.current && !(recoveryRaw !== null && kit === initialKit.current))
         localStorage.setItem(KEY, JSON.stringify(kit));
     } catch {
       setError(
@@ -342,7 +357,7 @@ function App() {
   const visible = searchApps(apps,query).filter(
     (a) =>
       (!pinnedOnly || kit.pinned.includes(a.id)) &&
-      (filter === "전체" || a.category === filter),
+      (filter === "전체" || a.category === filter || (filter==="간편 도구" && a.id.startsWith("tool-"))),
   );
   const nav = (
     <>
@@ -600,7 +615,7 @@ function App() {
                 <div className="info-note">
                   <Info />
                   <span>
-                    기록은 기존 앱에서 관리해요.
+                    {detail.id.startsWith("tool-")?"기기 안에서만 처리해요.":"기록은 기존 앱에서 관리해요."}
                     <br />
                     <small>
                       미노팩에서는 앱을 열고 내 앱을 정리할 수 있어요.
@@ -814,6 +829,13 @@ function App() {
           </>
         ) : page === "apps" ? (
           <>
+            {!toolsOpen && <div className="mp-mobile-tabs">
+              {["전체","내 앱","간편 도구"].map(name=><button key={name}
+                aria-pressed={name==="내 앱"?pinnedOnly:!pinnedOnly&&filter===name}
+                onClick={()=>{setQuery("");setPinnedOnly(name==="내 앱");setFilter(name==="간편 도구"?name:"전체")}}>
+                {name}
+              </button>)}
+            </div>}
             <button
               className="filter-toggle"
               onClick={() => setToolsOpen(!toolsOpen)}
@@ -848,7 +870,7 @@ function App() {
                 </div>
               </div>
               <div className="filters" role="group" aria-label="앱 분류">
-                {["전체", "생활", "건강", "도구", "게임"].map((f) => (
+                {["전체", "생활", "건강", "도구", "게임", "간편 도구"].map((f) => (
                   <button
                     key={f}
                     className={filter === f ? "active" : ""}
@@ -1091,4 +1113,25 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+const Tools=React.lazy(()=>import("./tools/Tools"));
+function Root(){
+  const [hash,change]=useState(location.hash);
+  const app=apps.find(a=>a.id==="tool-"+hash.slice(8) && hash.startsWith("#/tools/"));
+  useEffect(()=>{
+    if(!app)return;
+    window.scrollTo(0,0);
+    const k=read();
+    if(k.recent[0]===app.id||loadError||recoveryRaw)return;
+    try{localStorage.setItem(KEY,JSON.stringify({...k,recent:opened(k.recent,app.id),lastDemo:false}))}catch{}
+  },[app]);
+  useEffect(()=>{
+    const update=()=>change(location.hash);
+    window.addEventListener("hashchange",update);
+    return ()=>window.removeEventListener("hashchange",update);
+  },[]);
+  if(!hash.startsWith("#/tools/"))return <App/>;
+
+  return app?<React.Suspense fallback={<p>도구 여는 중…</p>}><Tools key={hash} app={app}/></React.Suspense>
+    :<a href="#/apps">도구를 찾지 못했어요. 전체 앱 보기</a>
+}
+createRoot(document.getElementById("root")!).render(<Root />);

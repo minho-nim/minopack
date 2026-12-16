@@ -40,3 +40,10 @@
  .tools.expanded .filters {gap:0}
  .tools .filters button {flex:1;padding:0 2px}
 }
+.mp-mobile-tabs{display:none}
+@media(max-width:740px){
+ .mp-mobile-tabs{display:flex;background:#112f4bc9;border-radius:13px;padding:3px;margin-bottom:10px}
+ .mp-mobile-tabs button{min-height:44px;flex:1;color:white;border-radius:10px}
+ .mp-mobile-tabs button[aria-pressed=true]{background:#eff7ff;color:#17334b;font-weight:600}
+ .tools.expanded .filters button:last-child{flex:1.7}
+}

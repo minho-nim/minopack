@@ -30,7 +30,7 @@ with sync_playwright() as p:
  page.reload();page.wait_for_selector('.kit-card')
  assert page.locator('.kit-card .app-copy strong').first.inner_text()=='NutriFit'
  page.goto(BASE+'#/apps')
- assert page.locator('.catalog-row').count()==9
+ assert page.locator('.catalog-row').count()==16
  page.get_by_role('button',name='게임',exact=True).click()
  assert page.locator('.catalog-row').count()==3
  page.get_by_role('button',name='전체',exact=True).click()
@@ -53,7 +53,7 @@ with sync_playwright() as p:
  assert page.locator('.catalog-row').count()==1
  assert '운동' in page.get_by_role('status').inner_text()
  page.get_by_role('button',name='초기화',exact=True).click()
- assert page.locator('.catalog-row').count()==9
+ assert page.locator('.catalog-row').count()==16
  page.goto(BASE+'#/kit');page.keyboard.press('Control+k')
  field=page.locator('#launcher input')
  field.wait_for()

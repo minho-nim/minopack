@@ -76,7 +76,7 @@ with sync_playwright() as p:
         field.fill("검색결과없음")
         q.locator(".monitor-view [role=status]").wait_for()
         q.keyboard.press("Escape")
-        assert q.locator(".monitor-view li").count()==9
+        assert q.locator(".monitor-view li").count()==16
         q.locator(".monitor-view section > a").click()
         q.wait_for_selector('.catalog-row')
         q.evaluate("localStorage.setItem('minopack:kit:v1', JSON.stringify({version:1,pinned:[],recent:[],theme:'light'}))")

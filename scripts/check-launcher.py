@@ -26,7 +26,7 @@ def check(browser, width):
     search=page.locator(".mobile-search")
     shot("start")
     search.click()
-    assert dialog.locator("a").count()==9
+    assert dialog.locator("a").count()==16
     field.fill("no matches")
     assert dialog.get_by_text("다시 검색").is_visible()
     field.fill("ㅁㅅㅁ")

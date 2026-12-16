@@ -10,7 +10,7 @@ with sync_playwright() as p:
         q.clock.set_fixed_time('2026-06-15T01:24:00Z')
         q.route('https://api.open-meteo.com/**', lambda r:r.fulfill(json={'current':{'temperature_2m':24,'weather_code':0,'time':'2026-06-15T10:15'},'daily':{'sunrise':['2026-06-15T05:11'],'sunset':['2026-06-15T19:50']}}))
         q.goto(base+'#/apps',wait_until='networkidle')
-        assert q.locator('.catalog-row').count()==9 and q.locator('.scene.day').count()
+        assert q.locator('.catalog-row').count()==16 and q.locator('.scene.day').count()
         assert q.locator('time').inner_text()=='10:24'
         assert '24°' in q.locator('.seoul').inner_text()
         q.screenshot(path=f'artifacts/day-{width}.png')
@@ -21,7 +21,7 @@ with sync_playwright() as p:
         q.get_by_role('searchbox').fill('minoom')
         assert q.locator('.catalog-row').count()==1
         q.get_by_role('button',name='초기화',exact=True).click()
-        assert q.locator('.catalog-row').count()==9
+        assert q.locator('.catalog-row').count()==16
         assert not errors,errors
         q.close()
     b.close()
