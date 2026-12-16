@@ -1,3 +1,4 @@
+import {contactGrid,resolveFolds,resolveFurniture} from "./clothContact.mjs";
 // Pleated cloth. Each intersection of a pleat and a cross thread
 // carries its own position and velocity. Only the top row rides the rail.
 export const ridges=[0,.08,.2,.3,.4,.55,.68,.79,.91,1];
@@ -41,9 +42,9 @@ export function followRail(state,dx,now){
   return travel*t*t*(3-2*t);
 }
 
-export function createLinen(width,height,phone,amount){
+export function createLinen(width,height,phone,amount,obstacles=[]){
   const seams=ridges.map((u,j)=>Array.from({length:17},(_,i)=>({
-    i,j,u,x:0,y:0,z:0,vz:0,oz:0,restZ:0,vx:0,vy:0,ox:0,oy:0,restX:0,restY:0,
+    i,j,u,gather:0,air:0,x:0,y:0,z:0,vz:0,oz:0,restZ:0,vx:0,vy:0,ox:0,oy:0,restX:0,restY:0,
     invMass:i===0 ? 0 : i===16 ? .72 : 1
   })));
   // Distance-based cloth bending as in Müller, Ten Minute Physics #14.
@@ -61,7 +62,8 @@ export function createLinen(width,height,phone,amount){
     }
     links.push({p,q:seams[j][i-1],vertical:true,kind:"stretch",compliance:.000008});
   }
-  const cloth={width,height,phone,amount,spread:Array(17).fill(amount),seams,points,links,constraints:[...secondary,...links]};
+  const cloth={width,height,phone,amount,obstacles,grid:contactGrid(seams,width,height),
+    contacts:0,supported:0,spread:Array(17).fill(amount),seams,points,links,constraints:[...secondary,...links]};
   restShape(cloth,amount,true);
   return cloth;
 }
@@ -82,7 +84,7 @@ function restShape(cloth,amount,reset){
     p.restZ=depth*(j%2?1:-1)*(.91+.32*Math.sin(j*3.7+t*4)-.19*t);
     if(reset||!i){
       p.z=p.restZ;p.vz=0;
-      p.x=p.restX;p.y=p.restY;p.vx=p.vy=0;
+      p.ox=p.x=p.restX;p.oy=p.y=p.restY;p.oz=p.z;p.vx=p.vy=0;
     }
   }
   for(const link of cloth.constraints){
@@ -143,9 +145,21 @@ export function stepLinen(cloth,amount,grip,dt){
 
   const pull=held?Math.hypot(grip.x-held.restX,grip.y-held.restY):0;
   const pinch=Math.min(1,pull/42);
+  const gripSpeed=held?Math.hypot(grip.x-held.x,grip.y-held.y)/dt:0;
+  const gust=Math.min(1,gripSpeed/(height*2.4))*pinch;
+  let motion=0;
+  const leak=1-Math.exp(-dt*6),inflate=1-Math.exp(-dt*17);
   for(const p of points){
     if(!p.i)continue;
     p.ox=p.x;p.oy=p.y;p.oz=p.z;
+    // Air caught on a brisk stroke escapes more slowly than it fills.
+    // The pocket trails below the grip, independently of outdoor weather.
+    const dj=held?p.j-held.j:0,di=held?p.i-held.i:0;
+    const pocket=gust*Math.exp(-.14*dj*dj-.08*(di-2)**2);
+    p.air+=(pocket-p.air)*(pocket>p.air?inflate:leak);
+    const gather=held?pinch*Math.exp(-.29*dj*dj-.15*di*di):0;
+    motion=Math.max(motion,100*Math.abs(gather-p.gather),100*Math.abs(pocket-p.air));
+    p.gather+=(gather-p.gather)*(1-Math.exp(-dt*(held?24:16-7*p.i/16)));
     if(p===held){
       // The hand draws one material point out of the window plane.
       // All other points respond through the thread constraints.
@@ -161,12 +175,18 @@ export function stepLinen(cloth,amount,grip,dt){
       const falloff=Math.exp(-.52*(p.j-held.j)**2-.34*(p.i-held.i)**2);
       const force=pinch*falloff*dt*dt*950;
       p.x+=force*(grip.x-p.x);
+      p.y+=force*.32*(grip.y-p.y);
       p.z+=force*(Math.min(height*.1,pull*.65)+p.restZ-p.z);
     }
     // Air resistance rises with speed. Bleed off energy from fast snaps
     // without suppressing the slow swing of a hanging pleat.
+    // A pressure pulse bows the free material forward. Neighbouring
+    // pleats bunch in the plane while alternating in depth.
+    const pressure=height*.095*p.air;
+    const fold=Math.sign(p.restZ)*p.gather*Math.min(height*.034,width*.038);
+    p.z+=dt*dt*135*(pressure+fold);
     const speed=Math.sqrt(p.vx*p.vx+p.vy*p.vy+p.vz*p.vz);
-    const drag=Math.exp(-dt*(7.8+Math.max(0,speed/height-.3)*25));
+    const drag=Math.exp(-dt*(7.8+p.air*3+Math.max(0,speed/height-.3)*25));
     // The illustrated hanging pose is the equilibrium under gravity.
     const gravity=Math.min(height*3.8,Math.max(0,p.restY-p.y)*52);
     p.x+=dt*(p.vx*drag+dt*32*(p.restX-p.x)*p.invMass);
@@ -180,8 +200,7 @@ export function stepLinen(cloth,amount,grip,dt){
     p.x+=(p.restX-p.x)*(1-Math.exp(-dt*7));
   }
   solveDistances(constraints,held,dt);
-  // Keep projected folds ordered even if a flick spans several cells.
-  // Sweep outwards from the held thread so its position never slips.
+
   const {seams}=cloth;
   // Resist abrupt creases along a single hanging thread. Smooth deviations
   // from the sewn shape, leaving the pin and the grabbed point untouched.
@@ -194,6 +213,12 @@ export function stepLinen(cloth,amount,grip,dt){
       p.y+=stiffness*((a.y-a.restY+b.y-b.restY)*.5-(p.y-p.restY));
     }
   }
+  cloth.contacts=resolveFolds(cloth.grid,points,held);
+  cloth.supported=0;
+  for(const p of points){
+    if(p.i&&p!==held&&resolveFurniture(p,cloth.obstacles,dt))cloth.supported++;
+  }
+  // Keep the silhouette ordered while allowing depth to overlap on screen.
   const j0=held?.j??0,i0=held?.i??0;
   for(const line of seams){
     for(let i=i0-1;i>0;i--)line[i].y=Math.min(line[i].y,line[i+1].y);
@@ -203,7 +228,6 @@ export function stepLinen(cloth,amount,grip,dt){
     for(let j=j0-1;j>=0;j--)seams[j][i].x=Math.min(seams[j][i].x,seams[j+1][i].x);
     for(let j=j0+1;j<seams.length;j++)seams[j][i].x=Math.max(seams[j][i].x,seams[j-1][i].x);
   }
-  let motion=0;
   for(const p of points){
     if(!p.i)continue;
     p.x=Math.max(0,Math.min(width,p.x));

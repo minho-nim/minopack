@@ -47,8 +47,11 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
         const weight=i===0||i===16?0:.23;
         const z=p.z+weight*(a.z+b.z-2*p.z);
         const tilt=(p.restZ*.65+z*.35)*i/16;
-        return {x:p.x+weight*(a.x+b.x-2*p.x)-tilt*.32,
-          y:p.y+weight*(a.y+b.y-2*p.y)+tilt*.52,z,restY:p.restY};
+        // The projected fold can overlap its neighbour, while the physical
+        // fingers remain pinned to their material coordinate.
+        const overlap=(z-p.restZ)*p.gather*.34;
+        return {x:p.x+weight*(a.x+b.x-2*p.x)-tilt*.32-overlap,
+          y:p.y+weight*(a.y+b.y-2*p.y)+tilt*.52,z,gather:p.gather};
       }));
       const openness=1-amount;
       const point=(x:number,y:number)=>round(x)+","+round(y);
@@ -125,7 +128,7 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
       const grip=moved.current&&grab.current?grab.current.grip:keyboard;
       let motion=0;
       if(quiet&&!grip){
-        mesh.current=createLinen(width,height,fabric.phone,amount);
+        mesh.current=createLinen(width,height,fabric.phone,amount,fabric.obstacles);
       }else{
         elapsed+=Math.min(8,(now-last)*.12);
         const steps=quiet?24:Math.floor(elapsed);
@@ -153,7 +156,19 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
     function resize(){
       width=cloth.clientWidth;height=cloth.clientHeight;
       const phone=matchMedia("(max-aspect-ratio:1/1)").matches;
-      mesh.current=createLinen(width,height,phone,level.current/100);
+      // Measure once per layout change, not on every physics step.
+      const art=studio.querySelector<HTMLElement>(".desk-art")!.getBoundingClientRect();
+      const bounds=cloth.getBoundingClientRect();
+      const gap=Math.min(width*.034,height*.042)*1.7;
+      const obstacles=[".desk-screen",".speaker",".second"].map((selector,index)=>{
+        const r=studio.querySelector<HTMLElement>(selector)!.getBoundingClientRect();
+        const padding=index?-.1*r.width:.01*r.width;
+        return {left:r.left-bounds.left-padding,right:r.right-bounds.left+padding,
+          top:r.top-bounds.top-(index?0:.01*r.height),back:gap,slide:height*.11};
+      });
+      obstacles.push({left:0,right:width,top:art.top-bounds.top+art.height*(phone ? .739 : .75),
+        back:gap*1.25,slide:height*.07});
+      mesh.current=createLinen(width,height,phone,level.current/100,obstacles);
       keyboard=null;
       if(grab.current){grab.current=null;setPreview(null)}
       last=0;elapsed=0;start();

@@ -1,5 +1,5 @@
-type Vertex={x:number;y:number;z:number;restY:number};
-type Lit=Omit<Vertex,"restY"> & {light:number;density:number};
+type Vertex={x:number;y:number;z:number;gather:number};
+type Lit=Vertex & {light:number;density:number};
 
 // Shade the transparent fabric separately from the crisp SVG hem. A small
 // software buffer keeps the effect available without a WebGL context.
@@ -22,8 +22,11 @@ export function linenLight(canvas:HTMLCanvasElement){
         if(u<-.0001||v<-.0001||u+v>1.0001)continue;
         const k=y*width+x;
         const z=a.z+u*(b.z-a.z)+v*(c.z-a.z);
-        if(z<depth[k])continue;
-        depth[k]=z;
+        // Shared triangle edges are a single layer. Separate depths
+        // accumulate opacity even when the rear fold is drawn last.
+        const oldZ=depth[k];
+        if(Math.abs(z-oldZ)<.45)continue;
+        depth[k]=Math.max(oldZ,z);
         const light=a.light+u*(b.light-a.light)+v*(c.light-a.light);
         const i=4*k;
         // Transmitted skylight through folded chiffon. Composite a warm
@@ -32,10 +35,20 @@ export function linenLight(canvas:HTMLCanvasElement){
         const shade=Math.max(0,-light);
         const alpha=density+Math.max(0,light)*.32+shade*.16;
         const shadow=shade*.16/Math.max(.001,alpha);
-        data[i]=255-144*shadow;
-        data[i+1]=250-148*shadow;
-        data[i+2]=241-108*shadow;
-        data[i+3]=255*alpha;
+        const r=255-144*shadow,g=250-148*shadow,blue=241-108*shadow;
+        if(oldZ===-Infinity){
+          data[i]=r;data[i+1]=g;data[i+2]=blue;data[i+3]=255*alpha;
+        }else{
+          // The SVG underlay supplies the first sheet of chiffon only.
+          const old=data[i+3]/255;
+          const weight=z>oldZ ? .65 : .35;
+          const gap=Math.min(1,Math.abs(z-oldZ)/8);
+          const occlusion=1-gap*(.08+.09*Math.exp(-Math.abs(z-oldZ)/12));
+          data[i]=(r*weight+data[i]*(1-weight))*occlusion;
+          data[i+1]=(g*weight+data[i+1]*(1-weight))*occlusion;
+          data[i+2]=(blue*weight+data[i+2]*(1-weight))*occlusion;
+          data[i+3]=255*(1-(1-old)*(1-alpha*.52)*(1-.18*gap));
+        }
       }
     }
   }
@@ -56,8 +69,21 @@ export function linenLight(canvas:HTMLCanvasElement){
         const t=k/6;
         grid.push(seams[j].map((a,i)=>{
           const b=seams[j+1][i];
+          const gather=a.gather+(b.gather-a.gather)*t;
           const z=a.z+(b.z-a.z)*t*t*(3-2*t);
-          return {x:(a.x+(b.x-a.x)*t)*scale,y:(a.y+(b.y-a.y)*t)*scale,z:z*scale,light:0,density:0};
+          // Smooth the projected fold with a cubic B-spline. Keep both hems
+          // on their simulated edges by omitting the end corrections.
+          const prev=seams[j-1]?.[i],next=seams[j+2]?.[i];
+          let x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;
+          if(prev){
+            x+=(prev.x-2*a.x+b.x)*(1-t)**3/6;
+            y+=(prev.y-2*a.y+b.y)*(1-t)**3/6;
+          }
+          if(next){
+            x+=(a.x-2*b.x+next.x)*t**3/6;
+            y+=(a.y-2*b.y+next.y)*t**3/6;
+          }
+          return {x:x*scale,y:y*scale,z:z*scale,gather,light:0,density:0};
         }));
       }
     }
@@ -75,8 +101,8 @@ export function linenLight(canvas:HTMLCanvasElement){
         const ridge=Math.tanh((p.z-valley)/(h*.045));
         // More fibres lie in the line of sight at grazing angles.
         const cosine=Math.abs(nz)/len;
-        p.density=.035+.35*(1-cosine)**1.45;
-        p.light=Math.tanh(.78*(facing-.24)+.32*ridge-.24*(1-cosine));
+        p.density=.035+.35*(1-cosine)**1.45+.11*p.gather;
+        p.light=Math.tanh(.78*(facing-.24)+(.32+.45*p.gather)*ridge-.24*(1-cosine));
         if(i&&j){
           triangle(grid[j-1][i-1],a,p);
           triangle(grid[j-1][i-1],p,l);
