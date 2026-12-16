@@ -1131,7 +1131,7 @@ function Root(){
   },[]);
   if(!hash.startsWith("#/tools/"))return <App/>;
 
-  return app?<React.Suspense fallback={<p>도구 여는 중…</p>}><Tools key={hash} app={app}/></React.Suspense>
+  return app?<React.Suspense fallback={<p>도구 여는 중…</p>}><Tools app={app}/></React.Suspense>
     :<a href="#/apps">도구를 찾지 못했어요. 전체 앱 보기</a>
 }
 createRoot(document.getElementById("root")!).render(<Root />);

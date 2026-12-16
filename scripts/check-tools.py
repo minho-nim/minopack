@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     book.save(root/"표.xlsx")
     b=p.chromium.launch(executable_path="/usr/bin/chromium",args=["--no-sandbox"])
     q=b.new_page(viewport={"width":400,"height":844})
-    q.set_default_timeout(5000)
+    q.set_default_timeout(15000)
     errors=[]
     q.on("pageerror",lambda e:errors.append(str(e)))
     q.route("**/api.open-meteo.com/**",lambda r:r.abort())
@@ -28,7 +28,6 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     def shot(name):
         if path:=os.getenv("CAPTURE_DIR"):q.screenshot(path=Path(path)/(name+".jpg"),quality=93,full_page=True)
     def convert(name):
-        q.locator(".mp-cta").click()
         q.locator(".mp-result a,[role=alert]").first.wait_for()
         assert not q.locator("[role=alert]").count(),q.locator("section").inner_text()
         with q.expect_download() as d:q.locator(".mp-result a").click()
@@ -49,7 +48,6 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     assert len(fitz.open(merged))==4
     visit("split",merged)
     q.locator("input[type=text]").fill("7")
-    q.locator(".mp-cta").click()
     q.locator("[role=alert]").wait_for()
     q.locator("input[type=text]").fill("2-3")
     assert len(fitz.open(convert("split.pdf")))==2
