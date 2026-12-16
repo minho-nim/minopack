@@ -1,3 +1,5 @@
+import {WallpaperDesk} from "./WallpaperDesk";
+import {usePlacement} from "./Placement";
 import {startMusic,genres,type Genre} from "./roomMusic";
 import {DeskBase,DeskObjects} from "./DeskMotion";
 import {Notebook} from "./Notebook";
@@ -20,7 +22,7 @@ import {readStudio,wallpaper} from "./studioLevels.mjs";
 import { useLayoutEffect, useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import {
-  Palette, ArrowUp, Ellipsis,
+  Palette, Minus, ArrowUp, Ellipsis,
   Blinds,
   Coffee,
   LampDesk,
@@ -39,6 +41,7 @@ import "./workroom.css";
 import "./finish.css";
 import "./routines.css";
 import "./desktop.css";
+import "./living.css";
 
 const levelsKey=keys.studio;
 
@@ -68,6 +71,7 @@ type StudioProps = LibraryProps & {
 };
 
 export function Studio({ updateNotice, weather, sky, damp, power, phase, time, wind, still, calm, recent,folders,saveFolders,pinned, onSort, onPin, link }: StudioProps) {
+  const placement=usePlacement();
   const decor=useRef<HTMLDialogElement>(null);
   const section = useRef<HTMLElement>(null),
     dialog = useRef<HTMLDialogElement>(null);
@@ -78,6 +82,7 @@ export function Studio({ updateNotice, weather, sky, damp, power, phase, time, w
   const {monitor,openMonitor,closeMonitor,resetMonitor}=useMonitor(still);
   const focusTimer=useRef<HTMLDialogElement>(null);
   const [query,search]=useState("");
+  const [minimized,minimize]=useState(false);
   const [libraryKey,resetLibrary]=useState(0);
   const [tools,setTools]=useState(false);
   const sound=useRef<HTMLDialogElement>(null);
@@ -174,6 +179,7 @@ export function Studio({ updateNotice, weather, sky, damp, power, phase, time, w
       const progress = Math.max(0, Math.min(1, 1 - box.top / box.height));
       if(progress===previous)return;
       previous=progress;
+      node.style.setProperty("--arrival",String(progress*progress*(3-2*progress)));
       const active = progress > 0.5;
       const changed = body.classList.contains("at-desk") !== active;
       const transferFocus = changed && document.activeElement !== body;
@@ -268,7 +274,7 @@ export function Studio({ updateNotice, weather, sky, damp, power, phase, time, w
     <section id="studio" data-screen={screen} ref={section} aria-label="내 작업실">
       <div className={"studio-view " + phase + (lit ? " illuminated" : "")}>
         <div className="desk-art" data-power={power} data-playing={playing} data-drawn={drawn}
-          style={{"--spill":(angle+30)/60,"--beam":-angle+"deg","--aim":angle*.39+"%",
+          style={{...placement.style,"--spill":(angle+30)/60,"--beam":-angle+"deg","--aim":"calc("+angle*.39+"% + var(--lamp-dx))",
             "--glow":"rgba("+(255-38*cool)+","+(179+54*cool)+","+(86+169*cool)+",.78)",
             "--steam-x":sky.crosswind*18+"px","--overcast":sky.cloud, "--lamp": brightness/100, "--closed":curtain/100} as CSSProperties}>
           {(sky.kind==="비" || sky.kind==="뇌우" || damp>0) && <RainGlass
@@ -323,6 +329,7 @@ export function Studio({ updateNotice, weather, sky, damp, power, phase, time, w
           >
             <i className="cone" aria-hidden="true"/><span>음악</span>
           </button>
+          {placement.panel}
         </div>
         <div className="room-heading">
           <button className="room-home" onClick={()=>moveToStudio(false)} aria-label="풍경으로">
@@ -379,14 +386,16 @@ export function Studio({ updateNotice, weather, sky, damp, power, phase, time, w
         onClose={()=>section.current?.querySelector<HTMLButtonElement>(".room-heading button:last-child")?.focus()}
         onClick={event=>{if(event.target===event.currentTarget)decor.current?.close()}}>
         <RoomDesign room={view} time={time} active={active} assign={assign} change={change} phase={phase} failed={saveError}
+          arrange={()=>{decor.current?.close();placement.begin()}}
           apply={next=>{setFocusLamp(false);change(next)}} close={()=>decor.current?.close()}/>
       </dialog>
-      <Ambience dialog={sound} playing={ambient} setPlaying={setAmbient} kind={sky.kind} strength={sky.strength} wind={wind}/>
+      <Ambience time={time} curtain={curtain} dialog={sound} playing={ambient} setPlaying={setAmbient} kind={sky.kind} strength={sky.strength} wind={wind}/>
       <dialog ref={monitor} className="monitor-view room-catalog" aria-label="작업실 모니터"
         onCancel={e=>{e.preventDefault();closeMonitor()}}
-        onClose={()=>{resetMonitor();resetSearch()}}
+        onClose={()=>{resetMonitor();resetSearch();minimize(false)}}
         onKeyDown={e=>{
           if(e.nativeEvent.isComposing)return;
+          if(minimized)return;
           if(e.key==="Escape"&&query){
             e.preventDefault();
             search("");
@@ -400,9 +409,11 @@ export function Studio({ updateNotice, weather, sky, damp, power, phase, time, w
           }
         }}
         onClick={e=>{if(e.target===e.currentTarget)closeMonitor()}}>
-        <section className="tool-layout">
+        {minimized&&<WallpaperDesk {...{screen,pinned,link}} close={closeMonitor} restore={()=>{minimize(false);requestAnimationFrame(()=>monitor.current?.querySelector<HTMLButtonElement>(".minimize")?.focus())}}/>}
+        <section className="tool-layout" hidden={minimized}>
           <aside><RiverArch/><time>{time}</time><span>서울　·　한강 작업실</span></aside>
           <article>
+          <button className="minimize" aria-label="작업실 앱 최소화" title="바탕화면" onClick={()=>minimize(true)}><Minus size={20}/></button>
           <h1>작업실 앱</h1>
           <button className="close-tools" aria-label="모니터 닫기" onClick={closeMonitor}><X/></button>
           <label className="monitor-search">

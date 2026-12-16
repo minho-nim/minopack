@@ -1,10 +1,11 @@
+import {validInk} from "./ink.mjs";
 import {KEY,normalize,boardLayout} from "./state.mjs";
 import {readScenery} from "./scenery.mjs";
 import {readLevels,readStudio} from "./studioLevels.mjs";
 
 export const keys={
   kit:KEY,view:KEY+":view",panel:"minopack:panel:v1",scene:"minopack:scenery:v1",
-  studio:"minopack:studio-levels:v1",note:"minopack:studio-note",bookmark:"minopack:studio-bookmark"
+  ink:"minopack:studio-ink:v1",studio:"minopack:studio-levels:v1",note:"minopack:studio-note",bookmark:"minopack:studio-bookmark"
 };
 export const limit=1024*1024;
 export const sizeError="1MB 이하의 파일만 복원할 수 있어요.";
@@ -17,8 +18,9 @@ export function readPanel(value){
   return {opacity:level("opacity",30,100),blur:level("blur",0,36),dark:value?.dark===true,auto:typeof value?.auto==="boolean"?value.auto:!value?.dark,dim:level("dim",0,80)};
 }
 
-export function validBookmark(note,index){
-  return Number.isInteger(index)&&index>=0&&typeof note==="string"&&!!note.split("\f")[index]?.trim();
+/** @param {number[][][]=} ink */
+export function validBookmark(note,index,ink=undefined){
+  return Number.isInteger(index)&&index>=0&&typeof note==="string"&&(!!note.split("\f")[index]?.trim()||!!ink?.[index]?.length);
 }
 
 export function snapshot(settings,storage,includeNote){
@@ -26,9 +28,11 @@ export function snapshot(settings,storage,includeNote){
   const saved=readStudio(raw?JSON.parse(raw):null);
   const studio=saved.presets.length?saved:readLevels(saved);
   const note=includeNote?storage.getItem(keys.note):null;
-  const bookmark=note?Number(storage.getItem(keys.bookmark)??-1):-1;
+  const ink=includeNote?JSON.parse(storage.getItem(keys.ink)||"[]"):[];
+  const drawn=validInk(ink,(note??"").split("\f").length)&&ink.some(page=>page.length);
+  const bookmark=note||drawn?Number(storage.getItem(keys.bookmark)??-1):-1;
   return {version:2,kit:{...settings.kit,board:boardLayout(settings.kit.board)},view:settings.view,panel:settings.panel,scene:settings.scene,studio,
-    ...(note?{note}:{}),...(validBookmark(note,bookmark)?{bookmark}:{})};
+    ...(note||drawn?{note:note??""}:{}),...(drawn?{ink}:{}),...(validBookmark(note,bookmark,ink)?{bookmark}:{})};
 }
 
 function check(ok){
@@ -63,7 +67,8 @@ export function parseBackup(data,ids){
   check(raw.board!==undefined);
   check(["grid","list"].includes(data.view));
   check(data.note===undefined||typeof data.note==="string");
-  check(data.bookmark===undefined||validBookmark(data.note,data.bookmark));
+  check(data.ink===undefined||typeof data.note==="string"&&validInk(data.ink,data.note.split("\f").length));
+  check(data.bookmark===undefined||validBookmark(data.note,data.bookmark,data.ink));
   const studio=readStudio(data.studio);
   checked(data.studio,readLevels(data.studio));
   if(data.studio.routine!==undefined){
@@ -81,7 +86,7 @@ export function parseBackup(data,ids){
   }
   return {version:2,kit,view:data.view,panel:checked({...data.panel,auto:data.panel?.auto??false},readPanel({...data.panel,auto:data.panel?.auto??false})),
     scene:checked({aircraft:true,...data.scene},readScenery(data.scene)),studio:studio.presets.length?studio:readLevels(studio),
-    ...(data.note?{note:data.note}:{}),...(data.bookmark!==undefined?{bookmark:data.bookmark}:{})};
+    ...((data.note||data.ink)?{note:data.note}:{}),...(data.ink?{ink:data.ink}:{}),...(data.bookmark!==undefined?{bookmark:data.bookmark}:{})};
 }
 
 // Only write known keys. A legacy restore leaves other preferences untouched.
@@ -90,7 +95,7 @@ export function entries(data,withNote){
   if(data.version===2){
     pairs.push([keys.view,data.view]);
     for(const name of ["scene","panel","studio"])pairs.push([keys[name],JSON.stringify(data[name])]);
-    if(withNote&&data.note)pairs.push([keys.bookmark,data.bookmark===undefined?null:String(data.bookmark)],[keys.note,data.note]);
+    if(withNote&&(data.note||data.ink))pairs.push([keys.ink,data.ink?JSON.stringify(data.ink):null],[keys.bookmark,data.bookmark===undefined?null:String(data.bookmark)],[keys.note,data.note]);
   }
   return pairs;
 }

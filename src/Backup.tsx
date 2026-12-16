@@ -62,7 +62,7 @@ export function Backup({settings,apply}:{settings:Settings;apply:(s:Settings,ful
       a.download="minopack-settings.json";
       a.click();
       setTimeout(()=>URL.revokeObjectURL(url),1000);
-      tell(data.note?"작업실 메모를 포함해 백업을 내보냈어요.":"메모 없이 설정을 내보냈어요.");
+      tell(data.note!==undefined?"작업실 메모를 포함해 백업을 내보냈어요.":"메모 없이 설정을 내보냈어요.");
       setInclude(false);
     }catch{fail("백업을 만들 수 없어요. 브라우저의 저장 권한과 작업실 설정을 확인해 주세요.")}
   }
@@ -101,7 +101,7 @@ export function Backup({settings,apply}:{settings:Settings;apply:(s:Settings,ful
   return <section className="settings-section backup">
     <h2>설정 백업과 복원</h2>
     <p>앱 배치와 최근 실행, 테마, 패널, 서울 배경, 작업실 설정을 파일로 옮겨요. 각 앱 안의 기록은 제외돼요.</p>
-    <label><input type="checkbox" checked={include} onChange={e=>setInclude(e.target.checked)}/>작업실 메모도 포함</label>
+    <label><input type="checkbox" checked={include} onChange={e=>setInclude(e.target.checked)}/>작업실 메모와 손글씨도 포함</label>
     {include&&<p>파일을 열면 메모를 읽을 수 있어요. 개인 정보에 주의해 주세요.</p>}
     <div className="setting-buttons">
       <button className="button" onClick={download}><Download/>백업 저장</button>
@@ -121,7 +121,7 @@ export function Backup({settings,apply}:{settings:Settings;apply:(s:Settings,ful
       {preview&&<>
         <p>{preview.version===1?"이전 형식의 백업이에요. 파일에 있는 앱 구성과 테마만 바꿔요.":"이 기기의 설정을 아래 내용으로 바꿔요."}</p>
         <Summary data={preview}/>
-        {preview.version===2&&preview.note?
+        {preview.version===2&&preview.note!==undefined?
           <label><input type="checkbox" checked={overwrite} onChange={e=>setOverwrite(e.target.checked)}/>기존 메모를 백업 메모로 교체 ({preview.note.length.toLocaleString("ko")}자)</label>:
           <p>작업실 메모는 그대로 유지해요.</p>}
         {error&&<p role="alert">{error}</p>}

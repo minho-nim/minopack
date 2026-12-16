@@ -4,8 +4,8 @@ import {periods,roomPeriod,finishes,presetLimit,readLevels,readStudio,wallpaper}
 import {MonitorWallpaper} from "./MonitorWallpaper";
 
 type Room=ReturnType<typeof readStudio>;
-type Props={time:string;active:string;assign:(slot:string,name:string)=>void;room:Room;change:(next:Room)=>void;apply:(next:Room)=>void;close:()=>void;phase:string;failed:boolean};
-export function RoomDesign({active,time,assign,room,change,apply,close,phase,failed}:Props){
+type Props={time:string;active:string;assign:(slot:string,name:string)=>void;room:Room;change:(next:Room)=>void;apply:(next:Room)=>void;arrange:()=>void;close:()=>void;phase:string;failed:boolean};
+export function RoomDesign({active,time,assign,room,change,apply,arrange,close,phase,failed}:Props){
   const [tab,show]=useState(0);
   const [name,setName]=useState("");
   const [remove,confirm]=useState("");
@@ -40,6 +40,7 @@ export function RoomDesign({active,time,assign,room,change,apply,close,phase,fai
               {value}</button>)}
         </div>;
       })}
+      <button onClick={arrange}>소품 위치 편집</button>
       <button onClick={()=>change({...room,shade:undefined,mug:undefined,wood:undefined,prop:undefined,screen:undefined})}>기본 디자인 복원</button>
     </> : <>
       <p>디자인과 조명, 커튼 위치를 함께 저장해요.</p>

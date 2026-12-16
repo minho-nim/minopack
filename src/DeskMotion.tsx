@@ -61,13 +61,13 @@ export function DeskObjects({angle,mug,shade,prop}:{angle:number;mug?:string;sha
     <svg className="desk-objects" aria-hidden="true" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
      <defs>{Object.entries(parts).map(([key,d])=><clipPath key={key} id={key+i}><path d={d} clipRule="evenodd"/></clipPath>)}</defs>
      <g className="cast">
-       <ellipse cx={i?74:125} cy={i?679:490} rx={i?29:42} ry="6"/>
+       <ellipse className="lamp-shadow" cx={i?74:125} cy={i?679:490} rx={i?29:42} ry="6"/>
        <ellipse cx={i?244:394} cy={i?664:477} rx={i?49:63} ry="5"/>
        <ellipse cx={i?121:215} cy={i?663:480} rx={i?20:27} ry="4"/>
        <ellipse cx={i?365:572} cy={i?663:480} rx={i?20:27} ry="4"/>
        <ellipse className="mug-shadow" cx={cx} cy={cy} rx={i?20:27} ry="5"/>
      </g>
-     <path d={i?"M268 656Q316 659 316 640M56 672Q29 666 24 687":"M444 452C487 450 470 480 558 470M97 484Q53 476 25 506"} stroke="#524034" strokeWidth="2" fill="none" opacity=".76"/>
+     <path d={i?"M268 656Q316 659 316 640":"M444 452C487 450 470 480 558 470"} stroke="#524034" strokeWidth="2" fill="none" opacity=".76"/>
      <g className="equipment">{part("monitor")}{part("speakers")}</g>
      <g className="task-lamp" data-shade={shade}>
        {part("leg")}

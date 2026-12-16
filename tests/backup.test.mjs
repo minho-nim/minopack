@@ -108,3 +108,17 @@ test("작업실 폴더는 중복을 제거하고 등록된 앱만 백업에서 �
  const data=snapshot({...settings,kit:{...kit,folders}},memory(),false);
  assert.deepEqual(parseBackup(data,kit.pinned).kit.folders,[{name:"생활",ids:["valumin"]}]);
 });
+test("손글씨만 쓴 페이지도 선택한 경우에만 고정과 함께 복원한다",()=>{
+ const storage=memory();
+ storage.setItem(keys.note,"");
+ storage.setItem(keys.bookmark,"0");
+ storage.setItem(keys.ink,"[[[30,20,105,210]]]");
+ assert.equal(snapshot(settings,storage,false).ink,undefined);
+ const data=parseBackup(snapshot(settings,storage,true),kit.pinned);
+ assert.equal(data.bookmark,0);
+ assert.equal(entries(data,false).some(([k])=>k===keys.ink),false);
+ assert.throws(()=>parseBackup({...data,ink:[[[0,1001]]]},kit.pinned));
+ const other=memory();
+ replaceSettings(other,entries(data,true));
+ assert.equal(other.getItem(keys.ink),storage.getItem(keys.ink));
+});
