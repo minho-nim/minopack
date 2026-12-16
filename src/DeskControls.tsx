@@ -20,33 +20,27 @@ export function DeskControls({studio,brightness,angle,kelvin,update,quiet}:Props
   const enabled=!quiet&&!reduced;
   useEffect(()=>{
     const node=studio.current!;
-    if(!enabled)return;
+    if(!enabled||!tilt)return;
     let zero:number|undefined,frame=0;
     const move=(value:number)=>{
       if(!node.hasAttribute("data-active")||node.querySelector("[data-dragging=true]"))return;
       cancelAnimationFrame(frame);
       frame=requestAnimationFrame(()=>node.style.setProperty("--view-x",Math.min(1,Math.max(-1,value)).toFixed(3)));
     };
-    const mouse=(e:PointerEvent)=>{if(e.pointerType==="mouse"&&!e.buttons)move(1-2*e.clientX/innerWidth)};
     const orient=(e:DeviceOrientationEvent)=>{
       if(e.gamma===null||!node.hasAttribute("data-active"))return;
       zero??=e.gamma;
       move((zero-e.gamma)/18);
     };
-    const reset=()=>{zero=undefined;move(0)};
-    node.addEventListener("pointermove",mouse);
-    node.addEventListener("pointerleave",reset);
-    const timeout=tilt?window.setTimeout(()=>{
+    const timeout=window.setTimeout(()=>{
       if(zero===undefined){
         setTilt(false);message("기울기 신호가 없어 시점 이동을 껐어요.");
       }
-    },3500):undefined;
-    if(tilt)window.addEventListener("deviceorientation",orient);
+    },3500);
+    window.addEventListener("deviceorientation",orient);
     return ()=>{
       clearTimeout(timeout);
       cancelAnimationFrame(frame);
-      node.removeEventListener("pointermove",mouse);
-      node.removeEventListener("pointerleave",reset);
       window.removeEventListener("deviceorientation",orient);
       node.style.removeProperty("--view-x");
     };

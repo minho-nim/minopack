@@ -19,6 +19,12 @@ with sync_playwright() as p:
         q.locator('.studio-enter').click()
         q.wait_for_timeout(950)
         print(width,q.evaluate('[scrollY,document.body.scrollHeight]'))
+        monitor=q.locator(".desk-screen")
+        start=monitor.bounding_box()
+        for x in (5,width-5,width//2):
+            q.mouse.move(x,420)
+            q.wait_for_timeout(500)
+            assert monitor.bounding_box()==start, "마우스 이동 시 모니터 위치가 변경됨"
         q.screenshot(path=f'/tmp/desk-{width}.png')
         q.locator('.object.lamp').click()
         assert q.locator('.illuminated').count()
