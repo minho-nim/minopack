@@ -1,81 +1,118 @@
-// A row stores the free edge's distance from the rail end in CSS pixels.
-export function clothRows(){
-  return Array.from({length:17},()=>({x:0,y:0,vx:0,vy:0,pinch:0}));
-}
-
-// Compress folds near the fingers, keeping both edges fixed and folds ordered.
-export function gatherFold(u,center,pinch){
-  const distance=u-center;
-  return u-distance*pinch*2.6*u*(1-u)*Math.exp(-5*distance*distance);
-}
-
-// Ignore old motion if the hand stopped before letting go.
-export function releaseCloth(rows,row,speed,age,vertical=0){
-  const impulse=220*Math.tanh(speed/950)*Math.exp(-Math.max(0,age)/75);
-  rows.forEach((r,i)=>{
-    const t=i/(rows.length-1);
-    const weight=t*(.6+.4*Math.exp(-((i-row)**2)/16));
-    r.vx+=impulse*weight;
-    r.vy+=(320*Math.tanh(vertical/900)*Math.exp(-Math.max(0,age)/75)-Math.abs(impulse)*.72)*weight*t;
-  });
-}
-
-export function advanceCloth(rows,targets,held,dt){
-  // The rail resists motion. The heavier free hem trails the grabbed row.
-  for(let i=0;i<rows.length;i++){
-    const r=rows[i], a=rows[i-1]??r, b=rows[i+1]??r;
-    const t=i/(rows.length-1);
-    const pull=held===null?0:Math.exp(-((i-held)**2)/5);
-    const mass=1+.75*t**3*(1-pull);
-    const k=180+pull*1800+(i===0?210:0);
-    const damping=16+pull*50+(i===0?22:0)+4*t**3;
-    r.vx+=dt*(k*(targets[i].x-r.x)+320*(a.x+b.x-2*r.x)-damping*r.vx)/mass;
-    r.vy+=dt*(k*(targets[i].y-r.y)+340*(a.y+b.y-2*r.y)-damping*r.vy)/mass;
-    r.pinch+=((targets[i].pinch??0)-r.pinch)*(1-Math.exp(-dt*(held===null?10:24)));
-  }
-  for(const r of rows){
-    r.x=Math.max(12,r.x+r.vx*dt);
-    r.y+=r.vy*dt;
-  }
-}
-
-// The gathered edge follows the slanted cut in the studio illustration.
+// Screen-space cloth. Each intersection of a pleat and a cross thread
+// carries its own position and velocity. Only the top row rides the rail.
+export const ridges=[0,.08,.2,.3,.4,.55,.68,.79,.91,1];
+const gathered=[0,.14,.28,.37,.48,.6,.69,.79,.87,1];
 export function curtainWidth(t,portrait,amount){
   const open=portrait ? .044+.12*t+.104*t**4 : .03+.064*t+.043*t**4;
   return open+(.94-open)*amount;
 }
 
-// Pull the material above the grip taut, allowing the portion below to hang.
-// The grip stays on the same row even as it travels towards the rail.
-export function liftRow(t,grip,dy,height){
-  const at=Math.max(.04,grip);
-  const limit=height*(dy<0?at*.78:.16);
-  const travel=limit*Math.tanh(dy/limit);
-  if(t<=at)return travel*t/at;
-  const free=(t-at)/Math.max(.01,1-at);
-  return travel*(1-(dy<0 ? .24 : .92)*free**1.45);
+export function createLinen(width,height,phone,amount){
+  const seams=ridges.map((u,j)=>Array.from({length:17},(_,i)=>({
+    i,j,u,x:0,y:0,vx:0,vy:0,ox:0,oy:0,restX:0,restY:0,
+    invMass:i===0 ? 0 : i===16 ? .72 : 1
+  })));
+  const points=seams.flat(),links=[];
+  for(const p of points){
+    const {i,j}=p;
+    if(i)links.push({p,q:seams[j][i-1],vertical:true});
+    if(j&&i)links.push({p,q:seams[j-1][i],vertical:false});
+  }
+  const cloth={width,height,phone,amount,seams,points,links};
+  restShape(cloth,amount,true);
+  return cloth;
 }
 
-// A separate spring at each pleat lets the hem follow a lifted corner or
-// gather into an arch under the hand. The top of every pleat stays pinned.
-export function hemProfile(u,anchor){
-  const d=u-anchor;
-  return .27+.73*Math.exp(-6.8*d*d);
-}
-export function advanceHem(nodes,dt,held=true){
-  for(let i=0;i<nodes.length;i++){
-    const n=nodes[i],a=nodes[i-1]??n,b=nodes[i+1]??n;
-    const bend=(a.offset-a.target)+(b.offset-b.target)-2*(n.offset-n.target);
-    // Under gravity each pleat falls until its length runs out.
-    const force=held?420*(n.target-n.offset)+160*bend-34*n.velocity
-      :-7.8+5*bend-2.5*n.velocity;
-    n.velocity+=dt*force;
-  }
-  for(const n of nodes){
-    n.offset+=dt*n.velocity;
-    if(n.offset<=0){
-      n.offset=0;
-      n.velocity=n.velocity<-.6 ? -n.velocity*.15 : 0;
+function restShape(cloth,amount,reset){
+  const {width,height,phone}=cloth;
+  cloth.amount=amount;
+  for(const p of cloth.points){
+    const {u,i,j}=p,t=i/16,open=1-amount;
+    const drape=open*(gathered[j]-u)*(1-t);
+    const arc=Math.sin(Math.PI*u)*t*(1-t)*(.32*open+.13*Math.sin(10*u+3*t));
+    p.restX=width-width*curtainWidth(t,phone,amount)*(1-u-drape-arc);
+    p.restY=height*t*(.977-(.017+.076*open)*(1-u)+.009*Math.sin(17*u));
+    if(reset||!i){
+      p.x=p.restX;p.y=p.restY;p.vx=p.vy=0;
     }
   }
+  for(const link of cloth.links){
+    const {p,q}=link;
+    // Across the pleats there is extra fabric hidden in the folds.
+    link.limit=Math.hypot(p.restX-q.restX,p.restY-q.restY)*(link.vertical?1.015:1.12);
+  }
+}
+
+export function pickThread(cloth,x,y){
+  let best=Infinity,point=cloth.seams[0][1];
+  for(const p of cloth.points){
+    if(!p.i)continue;
+    const d=(p.x-x)**2+(p.y-y)**2;
+    if(d<best){best=d;point=p}
+  }
+  return {point,x:point.x,y:point.y};
+}
+
+// Integrate at 120 Hz, then distribute excess tension between neighbours.
+// Compression is allowed: loose material can bunch up under the fingers.
+export function stepLinen(cloth,amount,grip,dt){
+  const {points,links,height,width}=cloth;
+  const rail=amount+(cloth.amount-amount)*Math.exp(-dt*14);
+  if(cloth.amount!==amount)restShape(cloth,Math.abs(rail-amount)<.0002?amount:rail,false);
+  const held=grip?.point;
+  const drag=Math.exp(-dt*6.6);
+  for(const p of points){
+    if(!p.i)continue;
+    p.ox=p.x;p.oy=p.y;
+    if(p===held){
+      p.x=Math.max(0,Math.min(width,grip.x));
+      p.y=Math.max(p.i*1.2,Math.min(p.restY*1.045,grip.y));
+      continue;
+    }
+    const slack=Math.max(0,p.restY-p.y);
+    const gravity=height*4.8*Math.min(1,slack/(height*.085));
+    p.x+=dt*(p.vx*drag+dt*42*(p.restX-p.x)*p.invMass);
+    p.y+=dt*(p.vy*drag+dt*(gravity+16*(p.restY-p.y)));
+  }
+  for(let pass=0;pass<5;pass++){
+    for(let k=0;k<links.length;k++){
+      const {p,q,limit,vertical}=links[pass%2?k:links.length-1-k];
+      const a=p===held?0:p.invMass,b=q===held?0:q.invMass;
+      if(!a&&!b)continue;
+      const dx=p.x-q.x,dy=p.y-q.y;
+      const distance=Math.sqrt(dx*dx+dy*dy);
+      const pull=distance>limit?(1-limit/distance)*.85:0;
+      // Shear resistance carries small tugs before a thread goes taut.
+      let cx=dx*pull+(dx-p.restX+q.restX)*(vertical ? .038 : .009);
+      let cy=dy*pull+(dy-p.restY+q.restY)*(vertical ? .004 : .023);
+      if(vertical)cy=Math.min(cy,dy-1);
+      else cx=Math.min(cx,dx-1);
+      const share=a/(a+b);
+      p.x-=cx*share;p.y-=cy*share;
+      q.x+=cx*(1-share);q.y+=cy*(1-share);
+    }
+  }
+  // Keep projected folds ordered even if a flick spans several cells.
+  // Sweep outwards from the held thread so its position never slips.
+  const {seams}=cloth;
+  const j0=held?.j??0,i0=held?.i??0;
+  for(const line of seams){
+    for(let i=i0-1;i>0;i--)line[i].y=Math.min(line[i].y,line[i+1].y);
+    for(let i=i0+1;i<=16;i++)line[i].y=Math.max(line[i].y,line[i-1].y);
+  }
+  for(let i=1;i<=16;i++){
+    for(let j=j0-1;j>=0;j--)seams[j][i].x=Math.min(seams[j][i].x,seams[j+1][i].x);
+    for(let j=j0+1;j<seams.length;j++)seams[j][i].x=Math.max(seams[j][i].x,seams[j-1][i].x);
+  }
+  let motion=0;
+  for(const p of points){
+    if(!p.i)continue;
+    p.x=Math.max(0,Math.min(width,p.x));
+    p.y=Math.max(0,Math.min(height,p.y));
+    const vmax=height*2.6;
+    p.vx=Math.max(-vmax,Math.min(vmax,(p.x-p.ox)/dt));
+    p.vy=Math.max(-vmax,Math.min(vmax,(p.y-p.oy)/dt));
+    motion=Math.max(motion,Math.abs(p.vx),Math.abs(p.vy));
+  }
+  return motion;
 }

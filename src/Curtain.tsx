@@ -1,19 +1,16 @@
 import {useLayoutEffect,useRef,useState,type PointerEvent,type CSSProperties} from "react";
 import {clampLevel,stepLevel} from "./studioLevels.mjs";
-import {clothRows,advanceCloth,gatherFold,releaseCloth,curtainWidth,liftRow,hemProfile,advanceHem} from "./cloth.mjs";
+import {createLinen,pickThread,stepLinen,ridges,curtainWidth} from "./cloth.mjs";
 import "./curtain.css";
 
 type Props={value:number;change:(v:number)=>void;cycle:()=>void;still:boolean;power:boolean;wind:number};
-type Grab={raise:number;travel:number;id:number;x:number;y:number;row:number;level:number;range:number;lift:number;tension:number;right:number;lastX:number;lastY:number;vertical:number;lastTime:number;speed:number;next:number};
-// Each ridge is defined at the rail and at the hem. Offsetting the two
-// produces long, tapered planes of light as the curtain gathers on the right.
-const ridges=[0,.08,.2,.3,.4,.55,.68,.79,.91,1];
-const gathered=[0,.14,.28,.37,.48,.6,.69,.79,.87,1];
+type Grip=ReturnType<typeof pickThread>;
+type Grab={id:number;x:number;y:number;level:number;range:number;next:number;
+  origin:Grip;grip:Grip};
 // A common tint at shared seams keeps the shading continuous when unfolded.
 const tint=["#fffaf1","#fff3d9","#cfc0bf","#fff7e9","#fff3dc",
   "#c6b8bc","#fff4df","#ffebce","#c2b8bb","#fff4e2"];
 const density=[.56,.32,.52,.45,.36,.46,.49,.32,.48,.38];
-const clamp=(v:number)=>Math.min(1,Math.max(0,v));
 const round=(v:number)=>Math.round(v*10)/10;
 
 export function Curtain({value,change,cycle,still,power,wind}:Props){
@@ -21,7 +18,7 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
   const handle=useRef<HTMLButtonElement>(null);
   const grab=useRef<Grab|null>(null);
   const moved=useRef(false);
-  const release=useRef<{row:number;speed:number;vertical:number;age:number}|null>(null);
+  const mesh=useRef<ReturnType<typeof createLinen>|null>(null);
   // Preview locally during a gesture. Persist one value only after release.
   const [preview,setPreview]=useState<{level:number;raise:number}|null>(null);
   const dragging=preview!==null;
@@ -42,15 +39,12 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
     const edgeLight=cloth.querySelector<SVGPathElement>(".selvedge")!;
     const paint=cloth.querySelectorAll<SVGPathElement>(".wash");
     const creases=cloth.querySelectorAll<SVGPathElement>(".crease");
-    const rows=clothRows();
-    const hemNodes=ridges.map(()=>({offset:0,target:0,velocity:0}));
     const reduced=matchMedia("(prefers-reduced-motion:reduce)");
-    let width=0,height=0,phone=false,frame=0,last=0,until=0;
-    let center=.5,gripRow=.85;
+    let width=0,height=0,frame=0,last=0,until=0,elapsed=0;
+    let keyboard:Grip|null=null;
     function draw(){
-      // Use the simulated width, including overshoot, for the fabric's shape.
-      const spread=curtainWidth(1,phone,1);
-      const openness=clamp((spread-rows[16].x/width)/(spread-curtainWidth(1,phone,0)));
+      const {seams,amount}=mesh.current!;
+      const openness=1-amount;
       const point=(x:number,y:number)=>round(x)+","+round(y);
       type Point={x:number;y:number};
       const xy=(p:Point)=>point(p.x,p.y);
@@ -63,20 +57,7 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
         }
         return d+"Q"+xy(line[line.length-2])+" "+xy(line[line.length-1]);
       }
-      const seams=ridges.map((u,j)=>rows.map(({x,y,pinch},i)=>{
-        const t=i/16;
-        const drape=openness*(gathered[j]-u)*(1-t);
-        const arc=Math.sin(Math.PI*u)*t*(1-t)*(.32*openness+.13*Math.sin(10*u+3*t));
-        const fold=gatherFold(u+drape+arc,center,pinch);
-        const grip=1-Math.min(1,Math.abs(u-center)*1.45);
-        const hem=.977-(.017+.076*openness)*(1-u)+.009*Math.sin(17*u);
-        const rise=Math.min(.72,Math.max(0,hemNodes[j].offset));
-        const gather=Math.exp(-((t-gripRow)**2)/.055);
-        const bunch=rise*gather*.65;
-        const pulled=fold+bunch*(center-fold);
-        const pleat=Math.sin(t*16+u*2)*rise*t*.016;
-        return {x:width-x*(1-pulled),y:height*(t*(hem+pleat)-rise*Math.min(1,t/gripRow))+y*(.62*(1-u)+.38*grip)};
-      }));
+      const hemNodes=seams.map(line=>({offset:Math.max(0,(line[16].restY-line[16].y)/height)}));
       const tail=seams.map(line=>line[16]);
       // Short folds fan out from the lifted section and flatten as it falls.
       const peak=Math.max(...hemNodes.map(n=>n.offset));
@@ -94,7 +75,7 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
         path.setAttribute("opacity",String(peak*(i%2===0?.75:.42)/(1+i*.16)));
       });
       const [a,b,c]=tail;
-      const depth=Math.min(height*.023,rows[16].x*.12)*(.27+.73*openness);
+      const depth=Math.min(height*.023,(width-tail[0].x)*.12)*(.27+.73*openness);
       const bend=(p:Point,h:number)=>point(p.x,p.y+depth*h);
       // Round the turn between the free edge and the lifted hem.
       const turn=Math.min(1,peak*9);
@@ -113,7 +94,7 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
         const side=seams[index],next=seams[index+1];
         path.setAttribute("d","M"+trace(side)+"L"+trace(next.slice().reverse())+"Z");
       });
-      const widest=Math.max(...rows.map(r=>r.x+6),44);
+      const widest=Math.max(...seams[0].map(p=>width-p.x+6),44);
       button.style.width=widest+"px";
       const edge=seams[0].map(p=>round(Math.max(0,widest-Math.max(44,width-p.x+6)))+"px "+round(p.y)+"px");
       for(const p of tail.slice(1)){
@@ -125,56 +106,49 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
     function tick(now:number){
       frame=0;
       if(!width||document.hidden||!studio.hasAttribute("data-visible"))return;
-      const held=grab.current,quiet=still||reduced.matches;
+      const quiet=still||reduced.matches;
       const amount=level.current/100;
-      const moving=held&&moved.current;
-      if(moving){
-        // The fabric widens under the hand. Locate the grip on the current
-        // panel instead of keeping the initial fraction of the folded width.
-        const edge=rows[Math.round(held.row)].x;
-        center=clamp(1-(held.right-held.lastX)/Math.max(22,edge));
+      const fabric=mesh.current!;
+      if(!keyLift.current)keyboard=null;
+      else if(!keyboard){
+        const point=fabric.seams[4][14];
+        keyboard={point,x:point.x,y:point.restY-height*.32};
       }
-      if(moving)gripRow=Math.max(.05,held.row/16);
-      if(keyLift.current){center=.45;gripRow=.85}
-      const rise=moving ? held.raise/100*held.travel/height : (keyLift.current ? .32 : 0);
-      hemNodes.forEach((node,j)=>{node.target=rise*hemProfile(ridges[j],center)});
-      const speed=moving&&!quiet?held.speed*Math.exp(-Math.max(0,now-held.lastTime)/85):0;
-      if(release.current){
-        const {row,speed,age,vertical}=release.current;
-        if(!quiet)releaseCloth(rows,row,speed,age,vertical);
-        release.current=null;
-      }
-      const targets=rows.map((_,i)=>{
-        const t=i/16;
-        const lift=held?liftRow(t,held.row/16,held.lift,height):0;
-        const tension=held?held.tension*Math.exp(-((i-held.row)**2)/20)*Math.min(1,t*5):0;
-        const pinch=moving?Math.exp(-((i-held.row)**2)/10)*Math.min(1,t*6):0;
-        const flutter=28*Math.tanh(Math.abs(speed)/900)*t**3*(1-pinch);
-        return {x:Math.max(22,width*curtainWidth(t,phone,amount)+Math.abs(lift)*.14+tension),
-          y:lift-flutter,pinch};
-      });
-      if(!last||quiet||now>=until){
-        until=0;
-        hemNodes.forEach(n=>{n.offset=n.target;n.velocity=0});
-        rows.forEach((r,i)=>Object.assign(r,targets[i],{vx:0,vy:0}));
+      const grip=moved.current&&grab.current?grab.current.grip:keyboard;
+      let motion=0;
+      if(quiet&&!grip){
+        mesh.current=createLinen(width,height,fabric.phone,amount);
       }else{
-        let dt=Math.min(.05,(now-last)/1000);
-        while(dt>0){const step=Math.min(dt,1/120);advanceCloth(rows,targets,held?.row??null,step);advanceHem(hemNodes,step,!!moving||keyLift.current);dt-=step}
+        elapsed+=Math.min(8,(now-last)*.12);
+        const steps=quiet?24:Math.floor(elapsed);
+        elapsed=quiet?0:elapsed-steps;
+        // Interpolate between input samples so the last substep still
+        // carries the hand's velocity when the user lets go.
+        const aim=grip?{...grip}:null;
+        for(let i=0;i<steps;i++){
+          if(aim&&grip){
+            aim.x=aim.point.x+(grip.x-aim.point.x)/(steps-i);
+            aim.y=aim.point.y+(grip.y-aim.point.y)/(steps-i);
+          }
+          motion=stepLinen(fabric,amount,aim,1/120);
+        }
+        if(!steps)motion=1;
       }
       last=now;
       draw();
-      const settling=hemNodes.some(n=>Math.abs(n.velocity)>.003||Math.abs(n.offset-n.target)>.004)||rows.some((r,i)=>Math.abs(r.vx)+Math.abs(r.vy)>1||
-        Math.abs(r.pinch-targets[i].pinch)>.002);
-      if(!quiet&&now<until&&settling)frame=requestAnimationFrame(tick);
+      if(!quiet&&now<until&&(motion>.65||fabric.amount!==amount))frame=requestAnimationFrame(tick);
     }
     function start(){
-      until=performance.now()+(power?950:1300);
+      until=performance.now()+(power?1400:2100);
       if(!frame)frame=requestAnimationFrame(tick);
     }
     function resize(){
       width=cloth.clientWidth;height=cloth.clientHeight;
-      phone=matchMedia("(max-aspect-ratio:1/1)").matches;
-      last=0;start();
+      const phone=matchMedia("(max-aspect-ratio:1/1)").matches;
+      mesh.current=createLinen(width,height,phone,level.current/100);
+      keyboard=null;
+      if(grab.current){grab.current=null;setPreview(null)}
+      last=0;elapsed=0;start();
     }
     wake.current=start;
     const size=new ResizeObserver(resize);
@@ -197,7 +171,6 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
     if(!g||g.id!==e.pointerId)return;
     grab.current=null;
     if(e.type==="pointerup"&&moved.current){
-      release.current={row:g.row,speed:g.speed,vertical:g.vertical,age:e.timeStamp-g.lastTime};
       change(g.next);
     }
     setPreview(null);wake.current();
@@ -240,14 +213,14 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
       onPointerDown={e=>{
         if(!e.isPrimary||e.button!==0)return;
         const rect=svg.current!.getBoundingClientRect();
-        const y=clamp((e.clientY-rect.top)/rect.height);
+        const y=Math.min(1,Math.max(0,(e.clientY-rect.top)/rect.height));
         const phone=matchMedia("(max-aspect-ratio:1/1)").matches;
         const span=curtainWidth(y,phone,1)-curtainWidth(y,phone,0);
         keyLift.current=false;
-        const travel=rect.height*Math.min(.62,Math.max(.04,y)*.78);
-        grab.current={raise:0,travel,id:e.pointerId,x:e.clientX,y:e.clientY,level:value,row:y*16,lift:0,tension:0,
-          right:rect.right,lastX:e.clientX,lastY:e.clientY,vertical:0,lastTime:e.timeStamp,
-          speed:0,next:value,range:rect.width*span};
+        if(!mesh.current)return;
+        const origin=pickThread(mesh.current,e.clientX-rect.left,e.clientY-rect.top);
+        grab.current={id:e.pointerId,x:e.clientX,y:e.clientY,level:value,
+          origin,grip:{...origin},next:value,range:rect.width*span};
         moved.current=false;e.currentTarget.setPointerCapture(e.pointerId);
       }}
       onPointerMove={e=>{
@@ -256,21 +229,11 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
         const dx=g.x-e.clientX,dy=e.clientY-g.y;
         if(!moved.current&&Math.hypot(dx,dy)<4)return;
         moved.current=true;
-        const dt=Math.max(4,e.timeStamp-g.lastTime);
-        const velocity=(g.lastX-e.clientX)*1000/dt;
-        g.speed+=(velocity-g.speed)*(1-Math.exp(-dt/42));
-        g.vertical+=((e.clientY-g.lastY)*1000/dt-g.vertical)*(1-Math.exp(-dt/42));
-        g.lastY=e.clientY;
-        g.lastTime=e.timeStamp;
-        g.lastX=e.clientX;
-        // Reject sideways finger jitter during a vertical pull and vice versa.
-        const vertical=Math.abs(dy)>6?dy:0;
-        g.raise=clampLevel(-vertical*100/g.travel);
-        g.lift=Math.max(0,vertical)*.63;
+        g.grip.x=g.origin.x-dx;
+        g.grip.y=g.origin.y+dy;
+        const raise=clampLevel(-dy*100/Math.max(1,g.origin.y));
         const next=clampLevel(g.level+(Math.abs(dx)>6?100*dx/g.range:0));
-        const excess=dx-(next-g.level)*g.range/100;
-        g.tension=68*Math.tanh(excess/72);
-        g.next=next;setPreview({level:next,raise:g.raise});wake.current();
+        g.next=next;setPreview({level:next,raise});wake.current();
       }}
       onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}
       onClick={e=>{if(!e.detail||!moved.current)cycle();moved.current=false}}
