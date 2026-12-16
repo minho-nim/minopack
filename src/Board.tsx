@@ -1,7 +1,8 @@
+import {peekHeight,landing} from "./boardMotion.mjs";
 import {BoardOrder} from "./BoardOrder";
 import {boardLayout,boardOrder,cardStyle,sizes,details} from "./state.mjs";
 import {matchesApp} from "./appSearch.mjs";
-import {useLayoutEffect,useRef,useState,type ReactNode,type PointerEvent} from "react";
+import {Fragment,useLayoutEffect,useRef,useState,type ReactNode,type PointerEvent} from "react";
 import {Monitor,ChevronDown,ChevronUp,Star,Search,ArrowUpRight,LayoutGrid,SlidersHorizontal,X,Eye,EyeOff,RotateCcw} from "lucide-react";
 import {BoardDim,type usePanel} from "./Panel";
 import {apps,type AppInfo} from "./data";
@@ -19,13 +20,19 @@ function Choices({label,values,current,change}:{
       onClick={()=>change(value)}>{value}</button>)}
   </div>;
 }
-type Props={enterStudio:()=>void,layout?:Layout,onLayout:(board:Layout)=>void,onSort:(ids:string[])=>void,open:boolean,setOpen:(show:boolean)=>void,panel:ReturnType<typeof usePanel>,pinned:AppInfo[],widget:ReactNode,link:(app:AppInfo)=>ReactNode,still:boolean};
-export function Board({enterStudio,layout,onLayout,onSort,open,setOpen,panel,pinned,widget,link,still}:Props){
+type Props={recent:AppInfo[],night:boolean,enterStudio:()=>void,layout?:Layout,onLayout:(board:Layout)=>void,onSort:(ids:string[])=>void,open:boolean,setOpen:(show:boolean)=>void,panel:ReturnType<typeof usePanel>,pinned:AppInfo[],widget:ReactNode,link:(app:AppInfo)=>ReactNode,still:boolean};
+export function Board({recent,night,enterStudio,layout,onLayout,onSort,open,setOpen,panel,pinned,widget,link,still}:Props){
   const sheet=useRef<HTMLDialogElement>(null);
   const field=useRef<HTMLInputElement>(null);
-  const pressed=useRef(0);
+  const [peek,setPeek]=useState(false);
+  const [height,resize]=useState(innerHeight);
+  useLayoutEffect(()=>{
+    const update=()=>resize(innerHeight);
+    window.addEventListener("resize",update);
+    return ()=>window.removeEventListener("resize",update);
+  },[]);
   const board:Layout=boardLayout(layout);
-  const start=useRef<number|null>(null);
+  const start=useRef<{y:number;time:number;from:number;id:number;speed:number;last:number}|null>(null);
   const trigger=useRef<HTMLButtonElement>(null);
   const pointerClose=useRef(false);
   const wasOpen=useRef(false);
@@ -92,90 +99,119 @@ export function Board({enterStudio,layout,onLayout,onSort,open,setOpen,panel,pin
   }
   const key=query.trim().toLowerCase();
   const matches=apps.filter(a=>matchesApp(a,key));
-  // The dock is fixed to the viewport and extends beyond its header.
-  const homeClip=(edge:number,top:number)=>`inset(${edge-top}px -100vw -100vh)`;
-  useLayoutEffect(()=>{
-    if(offset===null||still||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-    const nodes=document.querySelectorAll<HTMLElement>("#root > main,#root > .topbar");
-    const edge=open?innerHeight-offset:offset;
-    nodes.forEach(node=>{node.style.clipPath=homeClip(edge,node.getBoundingClientRect().top)});
-    return ()=>nodes.forEach(node=>node.style.removeProperty("clip-path"));
-  },[offset,open,still]);
-  const motion=useRef<Animation|null>(null);
+  const stage=open?(peek?1:2):0;
+  const stops=[0,peekHeight(height),height];
+  const quiet=still||matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const edge=offset!==null&&!quiet?offset:stops[stage];
+  const quick=offset!==null&&!quiet?edge<(height+stops[1])/2:peek;
   const toDesk=useRef(false);
-  function toggle(show:boolean, distance=0, desk=false){
-    motion.current?.cancel();
-    toDesk.current=desk;
+  const motion=useRef<Animation|null>(null);
+  const content=useRef<HTMLDivElement>(null);
+  const hold=useRef<number|undefined>(undefined);
+  const suppress=useRef(false);
+  const pressAt=useRef({x:0,y:0});
+  function cancelHold(){clearTimeout(hold.current)}
+  useLayoutEffect(()=>()=>{clearTimeout(hold.current);motion.current?.cancel()},[]);
+  function settle(next:number,from=edge,speed=0){
     const dialog=sheet.current!;
-    const slide = !still && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const startEdge = show ? "calc(100% - "+distance+"px)" : distance+"px";
-    const endEdge = show ? "0px" : "100%";
-    if(show) setOpen(true);
-    const done=()=>{if(!show) dialog.close()};
-    if (slide) {
-      dialog.dataset.sliding="true";
-      const timing={duration:Math.max(100,(show?310:240)*(1-distance/innerHeight)),easing:"cubic-bezier(.2,.7,.3,1)"};
-      // Hide the home controls under the advancing edge of the transparent sheet.
-      const covered=show?distance:innerHeight-distance;
-      for(const node of document.querySelectorAll("#root > main,#root > .topbar")){
-        const {top}=node.getBoundingClientRect();
-        node.animate([{clipPath:homeClip(covered,top)},{clipPath:homeClip(show?innerHeight:0,top)}],timing);
-      }
-      const transition = motion.current = dialog.animate(
-        [{clipPath:"inset(0 0 "+startEdge+" 0)"},{clipPath:"inset(0 0 "+endEdge+" 0)"}],
-        timing
-      );
-      transition.onfinish=()=>{
-        delete dialog.dataset.sliding;
-        motion.current=null;
-        done();
-      };
-    } else done();
+    cancelHold();
+    motion.current?.cancel();
+    setOffset(null);
+    if(next!==2){
+      setAdjust(false);search("");
+      if(content.current)content.current.scrollTop=0;
+    }
+    if(next){
+      setPeek(next===1);setOpen(true);
+    }
+    const finish=()=>{
+      motion.current=null;
+      if(!next&&dialog.open)dialog.close();
+    };
+    const to=stops[next];
+    if(!open&&!next){finish();return}
+    if(quiet||Math.abs(to-from)<2){finish();return}
+    const duration=Math.max(145,Math.min(355,180+Math.abs(to-from)*.23-Math.abs(speed)*45));
+    const anim=dialog.animate([{height:from+"px"},{height:to+"px"}],
+      {duration,easing:"cubic-bezier(.2,.78,.26,1.035)"});
+    motion.current=anim;
+    anim.onfinish=finish;
+  }
+  function editOrder(name:string){
+    suppress.current=true;
+    select(name);setAdjust(true);
+    if(peek)settle(2);
+    requestAnimationFrame(()=>{
+      const list=sheet.current?.querySelector<HTMLDetailsElement>(".board-edit details");
+      if(!list)return;
+      list.open=true;
+      list.querySelector("summary")?.focus({preventScroll:true});
+      list.scrollIntoView({block:"nearest"});
+    });
   }
   function finish(e:PointerEvent<HTMLButtonElement>){
-    if(start.current===null)return;
-    const dy=e.clientY-start.current;
+    const g=start.current;
+    if(!g||g.id!==e.pointerId)return;
     start.current=null;
-    setOffset(null);
-    skipClick.current=Math.abs(dy)>6;
-    const distance=Math.min(innerHeight,open?-dy:dy);
-    const flick=distance>22 && distance/(e.timeStamp-pressed.current)>.45;
-    if(e.type!=="pointercancel" && (distance>52 || flick))toggle(!open,distance);
-    else if(open && distance>5 && !still && !matchMedia("(prefers-reduced-motion: reduce)").matches)
-      sheet.current?.animate([{clipPath:"inset(0 0 "+distance+"px 0)"},{clipPath:"inset(0)"}],{duration:160,easing:"ease-out"});
+    const dy=e.clientY-g.y;
+    skipClick.current=Math.abs(dy)>6||e.type!=="pointerup";
+    const speed=e.timeStamp-g.time>95?0:g.speed;
+    const next=e.type==="pointerup"?landing(stage,height,dy,speed):stage;
+    if(offset!==null||next!==stage)settle(next,edge,speed);
   }
   const grip=<button ref={open?undefined:trigger} type="button" className="board-grip" aria-expanded={open} aria-controls="board"
-    aria-label={open?"대시보드 접기":"대시보드 펼치기"}
+    aria-label={peek&&open?"대시보드 전체 펼치기":open?"대시보드 접기":"대시보드 펼치기"}
+    onKeyDown={e=>{
+      if(e.key!=="ArrowDown"&&e.key!=="ArrowUp")return;
+      e.preventDefault();
+      settle(Math.max(0,Math.min(2,stage+(e.key==="ArrowDown"?1:-1))));
+    }}
     onPointerDown={e=>{
       if(!e.isPrimary||e.button!==0)return;
       skipClick.current=false;
-      pressed.current=e.timeStamp;
-      start.current=e.clientY;
+      const from=sheet.current!.getBoundingClientRect().height;
+      start.current={id:e.pointerId,y:e.clientY,last:e.clientY,time:e.timeStamp,speed:0,from};
       e.currentTarget.setPointerCapture(e.pointerId);
     }}
     onPointerMove={e=>{
-      if(start.current===null||!e.isPrimary)return;
-      const distance=(open?-1:1)*(e.clientY-start.current);
-      if(distance>5||offset!==null)setOffset(Math.max(0,Math.min(innerHeight,distance)));
+      const g=start.current;
+      if(!g||e.pointerId!==g.id)return;
+      const dy=e.clientY-g.y;
+      if(Math.abs(dy)<6&&offset===null)return;
+      motion.current?.cancel();
+      g.speed=(e.clientY-g.last)/Math.max(1,e.timeStamp-g.time);
+      g.time=e.timeStamp;g.last=e.clientY;
+      const y=Math.min(height,Math.max(0,g.from+dy));
+      setOffset(y);
     }}
-    onPointerUp={finish} onPointerCancel={finish}
-    onClick={e=>{if(!skipClick.current||e.detail===0)toggle(!open);skipClick.current=false}}>
-    {open?<ChevronUp/>:<ChevronDown/>}{open?"접기":"대시보드"}
+    onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}
+    onClick={e=>{if(!skipClick.current||!e.detail)settle(stage===2?0:stage+1);skipClick.current=false}}>
+    {open&&!peek?<ChevronUp/>:<ChevronDown/>}{!open?"대시보드":peek?"전체 펼치기":"접기"}
   </button>;
+  const favorites=visible.filter(g=>g.name==="즐겨찾기");
+  const history=recent.filter(a=>visible.some(g=>g.items.includes(a))).slice(0,3);
+  const sections=key?[{name:"검색 결과",items:matches}]:quick?favorites:visible;
+  const recentRow=!key&&!quick&&history.length>0&&<section className="wide-group board-history">
+            <h2>최근 실행</h2>
+            <div className="board-cards">{history.map(a=><article key={a.id}>{link(a)}</article>)}</div>
+          </section>;
   return <>
     {!open&&grip}
-    <dialog ref={sheet} id="board" aria-label="대시보드"
-      data-still={still} data-pulling={offset!==null&&!still&&!matchMedia("(prefers-reduced-motion: reduce)").matches}
+    <dialog ref={sheet} id="board" aria-label={quick?"간편 대시보드":"대시보드"}
+      data-still={quiet} data-quick={quick} data-night={night} data-pulling={offset!==null&&!quiet}
       style={{
-        backgroundColor: "rgb(6 19 35 / "+panel.v.dim+"%)",
-        clipPath:offset===null||still||matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? undefined : "inset(0 0 "+(open?offset+"px":"calc(100% - "+offset+"px)")+" 0)"
-      }}
+        height:edge+"px",
+        "--shade-level":panel.v.dim+"%",
+        "--frost":Math.min(panel.v.blur,2+edge/height*7)+"px"
+      } as React.CSSProperties}
       onPointerDownCapture={()=>{pointerClose.current=true}}
+      onPointerCancelCapture={cancelHold}
       onKeyDown={e=>{
         pointerClose.current=false;
         if(e.nativeEvent.isComposing)return;
-        if(["ArrowDown","ArrowUp"].includes(e.key) &&
+        if(e.target===e.currentTarget&&["ArrowDown","ArrowUp"].includes(e.key)){
+          e.preventDefault();settle(Math.min(2,stage+(e.key==="ArrowDown"?1:-1)));
+        }else if(["ArrowDown","ArrowUp"].includes(e.key) &&
            (e.target===field.current || (e.target as Element).closest(".board-cards .launch"))){
           const links=[...e.currentTarget.querySelectorAll<HTMLAnchorElement>(".board-cards .launch")];
           const current=links.indexOf(e.target as HTMLAnchorElement);
@@ -197,19 +233,22 @@ export function Board({enterStudio,layout,onLayout,onSort,open,setOpen,panel,pin
           }
         }
       }}
-      onCancel={e=>{e.preventDefault();toggle(false)}}
+      onCancel={e=>{e.preventDefault();settle(0)}}
       onClose={()=>{
-        setOpen(false);setAdjust(false);search("");setOffset(null);
+        cancelHold();setPeek(false);setOpen(false);setAdjust(false);search("");setOffset(null);
         if(toDesk.current)requestAnimationFrame(enterStudio);
         toDesk.current=false;
       }}
-      onClick={e=>{if(e.target===e.currentTarget)toggle(false)}}>
-      {open&&grip}
-      <div className="board-content">
+      onClick={e=>{if(e.target===e.currentTarget)settle(0)}}>
+      <div className="board-content" ref={content}>
         <header><h1><img src={import.meta.env.BASE_URL+"icons/minopack.svg"} alt=""/>미노팩</h1>{widget}</header>
         <div className="board-tools">
           <div role="search"><Search/><input ref={field} type="search" placeholder="앱 검색" aria-label="보드에서 앱 검색"
-            value={query} onChange={e=>search(e.target.value)}
+            value={query} onChange={e=>{
+              if(peek&&e.target.value)settle(2);
+              search(e.target.value);
+              if(content.current)content.current.scrollTop=0;
+            }}
             onKeyDown={e=>{
               if(e.key==="Enter"&&!e.nativeEvent.isComposing && matches.length===1)
                 sheet.current?.querySelector<HTMLAnchorElement>(".board-cards .launch")?.click();
@@ -217,9 +256,9 @@ export function Board({enterStudio,layout,onLayout,onSort,open,setOpen,panel,pin
             {query ? <button aria-label="검색어 지우기" onClick={()=>{search("");field.current?.focus()}}><X/></button>
               : <kbd>{navigator.userAgent.includes("Mac")?"⌘ K":"Ctrl K"}</kbd>}
           </div>
-          <button type="button" aria-label="작업실로 이동" title="작업실로 이동" onClick={()=>toggle(false,0,true)}><Monitor/></button>
+          <button type="button" aria-label="작업실로 이동" title="작업실로 이동" onClick={()=>{toDesk.current=true;settle(0)}}><Monitor/></button>
           <button type="button" className="dim-trigger" aria-label="대시보드 설정"
-            title="대시보드 설정" aria-expanded={adjust} onClick={()=>setAdjust(!adjust)}><SlidersHorizontal/></button>
+            title="대시보드 설정" aria-expanded={adjust} onClick={()=>{if(peek)settle(2);setAdjust(!adjust)}}><SlidersHorizontal/></button>
           <a aria-label="전체 앱" href="#/apps"><LayoutGrid/>전체 앱</a>
         </div>
         {adjust&&<div className="board-options">
@@ -253,21 +292,37 @@ export function Board({enterStudio,layout,onLayout,onSort,open,setOpen,panel,pin
           <button className="board-done" onClick={done}>완료</button>
         </div>}
         <div className="board-grid" style={{"--card-alpha":alpha/100} as React.CSSProperties} data-compact={board.compact}>
-          {(key?[{name:"검색 결과",items:matches}]:visible).map(({name,items},index)=>{
+          {split<0&&recentRow}
+          {sections.map(({name,items},index)=>{
             const {size,info}=cardStyle(board,name);
             return items.length>0&&(
-            <section key={name} data-size={size} data-info={info}
+            <Fragment key={name}><section data-size={size} data-info={info}
               className={groupClass(name,index)} style={{"--count":items.length} as React.CSSProperties}>
               <h2>{name==="즐겨찾기"&&<Star/>}{name}<small>{items.length}</small></h2>
               <div className="board-cards">
-                {items.map(a=><article key={a.id}>
+                {items.map(a=><article key={a.id}
+                  onPointerDown={e=>{
+                    cancelHold();suppress.current=false;
+                    pressAt.current={x:e.clientX,y:e.clientY};
+                    if(!key&&items.length>1&&e.button===0&&e.isPrimary)
+                      hold.current=window.setTimeout(()=>editOrder(name),500);
+                  }}
+                  onPointerMove={e=>{if(Math.hypot(e.clientX-pressAt.current.x,e.clientY-pressAt.current.y)>9)cancelHold()}}
+                  onPointerUp={cancelHold} onPointerCancel={cancelHold} onPointerLeave={cancelHold}
+                  onContextMenu={e=>{if(suppress.current)e.preventDefault()}}
+                  onClickCapture={e=>{
+                    if(suppress.current&&e.detail){e.preventDefault();e.stopPropagation()}
+                    suppress.current=false;
+                  }}>
                   {link(a)}
                   {key && <span className="category">{a.category}</span>}<ArrowUpRight/>
                 </article>)}
               </div>
             </section>
+            {name==="즐겨찾기"&&recentRow}</Fragment>
           )})}
-          {!key&&!visible.length&&<p role="status">모든 그룹이 숨겨져 있어요. <button onClick={()=>{
+          {quick&&!key&&!favorites.length&&<p role="status">표시할 즐겨찾기가 없어요. <button onClick={()=>settle(2)}>전체 펼치기</button></p>}
+          {!quick&&!key&&!visible.length&&<p role="status">모든 그룹이 숨겨져 있어요. <button onClick={()=>{
             setAdjust(true);
             sheet.current?.scrollTo(0,0);
             requestAnimationFrame(()=>sheet.current?.querySelector("select")?.focus());
@@ -275,6 +330,10 @@ export function Board({enterStudio,layout,onLayout,onSort,open,setOpen,panel,pin
           {!matches.length&&<p role="status">검색 결과가 없어요. <button onClick={()=>search("")}>전체 보기</button></p>}
         </div>
       </div>
+      <footer className="board-foot">
+        {open&&grip}
+        {open&&peek&&<button className="board-close" aria-label="대시보드 접기" onClick={()=>settle(0)}><X/></button>}
+      </footer>
     </dialog>
   </>
 }

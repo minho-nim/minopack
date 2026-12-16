@@ -10,15 +10,15 @@
 body.at-desk .board-grip{display:none}
 html:has(#board[open]) {overflow:hidden}
 #board {
- position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;
+ position:fixed;inset:0 0 auto;width:100%;height:100dvh;max-width:none;max-height:none;
  margin:0;padding:0;border:0;color:#fff;overscroll-behavior:contain;
  background:transparent;
 }
 #board::backdrop{background:transparent}
 #board[data-pulling=true]:not([open]){display:block;pointer-events:none;z-index:6}
 #root:has(#board[open]) > :is(main,.topbar){visibility:hidden}
-#root:has(#board[data-pulling=true]) > :is(main,.topbar){visibility:visible;pointer-events:none}
-#board .board-grip{top:auto;bottom:max(10px,env(safe-area-inset-bottom))}
+#root:has(#board[data-pulling=true]) > :is(main,.topbar){visibility:hidden;pointer-events:none}
+#board .board-grip{position:relative;inset:auto;transform:none}
 #board .board-grip:before{background:#112f49ed}
 .board-content {
  width:min(92%,1104px);margin:auto;
@@ -199,19 +199,6 @@ html:has(#board[open]) {overflow:hidden}
 .board-options>button {color:#bbdfff;font-weight:650}
 .board-options input[type=checkbox] {appearance:auto;width:17px;height:17px;accent-color:#a5dcff}
 #board[data-still=true] article {transition:none;transform:none}
-/* Keep the fixed pull handle clear of scrolling cards and editing controls. */
-#board .board-content:has(.board-options) {
- max-height:calc(100dvh - 56px - max(10px,env(safe-area-inset-bottom)));
- overflow-y:auto;overscroll-behavior:contain;scroll-padding:8px;
- padding: max(16px,env(safe-area-inset-top)) 4px 14px;
- width:min(calc(92% + 8px),1112px);scrollbar-width:thin;
-}
-@media(min-width:741px){
- #board .board-content:has(.board-options) {
-  padding-top:clamp(32px,8vh,92px);width:min(calc(88% + 8px),1112px);
- }
-}
-
 /* The dashboard stays legible over both the daylight river and the night skyline. */
 #board::backdrop {background:linear-gradient(180deg,#03152e5e,#071a3140 58%,#091b2a26)}
 .board-content {--board-bg:rgb(13 35 55 / max(.56,var(--panel-alpha)));--board-edge:1px solid #ffffff21}
@@ -239,8 +226,6 @@ html:has(#board[open]) {overflow:hidden}
  }
 }
 
-/* Reveal the home layer progressively as the sheet retracts. */
-#root:has(#board[data-sliding=true]) > :is(main,.topbar){visibility:visible;pointer-events:none}
 .board-grid {--board-bg:rgb(13 35 55 / var(--card-alpha))}
 .sort-handle {
  display:flex;align-items:center;gap:6px;min-height:44px;flex:1;min-width:0;
@@ -254,3 +239,93 @@ html:has(#board[open]) {overflow:hidden}
  .board-tools [role=search]{padding-left:6px;gap:4px}
 }
 #root:has(#board[data-pulling=true]) > .board-grip {opacity:0}
+
+/* The grip travels with the sheet, outside the scrollable app list. */
+#board{
+ --tint:19 52 82;
+ --foot:calc(52px + env(safe-area-inset-bottom));
+ overflow:hidden;color:#fff;
+ background:linear-gradient(160deg,rgb(var(--tint)/.71),rgb(10 34 58/.48)),
+   rgb(6 19 35/var(--shade-level));
+ backdrop-filter:blur(var(--frost)) saturate(112%);
+ -webkit-backdrop-filter:blur(var(--frost)) saturate(112%);
+}
+#board[data-night=true]{--tint:10 26 50}
+#board[data-quick=true]{
+ --foot:48px;border-radius:0 0 26px 26px;border-bottom:1px solid #ffffff47;
+ box-shadow:0 12px 32px #062a4b2b;
+}
+#board::backdrop{background:#0c21350d}
+#board .board-content{
+ height:calc(100% - var(--foot));overflow-y:auto;overscroll-behavior:contain;
+ padding: max(14px,env(safe-area-inset-top)) 4px 6px;
+ width:min(calc(92% + 8px),1024px);scrollbar-width:thin;scroll-padding:8px;
+}
+.board-foot{
+ position:absolute;inset:auto 0 0;display:flex;align-items:flex-start;justify-content:center;
+ height:var(--foot);background:linear-gradient(transparent,#0619341c);
+}
+.board-foot .board-close{position:absolute;right:4%;width:44px;height:44px;display:grid;place-items:center}
+.board-close svg{width:18px}
+#board .board-grip:before{background:#132d4880;inset:5px 0}
+#board .board-grip{font-size:13px}
+#board .board-grip:active{cursor:grabbing}
+#board .board-tools>*{border-radius:15px}
+#board .board-grid article{
+ border-radius:16px;border:1px solid #ffffff24;box-shadow:inset 0 1px #ffffff0c;
+ -webkit-touch-callout:none;user-select:none;-webkit-user-select:none;
+}
+#board .board-grid h2::after{display:none}
+#board .board-grid h2 small{color:#d0e4f9}
+#board .board-grid h2,#board .board-content header{text-shadow:0 1px 5px #05192d59}
+#board .board-history .board-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+#board .board-history .app-copy>span{display:none}
+#board .board-history .launch{padding:10px;justify-content:center;gap:8px}
+#board[data-quick=true] .board-content{max-width:720px}
+#board[data-quick=true] .board-grid{margin-top:12px}
+#board[data-quick=true] .favorites .board-cards{
+ display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;
+ padding:2px;scrollbar-width:thin;overscroll-behavior-x:contain;
+}
+#board[data-quick=true] .favorites article{
+ flex:1 0 calc(25% - 5px);min-width:0;scroll-snap-align:start;
+}
+#board[data-quick=true] .favorites .launch{
+ flex-direction:column;justify-content:center;gap:6px;padding:10px 2px;min-height:78px;
+}
+#board[data-quick=true] .favorites .app-icon{width:36px}
+#board[data-quick=true] .favorites .app-copy{max-width:100%}
+#board[data-quick=true] .favorites strong{font-size:12px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#board[data-quick=true] .favorites :is(.app-copy>span,article>svg){display:none}
+@media(max-width:740px){
+ #board .board-history .launch{flex-direction:column;text-align:center;font-size:12px}
+ #board .board-history strong{font-size:12px}
+}
+@media(min-width:741px){
+ #board .board-content{padding-top:clamp(20px,4dvh,54px)}
+ #board[data-quick=true] .board-content{padding-top:18px}
+ #board[data-quick=true] .board-content header{margin-bottom:12px}
+ #board[data-quick=true] .favorites .app-icon{width:40px}
+ #board[data-quick=true] .favorites strong{font-size:14px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #board[data-still=false]:not([data-pulling=true]) .results article{animation:board-result .18s ease-out}
+}
+@keyframes board-result{from{opacity:.3;transform:translateY(4px)}}
+#board[data-pulling=true] .board-foot::after{
+ content:"";position:absolute;bottom:12px;width:48px;height:4px;background:#fffc;border-radius:3px;
+}
+#board[data-pulling=true] .board-foot button{opacity:0}
+#board[data-quick=true] .board-content header{margin-bottom:8px}
+#board[data-quick=true] .board-content{padding-top:max(12px,env(safe-area-inset-top))}
+#board[data-quick=true] .board-grid{margin-top:9px}
+#board[data-quick=true] .favorites h2{margin-bottom:4px}
+#board[data-quick=true] .favorites strong{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+@media(max-width:365px){
+ #board[data-quick=true] .favorites strong{font-size:10px}
+ #board[data-quick=true] .seoul time{display:block;font-size:16px}
+}
+@media (max-height:460px) and (orientation:landscape){
+ #board[data-quick=true] .board-content header{display:none}
+ #board[data-quick=true] .favorites .launch{flex-direction:row;min-height:48px;padding:6px}
+}
