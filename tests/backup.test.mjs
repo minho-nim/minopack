@@ -75,3 +75,15 @@ test("비행기 설정이 없는 기존 백업을 읽고, 끄기 선택도 보�
  data.scene.aircraft=false;
  assert.equal(parseBackup(data,kit.pinned).scene.aircraft,false);
 });
+test("작업실 프리셋과 자동 바탕화면을 복원하고 잘못된 값은 거부한다",()=>{
+ const storage=memory();
+ const room={lamp:80,curtain:45,screen:"자동",wood:"월넛",angle:13,kelvin:4100};
+ storage.setItem(keys.studio,JSON.stringify({...room,presets:[{name:"독서",room}]}));
+ const data=snapshot(settings,storage,false);
+ const copy=parseBackup(JSON.parse(JSON.stringify(data)),kit.pinned);
+ assert.deepEqual(copy.studio.presets,[{name:"독서",room}]);
+ copy.studio.presets[0].room.lamp=123;
+ assert.throws(()=>parseBackup(copy,kit.pinned));
+ delete data.studio.presets;
+ assert.deepEqual(parseBackup(data,kit.pinned).studio,room);
+});

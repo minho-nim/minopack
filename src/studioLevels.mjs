@@ -2,7 +2,7 @@ export const clampLevel = value => Math.round(Math.max(0,Math.min(100,value)));
 export const finishes = {
   mug:["블루","세이지","벽돌색"],
   wood:["오크","월넛","자작나무"],
-  screen:["노을","새벽","밤"],
+  screen:["노을","새벽","밤","자동"],
   prop:["없음","책갈피","클립"]
 };
 export function readLevels(raw) {
@@ -41,4 +41,24 @@ export function deskLight(seams,width,height){
   }
   const closed=Math.max(0,Math.min(1,(coverage/weight-.16)/.78));
   return {closed,fold:Math.min(1,fold/weight*10)};
+}
+
+export const presetLimit=6;
+export function readStudio(raw) {
+  /** @type {{name:string,room:ReturnType<typeof readLevels>}[]} */
+  const presets=[];
+  if(Array.isArray(raw?.presets)){
+    for(const item of raw.presets.slice(0,presetLimit)){
+      const name=typeof item?.name==="string"?item.name.trim():"";
+      if(!name||name.length>18||presets.some(p=>p.name===name))continue;
+      if(!Number.isFinite(item.room?.lamp)||!Number.isFinite(item.room?.curtain))continue;
+      presets.push({name,room:readLevels(item.room)});
+    }
+  }
+  return {...readLevels(raw),presets};
+}
+
+export function wallpaper(screen,phase){
+  if(screen!=="자동")return screen??"노을";
+  return phase==="night"?"밤":phase==="sunset"||phase==="afternoon"?"노을":"새벽";
 }

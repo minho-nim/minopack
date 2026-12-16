@@ -9,7 +9,7 @@ import {snapshot,entries,parseBackup,replaceSettings,limit,sizeError} from "./ba
 import "./backup.css";
 
 type Settings={kit:Kit;view:"grid"|"list";panel:typeof originalPanel;scene:Scenery};
-type BackupData={version:1;kit:Kit}|(Settings & {version:2;studio:{lamp:number;curtain:number};note?:string});
+type BackupData={version:1;kit:Kit}|(Settings & {version:2;studio:{lamp:number;curtain:number;presets?:unknown[]};note?:string});
 type History={settings:Settings;previous:[string,string|null][];full:boolean};
 const ids=apps.map(a=>a.id);
 
@@ -30,8 +30,8 @@ function Summary({data}:{data:BackupData}){
       <dt>패널</dt><dd>{data.panel.auto?"자동":data.panel.dark?"어둡게":"밝게"} · 불투명도 {data.panel.opacity}% · 흐림 {data.panel.blur}px · 배경 어둡기 {data.panel.dim}%</dd>
       <dt>서울 배경</dt><dd>시간 {data.scene.time} · 계절 {data.scene.season} · 날씨 {data.scene.weather}<br/>밝기 {data.scene.brightness}%</dd>
       <dt>움직임</dt><dd>{data.scene.motion==="auto"?"기본":data.scene.motion==="calm"?"잔잔하게":"정지"} · 저전력 {data.scene.power?"켬":"끔"}<br/>
-        {[data.scene.train&&"기차",data.scene.cars&&"자동차",data.scene.ferry&&"유람선"].filter(Boolean).join(" · ")||"교통수단 숨김"}</dd>
-      <dt>작업실</dt><dd>조명 {data.studio.lamp}% · 커튼 닫힘 {data.studio.curtain}%</dd>
+        {[data.scene.train&&"기차",data.scene.cars&&"자동차",data.scene.ferry&&"유람선",data.scene.aircraft&&"비행기"].filter(Boolean).join(" · ")||"교통수단 숨김"}</dd>
+      <dt>작업실</dt><dd>조명 {data.studio.lamp}% · 커튼 닫힘 {data.studio.curtain}% · 프리셋 {data.studio.presets?.length??0}개</dd>
     </>}
   </dl>
 }

@@ -150,3 +150,9 @@
  [data-concept] .home-clock button:last-child::before,[data-concept] .home-clock button:last-child::after{display:none}
 }
 @media(prefers-reduced-motion:reduce){[data-concept] .kit-panel .app-icon{transition:none}}
+
+/* Shared control sizes keep the home and studio toolbars aligned. */
+[data-concept=river] .topbar[data-page=kit] .navigation svg,
+[data-concept=river] .kit-panel .page-heading button svg {width:19px;height:19px;stroke-width:1.75}
+[data-concept=river] .kit-panel .page-heading button {min-width:44px;min-height:44px}
+[data-concept=river] .kit-panel .tile:focus-visible {outline:2px solid #ffdcad;outline-offset:2px}

@@ -12,10 +12,10 @@
 #studio[data-screen="밤"] {--sky-high:#141635;--sky-low:#806ba6;--lcd:#272345}
 #studio[data-screen] .room-catalog aside stop:first-child {stop-color:var(--sky-high,#637d9b)}
 #studio[data-screen] .room-catalog aside stop:nth-child(2) {stop-color:var(--sky-low,#ffbf90)}
-#studio[data-screen="새벽"] .desk-screen {
+#studio[data-screen="새벽"] .desk-screen,[data-finish="새벽"] {
  --zenith:#396599;--haze:#a4d6de;--rim:#fce1b4;--ridge:#719ab3;--hill:#346879;--water:#78bdc9
 }
-#studio[data-screen="밤"] .desk-screen {
+#studio[data-screen="밤"] .desk-screen,[data-finish="밤"] {
  --zenith:#0c193c;--haze:#49477b;--rim:#ab7597;--ridge:#464874;--hill:#2b3457;--water:#53639b
 }
 @media(min-width:721px) {
@@ -28,19 +28,68 @@
 #studio .decor {
  position:fixed;inset:max(12px,env(safe-area-inset-top)) 0 auto;
  margin:0 auto;max-height:calc(100dvh - 30px);width:min(96vw,355px);
- padding:0;border-radius:15px;background:#fffaf2;color:#213c48;
+ padding:0;border-radius:16px;background:#142e3e;color:#fff5e0;border:1px solid #ffffff36;
  box-shadow:0 8px 36px #11314c38;
 }
 #studio .decor article {padding:6px 12px}
 #studio .decor::backdrop {background:transparent;backdrop-filter:none}
-#studio .decor [role=group] {border-top:1px solid #223c4819;padding:3px 0;gap:3px;font-size:13px}
+#studio .decor [role=group] {border-bottom:1px solid #ffffff20;padding:3px 0;gap:3px;font-size:13px}
 .decor b {width:19%;font-weight:500}
 #studio .decor [role=group] button {flex:1;width:auto;border-radius:8px}
-#studio .decor button[aria-pressed=true] {background:#214757;color:#fff}
+#studio .decor button[aria-pressed=true] {background:#365468;color:#ffdcad}
 #studio .decor article>button {width:auto;font-size:13px;text-decoration:underline;text-underline-offset:4px}
 @media(max-width:720px),(max-aspect-ratio:1/1){
  #studio .desk-tools button {width:clamp(44px,13.5vw,74px)}
 }
 @media(max-width:340px){
  #studio .desk-tools:not([hidden]) {display:grid;grid-template-columns:repeat(4,60px);justify-items:center}
+}
+[data-finish="노을"]{
+ --zenith:#354c7b;--haze:#ee9983;--rim:#ffdc9f;--ridge:#ab7681;--hill:#464768;--water:#bd8381
+}
+#studio .decor article{padding:6px 16px 10px}
+#studio .decor article>div:first-child button{margin-right:-10px}
+.decor nav{display:flex;margin-bottom:6px;gap:6px}
+#studio .decor nav button{flex:1;border-radius:9px;font-size:14px}
+#studio .decor [role=group]{padding:6px 0}
+#studio .decor [role=group] b{color:#c0d4df}
+#studio .decor [role=group] button{padding:3px 0;height:auto;min-height:44px}
+#studio .decor [aria-label="바탕화면"] button{min-height:55px}
+.decor [data-finish] svg:not(.lucide){display:block;width:42px;height:22px;border-radius:4px;margin:0 auto 5px}
+.decor [data-finish]::before{display:none;content:"";width:11px;height:11px;border-radius:50%;background:var(--swatch);margin:0 auto 4px;box-shadow:inset 0 0 0 1px #fff3}
+.decor :is([aria-label="머그잔"],[aria-label="책상"]) [data-finish]::before{display:block}
+.decor [data-finish="블루"]{--swatch:#709ebf}
+.decor [data-finish="세이지"]{--swatch:#83ae93}
+.decor [data-finish="벽돌색"]{--swatch:#ce7259}
+.decor [data-finish="오크"]{--swatch:#e6ac6c}
+.decor [data-finish="월넛"]{--swatch:#975d40}
+.decor [data-finish="자작나무"]{--swatch:#f6dfc2}
+.decor form,.decor form button,.decor .saved-room button{display:flex;align-items:center;gap:8px;justify-content:center}
+.decor form input{font:inherit;min-width:0;width:100%;height:44px;color:white;background:#0c2431;border:1px solid #526c7b;padding:0 10px;border-radius:8px}
+.decor form input::placeholder{color:#aec4d0}
+#studio .decor form button{width:84px;flex:none;background:#ffcf95;color:#132a3d;border-radius:8px;font-size:14px}
+.decor form button:disabled{opacity:.55}
+.decor p,.decor small{font-size:13px;color:#c0d4df;line-height:1.5}
+.decor small{display:block;margin:6px 0}
+#studio .decor .saved-room{border-top:1px solid #fff2;min-height:58px;font-size:14px}
+#studio .decor .saved-room [data-finish]{flex:1;height:58px;justify-content:flex-start;text-align:left}
+.decor .saved-room span{min-width:0;overflow-wrap:anywhere}
+.decor .saved-room [data-finish] svg:not(.lucide){flex:none;margin:0;width:48px;height:27px}
+.decor .saved-room small{margin:0;font-size:12px}
+#studio .decor [role=alert]{position:static;display:block;color:#ffccb5}
+#studio .decor :focus-visible{outline:2px solid #ffcf95;outline-offset:-2px}
+.decor p{margin:12px 0 10px}
+#studio .decor .saved-room button:last-child{margin-right:-8px}
+@media(max-height:650px) and (min-width:720px){
+ #studio .decor{margin-right:2vw}
+}
+@media(max-height:650px) and (max-width:719px){
+ #studio .decor{top:max(3px,env(safe-area-inset-top));max-height:60dvh}
+ #studio .decor article{padding-block:0}
+ #studio .decor [role=group]{padding-block:1px}
+ #studio .decor [role=group] button{padding:0}
+ #studio .decor [aria-label="바탕화면"] button{min-height:46px}
+ .decor nav{margin-bottom:1px}
+ .decor [data-finish] svg:not(.lucide){margin-bottom:2px}
+ .decor [data-finish]::before{margin-bottom:2px}
 }

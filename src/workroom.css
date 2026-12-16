@@ -50,15 +50,15 @@
 .room-catalog h1{font-size:23px;margin:0 0 20px;font-weight:500;letter-spacing:-.04em}
 .room-catalog label{display:flex;align-items:center;gap:12px;padding:0 14px;border-radius:9px;background:#0c2431;color:#c3d4d9;border:1px solid #adc4ca40}
 .room-catalog label:focus-within{border-color:#ffc893}
-.room-catalog input{font:16px Arial;background:none;color:white;border:none;outline:none;height:44px;min-width:0;width:100%;color-scheme:dark}
+.room-catalog input{font:inherit;font-size:16px;background:none;color:white;border:none;outline:none;height:44px;min-width:0;width:100%;color-scheme:dark}
 .room-catalog input::placeholder{color:#a4b9c2;font-size:14px}
 .room-catalog nav{display:flex;gap:22px;margin:8px 0 0;border-bottom:1px solid #fff3}
 #studio .room-catalog nav button{width:auto;font-size:14px;margin:0!important;color:#bed0da}
 #studio .room-catalog nav button[aria-pressed=true]{color:#ffc590;box-shadow:inset 0 -2px #ffc590}
-.room-catalog .launch{font:17px Georgia,"Noto Sans CJK KR",serif;min-height:49px;padding:9px 0;gap:13px}
+.room-catalog .launch{font:inherit;min-height:49px;padding:9px 0;gap:13px}
 .room-catalog a:last-child{border:0}
 .room-catalog li:hover{background:#ffffff08}
-.room-catalog .launch:after{content:"↗";font-size:15px;color:#e5ba93}
+
 
 .room-catalog p{font-size:14px;color:#eee}
 .room-catalog ol{min-height:260px}
@@ -74,7 +74,7 @@
 .room-catalog nav{gap:16px}
 #studio .room-catalog nav button{width:auto;font-size:13px}
 }
-@media(max-width:360px){.room-catalog li i{display:none}}
+
 #studio .room-catalog{color:#fff5e0}
 #studio .room-catalog .tool-layout{padding:0}
 .room-catalog .close-tools{display:grid;place-items:center}
@@ -82,9 +82,9 @@
 .room-catalog aside span{font-size:13px}
 .room-catalog ol{padding:0;list-style:none;margin:0}
 .room-catalog li{display:flex;align-items:center;gap:14px;border-bottom:1px solid #fff2}
-.room-catalog li i{color:#ffd09b;font:13px Georgia,serif}
+
 .room-catalog .launch{flex:1;min-width:0;background:none;border:0;color:inherit}
-.room-catalog .app-icon{display:none}
+.room-catalog .app-icon{width:32px}
 .room-catalog .app-copy{display:flex;align-items:center;flex:1;gap:8px;justify-content:space-between}
 .room-catalog .app-copy strong{font:inherit;letter-spacing:normal}
 .room-catalog .app-copy>span{font:13px sans-serif;color:#c2d5e0}
@@ -197,3 +197,40 @@
  background:#142e43f2;color:white;font-size:14px;padding:4px 14px;border-radius:14px
 }
 #studio .studio-view>.alert button {min-height:44px;color:#ffdbab;white-space:nowrap}
+/* Keep the same stroke and keyboard focus across the room controls. */
+#studio :is(.room-heading,.desk-tools,.room-catalog,.decor) svg.lucide{
+ width:19px;height:19px;stroke-width:1.75;flex:none
+}
+#studio .desk-tools button {font-size:13px;font-weight:500}
+#studio :is(.desk-tools,.room-heading) button:focus-visible{outline:2px solid #ffe0a6}
+#studio .room-catalog .pin-help{font-size:12px;line-height:1.55;color:#b5cdd9;margin:12px 0 4px}
+#studio .room-catalog .pin-app{display:grid;place-items:center;flex:none;color:#a4becb;border-radius:10px}
+#studio .room-catalog .pin-app[aria-pressed=true]{color:#ffca8b}
+#studio .room-catalog .launch{padding:8px 3px;gap:10px}
+.room-catalog .app-copy strong{font-weight:500}
+.room-catalog .app-icon .word-symbol{font-size:9px}
+@media(max-width:520px){
+ #studio .room-catalog .app-copy{display:block}
+ #studio .room-catalog .app-copy>span:not(.long-purpose){display:block;text-align:left;font-size:12px;margin-top:2px;max-width:none}
+ #studio .room-catalog .launch{padding-block:7px}
+ #studio .desk-tools button{font-size:12px}
+}
+.screen-dock .dock-item{display:block;touch-action:none;user-select:none;-webkit-touch-callout:none}
+.screen-dock .dock-item[data-moving=true]{position:relative;z-index:1;filter:drop-shadow(0 3px 4px #0008)}
+.screen-dock .dock-item[data-moving=true] .app-icon{transform:scale(1.08)}
+.dock-status{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+#studio .desk-screen .empty-dock{
+ display:flex;align-items:center;gap:5px;justify-content:center;inset:auto 50% 6% auto;
+ transform:translateX(50%);width:max-content;height:auto;padding:5px 10px;border-radius:10px;
+ font-size:clamp(11px,5cqw,15px);background:#122739e8;color:#fff5db
+}
+.empty-dock svg{width:1em;height:1em}
+@media(prefers-reduced-motion:no-preference){
+ body:not([data-still]) .dock-item[data-moving=false]{transition:translate .16s ease-out}
+}
+#studio .room-catalog .pin-help{margin:8px 0}
+#studio .room-catalog .manage-apps{min-height:44px;margin-top:3px}
+@media(max-width:520px){
+ #studio .room-catalog .launch{padding-block:4px;min-height:48px}
+ #studio .room-catalog .app-copy{line-height:1.2}
+}

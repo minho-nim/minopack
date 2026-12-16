@@ -1,6 +1,6 @@
 import {KEY,normalize,boardLayout} from "./state.mjs";
 import {readScenery} from "./scenery.mjs";
-import {readLevels} from "./studioLevels.mjs";
+import {readLevels,readStudio} from "./studioLevels.mjs";
 
 export const keys={
   kit:KEY,view:KEY+":view",panel:"minopack:panel:v1",scene:"minopack:scenery:v1",
@@ -19,7 +19,8 @@ export function readPanel(value){
 
 export function snapshot(settings,storage,includeNote){
   const raw=storage.getItem(keys.studio);
-  const studio=readLevels(raw?JSON.parse(raw):null);
+  const saved=readStudio(raw?JSON.parse(raw):null);
+  const studio=saved.presets.length?saved:readLevels(saved);
   const note=includeNote?storage.getItem(keys.note):null;
   return {version:2,kit:{...settings.kit,board:boardLayout(settings.kit.board)},view:settings.view,panel:settings.panel,scene:settings.scene,studio,
     ...(note?{note}:{})};
@@ -57,8 +58,18 @@ export function parseBackup(data,ids){
   check(raw.board!==undefined);
   check(["grid","list"].includes(data.view));
   check(data.note===undefined||typeof data.note==="string");
+  const studio=readStudio(data.studio);
+  checked(data.studio,readLevels(data.studio));
+  if(data.studio.presets!==undefined){
+    check(Array.isArray(data.studio.presets)&&data.studio.presets.length===studio.presets.length);
+    studio.presets.forEach(({name,room},i)=>{
+      const saved=data.studio.presets[i];
+      check(saved.name===name && Object.keys(saved.room).length===Object.keys(room).length);
+      checked(saved.room,room);
+    });
+  }
   return {version:2,kit,view:data.view,panel:checked({...data.panel,auto:data.panel?.auto??false},readPanel({...data.panel,auto:data.panel?.auto??false})),
-    scene:checked({aircraft:true,...data.scene},readScenery(data.scene)),studio:checked(data.studio,readLevels(data.studio)),
+    scene:checked({aircraft:true,...data.scene},readScenery(data.scene)),studio:studio.presets.length?studio:readLevels(studio),
     ...(data.note?{note:data.note}:{})};
 }
 

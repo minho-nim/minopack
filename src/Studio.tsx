@@ -1,3 +1,5 @@
+import {RoomDesign} from "./RoomDesign";
+import {MonitorDock} from "./MonitorDock";
 import {RainGlass} from "./RainGlass";
 import {MonitorWallpaper} from "./MonitorWallpaper";
 import {useMonitor} from "./useMonitor";
@@ -7,12 +9,12 @@ import {FocusCup} from "./FocusCup";
 import {matchesApp} from "./appSearch.mjs";
 import {keys} from "./backup.mjs";
 import {DeskSlider} from "./DeskSlider";
-import {readLevels,finishes} from "./studioLevels.mjs";
+import {readStudio,wallpaper} from "./studioLevels.mjs";
 import {apps,type AppInfo} from "./data";
 import { useLayoutEffect, useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import {
-  Palette, ArrowUp, Ellipsis, ChevronLeft, ChevronRight, Plus,
+  Star, Palette, ArrowUp, Ellipsis, ChevronLeft, ChevronRight, Plus,
   Blinds,
   Coffee,
   LampDesk,
@@ -92,10 +94,12 @@ type StudioProps = {
   still: boolean;
   calm: boolean;
   pinned: AppInfo[];
+  onSort:(ids:string[])=>void;
+  onPin:(id:string)=>void;
   link: (app: AppInfo) => ReactNode;
 };
 
-export function Studio({ updateNotice, weather, sky, power, phase, time, wind, still, calm, pinned, link }: StudioProps) {
+export function Studio({ updateNotice, weather, sky, power, phase, time, wind, still, calm, pinned, onSort, onPin, link }: StudioProps) {
   const decor=useRef<HTMLDialogElement>(null);
   const section = useRef<HTMLElement>(null),
     dialog = useRef<HTMLDialogElement>(null);
@@ -111,9 +115,10 @@ export function Studio({ updateNotice, weather, sky, power, phase, time, wind, s
   const results=ordered.filter(a=>(category==="전체"||category===a.category)&&matchesApp(a,query));
   function resetSearch(){search("");setCategory("전체")}
   const [levels,setLevels]=useState(()=>{
-    try{return readLevels(JSON.parse(localStorage.getItem(levelsKey)??"null"))}
-    catch{return readLevels(null)}
+    try{return readStudio(JSON.parse(localStorage.getItem(levelsKey)??"null"))}
+    catch{return readStudio(null)}
   });
+  const screen=wallpaper(levels.screen,phase);
   const [saveError,setSaveError]=useState(false);
   const [focusLamp,setFocusLamp]=useState(false);
   const [running,setRunning]=useState(false);
@@ -304,7 +309,7 @@ export function Studio({ updateNotice, weather, sky, power, phase, time, wind, s
     },
   ];
   return createPortal(
-    <section id="studio" data-screen={levels.screen} ref={section} aria-label="내 작업실">
+    <section id="studio" data-screen={screen} ref={section} aria-label="내 작업실">
       <div className={"studio-view " + phase + (lit ? " illuminated" : "")}>
         <div className="desk-art" data-power={power} data-playing={playing} data-drawn={drawn}
           style={{"--spill":(angle+30)/60,"--beam":-angle+"deg","--aim":angle*.39+"%",
@@ -324,11 +329,9 @@ export function Studio({ updateNotice, weather, sky, power, phase, time, wind, s
           </div>
           <div className="desk-screen">
             <button onClick={openMonitor} aria-label="모니터 확대">
-              <MonitorWallpaper night={levels.screen==="밤"}/>
+              <MonitorWallpaper night={screen==="밤"}/>
             </button>
-            <nav className="screen-dock" aria-label="작업실 바로가기">
-              {ordered.slice(0,4).map(app=><span key={app.id}>{link(app)}</span>)}
-            </nav>
+            <MonitorDock apps={pinned} link={link} onSort={onSort} open={openMonitor}/>
           </div>
           {actions.filter(a=>["speaker","paper","cup"].includes(a.id)).map(a=>
             <button key={a.id} className={"desk-tag tag-"+a.id} onClick={a.run}
@@ -398,7 +401,7 @@ export function Studio({ updateNotice, weather, sky, power, phase, time, wind, s
           <span>{volume}%</span>
         </div>}
         {updateNotice}
-        {saveError && !audioError && <p role="alert">조명과 커튼 설정을 이 기기에 저장할 수 없어요.</p>}
+        {saveError && !audioError && <p role="alert">작업실 설정을 이 기기에 저장할 수 없어요.</p>}
         {audioError && (
           <p role="alert">이 브라우저에서 음악을 재생할 수 없어요.</p>
         )}
@@ -406,21 +409,8 @@ export function Studio({ updateNotice, weather, sky, power, phase, time, wind, s
       <dialog className="decor" ref={decor} aria-label="작업실 꾸미기"
         onClose={()=>section.current?.querySelector<HTMLButtonElement>(".room-heading button:last-child")?.focus()}
         onClick={event=>{if(event.target===event.currentTarget)decor.current?.close()}}>
-        <article>
-          <div><strong>작업실 꾸미기</strong>
-            <button aria-label="꾸미기 닫기" onClick={()=>decor.current?.close()}><X/></button>
-          </div>
-          {(Object.keys(finishes) as (keyof typeof finishes)[]).map(key=>{
-            const label={mug:"머그잔",wood:"책상",screen:"모니터",prop:"노트"}[key];
-            return <div key={key} role="group" aria-label={label}>
-              <b>{label}</b>
-              {finishes[key].map(value=><button key={value}
-                aria-pressed={(levels[key]??finishes[key][0])===value}
-                onClick={()=>setLevels(prev=>({...prev,[key]:value}))}>{value}</button>)}
-            </div>;
-          })}
-          <button onClick={()=>setLevels(({lamp,curtain,angle,kelvin})=>({lamp,curtain,angle,kelvin}))}>기본 디자인 복원</button>
-        </article>
+        <RoomDesign room={levels} change={setLevels} phase={phase} failed={saveError}
+          apply={next=>{setFocusLamp(false);setLevels(next)}} close={()=>decor.current?.close()}/>
       </dialog>
       <dialog ref={monitor} className="monitor-view room-catalog" aria-label="작업실 모니터"
         onCancel={e=>{e.preventDefault();closeMonitor()}}
@@ -443,7 +433,7 @@ export function Studio({ updateNotice, weather, sky, power, phase, time, wind, s
         <section className="tool-layout">
           <aside><RiverArch/><time>{time}</time><span>서울　·　한강 작업실</span></aside>
           <article>
-          <h1>작업 도구</h1>
+          <h1>전체 앱</h1>
           <button className="close-tools" aria-label="모니터 닫기" onClick={closeMonitor}><X/></button>
           <label className="monitor-search">
             <Search/>
@@ -460,9 +450,13 @@ export function Studio({ updateNotice, weather, sky, power, phase, time, wind, s
             {["전체",...new Set(apps.map(a=>a.category))].map(name=>
               <button key={name} aria-pressed={category===name} onClick={()=>setCategory(name)}>{name}</button>)}
           </nav>
+          <p className="pin-help">내 앱 첫 4개가 모니터에 표시돼요.</p>
           <ol>
             {results.map(app=><li key={app.id}>
-              <i aria-hidden="true">{String(ordered.indexOf(app)+1).padStart(2,"0")}</i>{link(app)}
+              {link(app)}
+              <button className="pin-app" aria-pressed={pinned.includes(app)}
+                aria-label={app.name+(pinned.includes(app)?" 내 앱에서 빼기":" 내 앱에 담기")}
+                onClick={()=>onPin(app.id)}><Star fill={pinned.includes(app)?"currentColor":"none"}/></button>
             </li>)}
           </ol>
           {!results.length&&<p role="status">일치하는 앱이 없어요. <button onClick={resetSearch}>전체 앱 보기</button></p>}
