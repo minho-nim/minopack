@@ -1,5 +1,5 @@
 import {useLayoutEffect,useRef,useState,type PointerEvent,type CSSProperties} from "react";
-import {clampLevel,stepLevel} from "./studioLevels.mjs";
+import {deskLight,clampLevel,stepLevel} from "./studioLevels.mjs";
 import {createLinen,pickThread,stepLinen,curtainWidth,railSlack,followRail} from "./cloth.mjs";
 import "./curtain.css";
 import {linenLight} from "./linenLight";
@@ -32,6 +32,7 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
   },[value]);
   useLayoutEffect(()=>{
     const cloth=svg.current!,button=handle.current!,studio=cloth.closest("#studio")!;
+    const surface=cloth.closest<HTMLElement>(".desk-art")!;
     const shape=cloth.querySelector<SVGPathElement>(".veil")!;
     const reverse=cloth.querySelector<SVGPathElement>(".reverse")!;
     const lining=cloth.querySelector<SVGPathElement>(".lining")!;
@@ -54,6 +55,9 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
         return {x:p.x+weight*(a.x+b.x-2*p.x)-tilt*.32-overlap,
           y:p.y+weight*(a.y+b.y-2*p.y)+tilt*.52,z,gather:p.gather};
       }));
+      const daylight=deskLight(threads,width,height);
+      surface.style.setProperty("--coverage",daylight.closed.toFixed(3));
+      surface.style.setProperty("--fold",daylight.fold.toFixed(3));
       const openness=1-amount;
       const point=(x:number,y:number)=>round(x)+","+round(y);
       type Point={x:number;y:number};

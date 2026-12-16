@@ -49,7 +49,7 @@ export function FocusCup({dialog,light,setLight,onRunning}:FocusProps){
     <button className="object cup" aria-label="집중 타이머 열기" aria-haspopup="dialog"
       data-running={running} onClick={()=>dialog.current?.showModal()}>
       <span data-active={!idle}>{idle?"집중 타이머":done?"집중 완료":(running?"":"일시정지 ")+text}</span>
-      {running&&<i aria-hidden="true"/>}
+      <i aria-hidden="true"/>
     </button>
     <dialog className="focus-cup" ref={dialog} aria-label="집중 타이머"
       onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close()}}>

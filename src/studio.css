@@ -51,14 +51,14 @@ body[data-still] .studio-view {
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 13% 10% at 19% 62%, #ffe0a6c9, transparent),
-    radial-gradient(ellipse 22% 17% at 15% 88%, #ffc46fbf, transparent);
+    radial-gradient(ellipse 13% 10% at 19% 62%, var(--glow), transparent),
+    radial-gradient(ellipse 22% 17% at calc(15% + var(--aim)) 88%, var(--glow), transparent);
   opacity: 0;
   transition: opacity 0.35s;
   mix-blend-mode: screen;
 }
 .illuminated .light-pool {
-  opacity: calc(var(--lamp) * (.72 + .28 * max(var(--night,0),var(--closed),var(--overcast))));
+  opacity: calc(var(--lamp) * (.72 + .28 * max(var(--night,0),var(--coverage,var(--closed)),var(--overcast))));
 }
 .object {
   position: absolute;
@@ -217,8 +217,8 @@ html:has(#studio dialog[open]) {
   }
   .light-pool {
     background:
-      radial-gradient(ellipse 18% 8% at 21% 64%, #ffdda8ce, transparent),
-      radial-gradient(ellipse 27% 10% at 18% 76%, #ffbd73cc, transparent);
+      radial-gradient(ellipse 18% 8% at 21% 64%, var(--glow), transparent),
+      radial-gradient(ellipse 27% 10% at calc(18% + var(--aim)) 76%, var(--glow), transparent);
   }
 }
 @media (max-width: 720px), (max-aspect-ratio: 1/1) {
@@ -280,14 +280,14 @@ body:not([data-sky-ready]) .interior::after {transition:none}
 .object,.desk-tools button,.studio-back {transition:background .2s,box-shadow .2s,color .2s}
 .object:focus-visible,
 .studio-view:has([data-object=monitor]:is(:hover,:focus-visible)) .desk-screen,
-.studio-view:has([data-object=lamp]:is(:hover,:focus-visible)) .lamp,
+.studio-view:has([data-object=lamp]:focus-visible) .lamp,
 .studio-view:has([data-object=cup]:is(:hover,:focus-visible)) .cup,
 .studio-view:has([data-object=paper]:is(:hover,:focus-visible)) .paper,
 .studio-view:has([data-object=speaker]:is(:hover,:focus-visible)) :is(.speaker,.second) {
   background:#fff4cd20;
   box-shadow:inset 0 0 0 2px #fff9,0 0 25px #ffecb749;
 }
-.illuminated [data-object=lamp][aria-pressed=true] {background:#ffe4ab;color:#573617}
+
 .desk-art[data-playing=true] :is(.speaker,.second):before {
   content:"";position:absolute;top:55%;width:35%;aspect-ratio:1;
   border:1px solid #fff6da;border-radius:50%;box-shadow:0 0 8px #ffefb7;
@@ -356,7 +356,7 @@ body[data-still] #studio * {animation:none;transition:none}
 }
 
 /* The fabric runs behind the desk and in front of the moving skyline. */
-[data-drawn=true] .interior {filter:brightness(calc(1 - .12 * var(--closed)))}
+.desk-art .interior {filter:brightness(calc(1 - .12 * var(--coverage,var(--closed)) - .045 * var(--fold,0)))}
 .interior {transition:filter .7s}
 .light-pool::before {
   content:"";
@@ -446,15 +446,16 @@ body[data-still] #studio * {animation:none;transition:none}
 .desk-art::after {
  content:"";position:absolute;pointer-events:none;inset:83.3% 0 1%;
  background:linear-gradient(110deg,transparent 36%,#303b5e54 56%,transparent 61%,#4445644a 67%,#39425b77);
- transform-origin:right center;transform:scaleX(calc(.35 + .65 * var(--closed)));
- opacity:calc(var(--closed) * (1 - var(--night,0)) * (1 - var(--overcast)));
+ transform-origin:right center;transform:translateX(calc(-6% * var(--fold,0))) scaleX(calc(.35 + .65 * var(--coverage,var(--closed))));
+ opacity:calc((var(--coverage,var(--closed)) + .24 * var(--fold,0)) * (1 - var(--night,0)) * (1 - var(--overcast)));
  transition:transform .8s,opacity .6s;
 }
 @media(max-aspect-ratio:1/1){.desk-art::after{inset:75% 3% 16%}}
 .desk-screen::after {
  content:"";position:absolute;inset:0;pointer-events:none;
  background:linear-gradient(113deg,transparent 50%,#deefff40 66%,#fffffa4d 72%,transparent 72.5%,transparent 74%,#fff7e938 75%,transparent 95%);
- opacity:calc(.52 * (1 - var(--night,0)) * (1 - .68 * var(--closed)));
+ transform:translateX(calc(-9% * var(--fold,0)));
+ opacity:calc(.52 * (1 - var(--night,0)) * (1 - .68 * var(--coverage,var(--closed)) - .29 * var(--fold,0)));
  transition:opacity .7s;
 }
 .desk-art:has([data-dragging=true])::after {transition:none}
@@ -462,7 +463,8 @@ body[data-still] #studio * {animation:none;transition:none}
 /* Give the shade a soft cone and let the desk catch more light after sunset. */
 .light-pool::after {
  content:"";position:absolute;inset:60% 72% 8% 3%;pointer-events:none;
- background:linear-gradient(180deg,#fff2bb80,#ffd18916 64%,#ffc46940);
+ background:linear-gradient(180deg,var(--glow),transparent 64%,var(--glow));
+ transform-origin:65% 0;transform:rotate(var(--beam));
  clip-path:polygon(55% 4%,74% 0%,100% 88%,56% 100%,0 95%);
  mask-image:radial-gradient(ellipse 53% 58% at 53% 46%,black,transparent);opacity:calc(.38 + .54 * var(--night,0));
 }
@@ -543,7 +545,7 @@ body[data-still] #studio * {animation:none;transition:none}
  .desk-tools button {padding-inline:9px}
 }
 .desk-art:has([data-dragging=true]) .desk-screen::after {transition:none}
-.desk-art[data-drawn=true] .interior::before {opacity:calc((1 - var(--night,0)) * (1 - .8 * var(--closed)))}
+.desk-art[data-drawn=true] .interior::before {opacity:calc((1 - var(--night,0)) * (1 - .8 * var(--coverage,var(--closed))))}
 #studio .interior::before {transition-property:background-position,opacity;transition-duration:15s,.7s}
 #studio .desk-art:has([data-dragging=true]) .interior::before,
 body[data-still] #studio .interior::before {transition:none}
@@ -579,3 +581,77 @@ body[data-still] #studio .interior::before {transition:none}
 @media (max-width:720px), (max-aspect-ratio:1/1) {
  .desk-mixer {left:50%;right:auto;transform:translateX(-50%)}
 }
+
+/* A shallow foreground shift keeps the skyline and controls steady. */
+@media(prefers-reduced-motion:no-preference){
+ body:not([data-still]) .desk-art[data-power=false]{
+   translate:calc(var(--view-x,0) * .52%) 0;
+   scale:1.012 1;
+   transition:translate .42s ease-out;
+ }
+ body:not([data-still]) [data-power=false] .tick{animation:clock-tick 2s steps(1) infinite}
+ body:not([data-still]) #studio:not(:has([data-power=true])) textarea{
+   transform-origin:left center;animation:open-sheet .28s ease-out;
+ }
+}
+.tick{font-weight:inherit}
+@keyframes clock-tick {50%{opacity:.44}}
+@keyframes open-sheet{from{transform:perspective(850px) rotateY(-24deg);opacity:.55}}
+.cup[data-running=false] i{animation-duration:6s!important;filter:blur(2px) opacity(.55)}
+.sheet-nav{display:flex;align-items:center;gap:4px;font-size:14px}
+.sheet-nav span{min-width:52px;text-align:center;font-variant-numeric:tabular-nums}
+#studio .sheet-nav button{display:flex;align-items:center;justify-content:center;border-radius:12px}
+#studio .sheet-nav button:last-child{width:auto;margin-left:auto;gap:4px;padding:0 10px;background:#ede6d7}
+.sheet-nav button:disabled{opacity:.32}
+#studio .sheet-nav button:not(:disabled):hover{background:#d8e4ec}
+#studio [aria-label="작업실 메모"] textarea{
+  background:repeating-linear-gradient(transparent 0 27px,#45698822 27px 28px) 0 9px;
+  line-height:28px;
+}
+.desk-tools button[data-lit=true],.studio-view:has(#desk-light:popover-open) [data-object=lamp]{
+ background:#ffe4ab;color:#573617;
+}
+#desk-light{
+ position:fixed;inset:calc(max(22px,env(safe-area-inset-top)) + 62px) 4% auto auto;
+ margin:0;padding:10px 18px 12px;width:min(318px,92vw);max-height:calc(100dvh - 110px);
+ overflow:auto;overscroll-behavior:contain;
+ border:1px solid #ffffff3d;border-radius:22px;
+ background:linear-gradient(150deg,#203c55f5,#10263ce8);backdrop-filter:blur(20px);
+ color:#f6f9ff;box-shadow:0 12px 42px #10263838;font-size:14px;
+}
+#desk-light header,#desk-light button,#desk-light footer{display:flex;align-items:center;gap:8px}
+#desk-light header{font-size:17px;font-weight:650;margin-bottom:6px}
+#desk-light header button{margin-left:auto;justify-content:center;width:44px;margin-right:-10px}
+#desk-light button{min-height:44px;border-radius:14px}
+#desk-light label{display:block}
+#desk-light output{float:right;font-variant-numeric:tabular-nums;color:#ffe6b1}
+#desk-light input{display:block;width:100%;margin:0;height:36px;accent-color:#ffdda2;cursor:pointer}
+#desk-light footer button{justify-content:center;flex:1;background:#ffffff17}
+#desk-light footer button:first-child{flex:.6;background:#ffdfab;color:#412d1f}
+#desk-light button:hover{filter:brightness(1.16)}
+#desk-light .tilt{display:none}
+@media(pointer:coarse){
+ #desk-light .tilt{display:flex;width:100%;margin-top:8px;font-size:13px}
+ #desk-light .tilt span{margin-left:auto;color:#ffd497}
+}
+@media(max-width:720px),(max-aspect-ratio:1/1){
+ #desk-light{inset:calc(max(22px,env(safe-area-inset-top)) + 58px) 0 auto;margin-inline:auto;
+  max-height:calc(100dvh - 178px)}
+}
+@media(max-height:530px){
+ #desk-light{inset:12px 3% auto auto;max-height:calc(100dvh - 24px)}
+}
+
+#desk-light input{
+ appearance:none;background:linear-gradient(90deg,#ffd99a var(--fill),#ffffff38 var(--fill)) center / 100% 5px no-repeat;
+}
+#desk-light input[aria-label="색온도"]{
+ background:linear-gradient(90deg,#ffad55,#ffe4b2,#f8fafc,#acd3ff) center / 100% 5px no-repeat;
+}
+#desk-light input::-webkit-slider-thumb{
+ appearance:none;background:#fff8ed;border:1px solid #fff9;width:17px;height:17px;
+ box-shadow:0 1px 5px #0a152866;border-radius:50%;
+}
+#desk-light input::-moz-range-thumb{background:#fff8ed;width:16px;height:16px;border-radius:50%;border:0}
+#desk-light input:focus-visible{outline:2px solid #c9e6ff;outline-offset:1px}
+#desk-light button:focus-visible{outline:2px solid white}

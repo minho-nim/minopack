@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readLevels,stepLevel} from "../src/studioLevels.mjs";
+import {deskLight,readLevels,stepLevel} from "../src/studioLevels.mjs";
 test("작업실 조명과 커튼을 따로 복원하고 잘못된 값은 제한한다",()=>{
   assert.deepEqual(readLevels({lamp:37,curtain:62}),{lamp:37,curtain:62});
   assert.deepEqual(readLevels({lamp:-4,curtain:149}),{lamp:0,curtain:100});
@@ -32,4 +32,17 @@ test("집중 시간 설정과 남은 시간을 안전하게 복원한다",()=>{
   for(const entry of [{minutes:15,end:Infinity},{minutes:15,end:0,remaining:-3},{minutes:15,end:99999999}]){
     assert.equal(clockText(left(readFocus(entry,500),500)),"15:00");
   }
+});
+
+test("스탠드 방향과 색온도는 허용 범위로 저장한다",()=>{
+  assert.deepEqual(readLevels({lamp:44,curtain:12,angle:-50,kelvin:8500}),{lamp:44,curtain:12,angle:-30,kelvin:6000});
+  assert.deepEqual(readLevels({lamp:44,curtain:12,angle:24,kelvin:3000}),{lamp:44,curtain:12,angle:24,kelvin:3000});
+});
+test("레일이 고정된 상태에서도 천의 주름에 따라 채광이 변한다",()=>{
+  const lines=[.5,.7,1].map(x=>Array.from({length:17},()=>({x:x*400,z:0,restZ:0,gather:0})));
+  const flat=deskLight(lines,400,600);
+  for(const p of lines[1]){p.gather=.7;p.z=55}
+  const pinch=deskLight(lines,400,600);
+  assert.equal(flat.closed,pinch.closed);
+  assert.ok(pinch.fold>flat.fold && pinch.fold<=1);
 });

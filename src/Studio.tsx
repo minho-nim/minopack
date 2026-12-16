@@ -1,3 +1,4 @@
+import {DeskControls} from "./DeskControls";
 import {Curtain} from "./Curtain";
 import {FocusCup} from "./FocusCup";
 import {matchesApp} from "./appSearch.mjs";
@@ -8,7 +9,7 @@ import {apps,type AppInfo} from "./data";
 import { useLayoutEffect, useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import {
-  ArrowUp,
+  ArrowUp, ChevronLeft, ChevronRight, Plus,
   Blinds,
   Coffee,
   LampDesk,
@@ -104,11 +105,12 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
   const [saveError,setSaveError]=useState(false);
   const [focusLamp,setFocusLamp]=useState(false);
   const [running,setRunning]=useState(false);
-  const {lamp,curtain}=levels;
+  const {lamp,curtain,angle=0,kelvin=3200}=levels;
+  const cool=(kelvin-2700)/3300;
   const brightness=focusLamp&&running?Math.max(lamp,75):lamp;
   const lit=brightness>0;
   const drawn=curtain>0;
-  const update=(key:"lamp"|"curtain",value:number)=>{
+  const update=(key:"lamp"|"curtain"|"angle"|"kelvin",value:number)=>{
     if(key==="lamp")setFocusLamp(false);
     setLevels(prev=>
     prev[key]===value?prev:{...prev,[key]:value});
@@ -143,6 +145,17 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
   const [note, write] = useState(""),
     [failed, fail] = useState(false),
     [audioError, error] = useState(false);
+  const [page,turn]=useState(0);
+  const pages=note.split("\f");
+  const sheet=Math.min(page,pages.length-1);
+  function saveSheets(values:string[]){
+    const value=values.join("\f");
+    write(value);
+    try{
+      localStorage.setItem(noteKey,value);
+      fail(false);setSaved(true);
+    }catch{fail(true)}
+  }
   function silence() {
     player.current?.close();
     player.current = undefined;
@@ -197,6 +210,7 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
             active ? ".studio-back" : ".studio-enter",
           )
           ?.focus({ preventScroll: true });
+      if(!active)node.querySelector<HTMLElement>("#desk-light")?.hidePopover?.();
       if (!active && player.current) silence();
     }
     sync();
@@ -220,7 +234,7 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
   }, [still]);
   useEffect(() => {
     function leave(event: KeyboardEvent) {
-      if (event.key === "Escape" && section.current?.hasAttribute("data-active") && !section.current.querySelector("dialog[open]"))
+      if (event.key === "Escape" && section.current?.hasAttribute("data-active") && !section.current.querySelector("dialog[open],:popover-open"))
         moveToStudio(false);
     }
     window.addEventListener("keydown", leave);
@@ -253,7 +267,7 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
       pressed: playing,
     },
     {
-      label: lit ? brightness+"%" : "조명",
+      label: "조명",
       id: "lamp",
       icon: LampDesk,
       run: cycleLamp,
@@ -271,7 +285,9 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
     <section id="studio" ref={section} aria-label="내 작업실">
       <div className={"studio-view " + phase + (lit ? " illuminated" : "")}>
         <div className="desk-art" data-power={power} data-playing={playing} data-drawn={drawn}
-          style={{"--overcast":sky.cloud, "--lamp": brightness/100, "--closed":curtain/100} as CSSProperties}>
+          style={{"--beam":-angle+"deg","--aim":angle*.39+"%",
+            "--glow":"rgba("+(255-38*cool)+","+(179+54*cool)+","+(86+169*cool)+",.78)",
+            "--overcast":sky.cloud, "--lamp": brightness/100, "--closed":curtain/100} as CSSProperties}>
           {(sky.kind==="비" || sky.kind==="뇌우") && <div className="window-rain" aria-hidden="true" style={{"--rain-drift":sky.crosswind*2+"px"} as CSSProperties}>
             {Array.from({length:power?12:Math.round(22+sky.strength*52)},(_,i)=>
               <i key={i} style={{left:(i*61.803%99)+"%",top:(i*37.73%97)+"%",
@@ -286,7 +302,7 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
           <div className="light-pool" />
           <div className="desk-screen">
             <button onClick={()=>monitor.current?.showModal()} aria-label="모니터 확대">
-              <time>{time}</time>
+              <time>{time.split(":").map((part,i)=><span key={i}>{i>0&&<b className="tick">:</b>}{part}</span>)}</time>
             </button>
             {pinned.length > 0 && <div className="screen-dock" role="group" aria-label="즐겨찾는 앱">
               {pinned.slice(0,4).map(app => <div key={app.id} title={app.name}>{link(app)}</div>)}
@@ -322,12 +338,17 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
         </button>
         <div className="desk-tools">
           {actions.map(({ id, label, icon: Icon, run, pressed }) => (
-            <button key={id} data-object={id} aria-label={id==="lamp" ? "조명 밝기 변경 · " + (lit ? label : "꺼짐") : label} aria-pressed={pressed} onClick={run}>
+            <button key={id} data-object={id} aria-label={id==="lamp" ? "조명 조절 · "+brightness+"%" : label}
+              popoverTarget={id==="lamp"?"desk-light":undefined}
+              aria-pressed={id==="lamp"?undefined:pressed} data-lit={id==="lamp"&&lit}
+              onClick={id==="lamp"?undefined:run}>
               <Icon />
               {label}
             </button>
           ))}
         </div>
+        <DeskControls studio={section} brightness={brightness} angle={angle} kelvin={kelvin}
+          update={update} quiet={power||still}/>
         {playing && <div className="desk-mixer" role="group" aria-label="작업실 음악">
           <button aria-label="느린 연주" aria-pressed={slow} onClick={()=>{
             player.current?.changeTempo(!slow);
@@ -398,23 +419,26 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
             <X />
           </button>
         </div>
-        <textarea
+        <textarea key={sheet}
           autoFocus
           aria-label="메모 내용"
           placeholder="떠오른 생각을 적어 보세요."
-          value={note}
-          onChange={(e) => {
-            const value = e.target.value;
-            write(value);
-            try {
-              localStorage.setItem(noteKey, value);
-              fail(false);
-              setSaved(true);
-            } catch {
-              fail(true);
-            }
+          value={pages[sheet]}
+          onChange={e=>{
+            const next=pages.slice();
+            next[sheet]=e.target.value.replaceAll("\f","\n");
+            saveSheets(next);
           }}
         />
+        <nav className="sheet-nav" aria-label="메모 페이지">
+          <button aria-label="이전 장" disabled={!sheet} onClick={()=>turn(sheet-1)}><ChevronLeft/></button>
+          <span aria-live="polite">{sheet+1} / {pages.length}</span>
+          <button aria-label="다음 장" disabled={sheet===pages.length-1} onClick={()=>turn(sheet+1)}><ChevronRight/></button>
+          <button aria-label="새 장" onClick={()=>{
+            if(!pages.at(-1)?.trim()){turn(pages.length-1);return}
+            saveSheets([...pages,""]);turn(pages.length);
+          }}><Plus size={18}/>새 장</button>
+        </nav>
         <small role="status">
           {failed
             ? "저장하지 못했어요. 닫기 전에 내용을 복사해 주세요."
