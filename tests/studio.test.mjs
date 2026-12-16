@@ -66,3 +66,10 @@ test("서울 시간대 경계, 집중 우선순위와 삭제한 프리셋",()=>{
   assert.equal(studio.lamp,4);
   assert.deepEqual(readStudio({...studio,presets:[]}).routine,{});
 });
+
+test("스탠드 디자인은 저장한 작업실마다 따로 복원하고 잘못된 값은 무시한다",()=>{
+  const room=readStudio({shade:"포레스트",presets:[{name:"저녁",room:{lamp:50,curtain:20,shade:"차콜"}}]});
+  assert.equal(room.shade,"포레스트");
+  assert.equal(room.presets[0].room.shade,"차콜");
+  assert.equal(readLevels({shade:"알 수 없음"}).shade,undefined);
+});

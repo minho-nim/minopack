@@ -46,8 +46,7 @@ body[data-still] .studio-view {
 }
 .interior {
  position:absolute;inset:0;
- background:url("/studio.webp") center/100% 100%;
- clip-path:polygon(0 75%,9.3% 75%,7% 69%,7.1% 67%,8.7% 68.5%,10.1% 75%,19.3% 75%,19.5% 73.5%,23.5% 73.5%,23.8% 75%,25.5% 75%,25.5% 55.4%,53% 55.4%,53% 75%,55% 75%,55.3% 73.5%,59.1% 73.5%,59.4% 75%,100% 75%,100% 100%,0 100%);
+ clip-path:inset(75% 0 0);
 }
 .light-pool {
   position: absolute;
@@ -189,7 +188,6 @@ html:has(#studio dialog[open]) {
 @media (max-aspect-ratio: 1/1) {
   .interior {
     clip-path:polygon(0 58.8%,100% 58.8%,100% 100%,0 100%);
-    background-image: url("/studio-phone.webp");
   }
   .desk-art {
     width: 100%;
@@ -246,25 +244,6 @@ html:has(#studio dialog[open]) {
 .interior .air::after {
   background:linear-gradient(#16254abf 40%,#192045dd 72%,#38233fab 94%,#291e3fc9);
 }
-.interior::after {
-  content:"";
-  position:absolute;
-  inset:55.9% 47.45% 21.2% 25.9%;
-  opacity:calc(.76 * var(--night,0));
-  background:inherit;
-  background-size:375.23% 436.68%;
-  background-position:35.31% 72.5%;
-  box-shadow:0 0 34px #badaff50;
-  transition:opacity 15s linear;
-}
-@media(max-aspect-ratio:1/1) {
-  .interior::after {
-    inset:60.6% 32.3% 28.7% 29.9%;
-    background-size:264.55% 934.58%;
-    background-position:48.07% 67.86%;
-  }
-}
-body:not([data-sky-ready]) .interior::after {transition:none}
 
 .interior::before {
   content:"";
@@ -450,7 +429,7 @@ body[data-still] #studio * {animation:none;transition:none}
 @keyframes steam {
  from {opacity:0;transform:translateY(15%) scale(.58)}
  36% {opacity:.86}
- to {opacity:0;transform:translate(var(--steam-x),-62%) scale(1.18)}
+ to {opacity:0;transform:translate(calc(var(--steam-x) + var(--drift,0px)),-62%) scale(1.18)}
 }
 @media(max-aspect-ratio:1/1){
  .paper{width:24%}

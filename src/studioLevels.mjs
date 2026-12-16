@@ -1,6 +1,7 @@
 export const clampLevel = value => Math.round(Math.max(0,Math.min(100,value)));
 export const finishes = {
   mug:["블루","세이지","벽돌색"],
+  shade:["클래식","포레스트","차콜"],
   wood:["오크","월넛","자작나무"],
   screen:["노을","새벽","밤","자동"],
   prop:["없음","책갈피","클립"]
@@ -9,6 +10,7 @@ export function readLevels(raw) {
   const safe = value => Number.isFinite(value) ? clampLevel(value) : 0;
   return {lamp:safe(raw?.lamp),curtain:safe(raw?.curtain),
     ...(finishes.mug.includes(raw?.mug)?{mug:String(raw.mug)}:{}),
+    ...(finishes.shade.includes(raw?.shade)?{shade:String(raw.shade)}:{}),
     ...(finishes.wood.includes(raw?.wood)?{wood:String(raw.wood)}:{}),
     ...(finishes.screen.includes(raw?.screen)?{screen:String(raw.screen)}:{}),
     ...(finishes.prop.includes(raw?.prop)?{prop:String(raw.prop)}:{}),

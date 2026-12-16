@@ -30,7 +30,7 @@ export function RoomDesign({active,time,assign,room,change,apply,close,phase,fai
     </> : tab===0 ? <>
       {active&&<p className="routine-note">{active} · 지금 바꾼 디자인은 임시로 적용돼요.</p>}
       {(Object.keys(finishes) as (keyof typeof finishes)[]).map(key=>{
-        const label={mug:"머그잔",wood:"책상",screen:"바탕화면",prop:"노트"}[key];
+        const label={shade:"스탠드",mug:"머그잔",wood:"책상",screen:"바탕화면",prop:"노트"}[key];
         return <div key={key} role="group" aria-label={label}>
           <b>{label}</b>
           {finishes[key].map(value=><button key={value} data-finish={value}
@@ -40,7 +40,7 @@ export function RoomDesign({active,time,assign,room,change,apply,close,phase,fai
               {value}</button>)}
         </div>;
       })}
-      <button onClick={()=>change({...room,mug:undefined,wood:undefined,prop:undefined,screen:undefined})}>기본 디자인 복원</button>
+      <button onClick={()=>change({...room,shade:undefined,mug:undefined,wood:undefined,prop:undefined,screen:undefined})}>기본 디자인 복원</button>
     </> : <>
       <p>디자인과 조명, 커튼 위치를 함께 저장해요.</p>
       <form onSubmit={e=>{

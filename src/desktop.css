@@ -26,16 +26,6 @@
 }
 @media(max-width:360px){.folder-form fieldset{grid-template-columns:1fr}}
 
-.lamp-arm{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
- filter:brightness(calc(1 - .46 * var(--night,0) - .12 * var(--overcast) - .1 * var(--coverage,var(--closed))))}
-@media(max-aspect-ratio:1/1){
- .interior::before{pointer-events:none}
- .interior .arm-cover{position:absolute;inset:59.2% 73% 32% 3%;
-  background:url("/studio-phone.webp") no-repeat 1% 64.91% / 3100% 1136.36%;
-  clip-path:polygon(5% 84%,40% 18%,44% 0,100% 0,100% 82%,46% 82%,46% 50%,17% 96%)}
-}
-.moving-cup{display:none}
-[data-held] .moving-cup{display:block}
 .held-mug,.cup .steam,.cup-light{translate:var(--cup-x,0px) var(--cup-y,0px)}
 .object.cup{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 [data-lifting] .object.cup{cursor:grabbing}
@@ -46,8 +36,7 @@
 }
 @keyframes unfold{from{transform:perspective(900px) translateY(12vh) rotateX(34deg) scale(.52);opacity:.12}}
 @keyframes turn-page{from{transform:perspective(980px) rotateY(18deg) scaleX(.92);opacity:.2}}
-.moving-cup.raised{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:brightness(calc(1 - .4 * var(--night,0) - .08 * var(--overcast)))}
-[data-held] .glaze,[data-held] .tag-cup{visibility:hidden}
+[data-held] .tag-cup{visibility:hidden}
 #studio .desk-mixer{border-radius:14px;gap:6px;padding:4px 6px;max-width:96vw;align-items:center;background:#142e3ef5;z-index:4}
 #studio .desk-mixer select{color:#ffe1b6;background:#213e50;font:inherit;min-height:44px;border:0;border-radius:9px;padding:0 6px}
 #studio .desk-mixer button{min-width:44px;display:grid;place-items:center;background:none;border-radius:9px}
@@ -64,3 +53,24 @@
 #studio .folder-form button:disabled{opacity:.45}
 #studio .room-catalog .folder-form fieldset{min-inline-size:0}
 #studio .desk-mixer button:focus-visible{outline:2px solid #ffcf89}
+.desk-objects{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
+ filter:brightness(calc(1 - .53 * var(--night,0) - .11 * var(--overcast) - .1 * var(--coverage,var(--closed))))}
+.desk-objects :is(.task-lamp,.equipment,.desk-book,.held-mug){filter:drop-shadow(0 1.5px 1.2px #4d271945)}
+.held-mug{isolation:isolate}
+.cast{fill:#502917;opacity:calc(.09 + var(--direct,0) * (1 - var(--coverage,var(--closed))));
+ transform:translateX(calc(var(--shadow-x,0px) * .58));filter:blur(2px)}
+[data-held] .mug-shadow{opacity:0}
+.desk-sun{background-position:calc(100% - var(--sun-x,50%)) center;background-size:160% 100%}
+@media(prefers-reduced-motion:no-preference){
+ body:not([data-still]) .cast{transition:transform 8s linear,opacity 1s}
+ body:not([data-still]) .desk-book{transform-box:fill-box;transform-origin:50% 100%;transition:transform .26s}
+ body:not([data-still]) .desk-art:has(.object.paper:is(:hover,:focus-visible,:active)) .desk-book{transform:translateY(-2px) rotate(-1deg)}
+ body.at-desk:not([data-still]) .desk-art[data-power=false] .leaf-tip{animation:leaf-tip 16s ease-in-out infinite}
+}
+
+.leaf-tip{opacity:0;transform-box:fill-box;transform-origin:50% 50%}
+@keyframes leaf-tip{
+ 0%,74%,94%,100%{opacity:0;transform:scale(.15)}
+ 82%,86%{opacity:calc(.75 * (1 - var(--coverage,var(--closed))));transform:scale(1)}
+}
+#studio [data-held] .object.cup{background:none;box-shadow:none}

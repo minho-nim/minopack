@@ -1,5 +1,5 @@
 import {startMusic,genres,type Genre} from "./roomMusic";
-import {SwingLamp,MovingCup} from "./DeskMotion";
+import {DeskBase,DeskObjects} from "./DeskMotion";
 import {Notebook} from "./Notebook";
 import {Ambience} from "./Ambience";
 import {AudioLines} from "lucide-react";
@@ -35,7 +35,7 @@ import {RiverArch} from "./RiverArch";
 import {RiverMark} from "./HomeIdentity";
 import "./studio.css";
 import "./workroom.css";
-import {DeskFinish} from "./DeskFinish";
+
 import "./finish.css";
 import "./routines.css";
 import "./desktop.css";
@@ -275,16 +275,12 @@ export function Studio({ updateNotice, weather, sky, damp, power, phase, time, w
             residue={damp} strength={sky.strength} wind={sky.crosswind} quiet={still} power={power} calm={calm}/>}
           <div className="window-post" aria-hidden="true"/>
           <div className="interior">
-            <i className="arm-cover" aria-hidden="true"/>
-            <MovingCup/>
-            <DeskFinish {...view}/>
-            <div className="sill" aria-hidden="true"/>
+            <DeskBase wood={view.wood}/>
             <i className="desk-sun" aria-hidden="true"/>
             <div className="air"><div className="morning-light" /></div>
           </div>
-          <SwingLamp angle={angle}/>
           <Curtain value={curtain} change={v=>update("curtain",v)} cycle={cycleCurtain} still={still} power={power} wind={wind} crosswind={sky.crosswind} wet={sky.strength}/>
-          <MovingCup lift mug={view.mug}/>
+          <DeskObjects {...view} angle={angle}/>
           <div className="light-pool" aria-hidden="true">
             <i className="key-light"/><i className="paper-light"/><i className="cup-light"/>
           </div>

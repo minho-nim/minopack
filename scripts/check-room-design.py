@@ -70,6 +70,7 @@ with sync_playwright() as p:
             q.fill('.decor input',name)
             q.click('.decor form button')
         pick('세이지')
+        pick("차콜")
         pick('월넛')
         pick('밤')
         pick('책갈피')
@@ -91,6 +92,7 @@ with sync_playwright() as p:
         pick('내 프리셋')
         q.click('[aria-label="저녁 독서 적용"]')
         assert q.get_attribute('#studio','data-screen')=='밤'
+        assert q.locator(".task-lamp:visible").first.get_attribute("data-shade")=="차콜"
         assert q.get_attribute('.lamp','aria-valuenow')=='100'
         q.click('[aria-label="한강 작업실 삭제"]')
         pick('삭제')
