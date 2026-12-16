@@ -19,6 +19,28 @@ export function railTravel(dx,slack){
   return Math.sign(dx)*Math.max(0,Math.abs(dx)-slack);
 }
 
+// Interior shakes briefly take up all the slack on alternating sides.
+// Only sustained tension should move the hooks. Keep edge pulls direct.
+export function followRail(state,dx,now){
+  const travel=railTravel(dx,state.slack);
+  if(state.slack<=6)return travel;
+  const direction=Math.sign(travel);
+  if(direction!==state.direction){
+    state.peak=0;
+    state.direction=direction;
+    state.since=now;
+  }
+  // A reversal can start before the pointer returns to the centre.
+  const amplitude=Math.abs(travel);
+  if(now-state.since<155&&amplitude<state.peak-8){
+    state.since=now;
+    state.peak=0;
+  }
+  state.peak=Math.max(state.peak,amplitude);
+  const t=Math.max(0,Math.min(1,(now-state.since-125)/85));
+  return travel*t*t*(3-2*t);
+}
+
 export function createLinen(width,height,phone,amount){
   const seams=ridges.map((u,j)=>Array.from({length:17},(_,i)=>({
     i,j,u,x:0,y:0,z:0,vz:0,oz:0,restZ:0,vx:0,vy:0,ox:0,oy:0,restX:0,restY:0,
@@ -118,7 +140,7 @@ export function stepLinen(cloth,amount,grip,dt){
     restShape(cloth,cloth.spread[0],false);
   }
   const held=grip?.point;
-  const drag=Math.exp(-dt*7.8);
+
   const pull=held?Math.hypot(grip.x-held.restX,grip.y-held.restY):0;
   const pinch=Math.min(1,pull/42);
   for(const p of points){
@@ -141,6 +163,10 @@ export function stepLinen(cloth,amount,grip,dt){
       p.x+=force*(grip.x-p.x);
       p.z+=force*(Math.min(height*.1,pull*.65)+p.restZ-p.z);
     }
+    // Air resistance rises with speed. Bleed off energy from fast snaps
+    // without suppressing the slow swing of a hanging pleat.
+    const speed=Math.sqrt(p.vx*p.vx+p.vy*p.vy+p.vz*p.vz);
+    const drag=Math.exp(-dt*(7.8+Math.max(0,speed/height-.3)*25));
     // The illustrated hanging pose is the equilibrium under gravity.
     const gravity=Math.min(height*3.8,Math.max(0,p.restY-p.y)*52);
     p.x+=dt*(p.vx*drag+dt*32*(p.restX-p.x)*p.invMass);
@@ -182,7 +208,7 @@ export function stepLinen(cloth,amount,grip,dt){
     if(!p.i)continue;
     p.x=Math.max(0,Math.min(width,p.x));
     p.y=Math.max(0,Math.min(height,p.y));
-    const vmax=height*2.6;
+    const vmax=height*1.65;
     p.vx=Math.max(-vmax,Math.min(vmax,(p.x-p.ox)/dt));
     p.vy=Math.max(-vmax,Math.min(vmax,(p.y-p.oy)/dt));
     p.vz=Math.max(-vmax,Math.min(vmax,(p.z-p.oz)/dt));

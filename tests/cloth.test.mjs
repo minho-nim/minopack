@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {createLinen,curtainWidth,pickThread,stepLinen,railSlack,railTravel} from "../src/cloth.mjs";
+import {createLinen,curtainWidth,pickThread,stepLinen,railSlack,railTravel,followRail} from "../src/cloth.mjs";
 
 const dt=1/120;
 test("모바일과 PC에서 커튼을 펼치고 걷어도 레일은 수평이다",()=>{
@@ -140,4 +140,15 @@ test("끝자락은 바로 열리고 가운데는 여유분을 넘긴 거리만 �
   assert.equal(railTravel(middle+10,middle),10);
   assert.equal(railTravel(-middle-10,middle),-10);
  }
+});
+
+test("빠른 왕복에는 레일이 움직이지 않고 한 방향으로 계속 당기면 열린다",()=>{
+ const state={slack:54,direction:0,peak:0,since:0};
+ for(let t=0;t<=1600;t+=8){
+  const dx=118*Math.sin(t*Math.PI/160);
+  assert.equal(Math.abs(followRail(state,dx,t)),0);
+ }
+ followRail(state,118,1700);
+ assert.equal(followRail(state,118,1950),64);
+ assert.equal(followRail({...state,slack:4},-120,1951),-116);
 });

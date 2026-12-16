@@ -1,13 +1,13 @@
 import {useLayoutEffect,useRef,useState,type PointerEvent,type CSSProperties} from "react";
 import {clampLevel,stepLevel} from "./studioLevels.mjs";
-import {createLinen,pickThread,stepLinen,curtainWidth,railSlack,railTravel} from "./cloth.mjs";
+import {createLinen,pickThread,stepLinen,curtainWidth,railSlack,followRail} from "./cloth.mjs";
 import "./curtain.css";
 import {linenLight} from "./linenLight";
 
 type Props={value:number;change:(v:number)=>void;cycle:()=>void;still:boolean;power:boolean;wind:number};
 type Grip=ReturnType<typeof pickThread>;
 type Grab={id:number;x:number;y:number;level:number;range:number;next:number;
-  origin:Grip;grip:Grip;slack:number};
+  origin:Grip;grip:Grip;slack:number;direction:number;since:number;peak:number};
 const round=(v:number)=>Math.round(v*10)/10;
 
 export function Curtain({value,change,cycle,still,power,wind}:Props){
@@ -26,9 +26,9 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
   const visibleRaise=preview?.raise??0;
   const wake=useRef(()=>{});
   useLayoutEffect(()=>{
-    level.current=shown;
+    level.current=value;
     wake.current();
-  },[shown]);
+  },[value]);
   useLayoutEffect(()=>{
     const cloth=svg.current!,button=handle.current!,studio=cloth.closest("#studio")!;
     const shape=cloth.querySelector<SVGPathElement>(".veil")!;
@@ -103,7 +103,19 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
       frame=0;
       if(!width||document.hidden||!studio.hasAttribute("data-visible"))return;
       const quiet=still||reduced.matches;
-      const amount=level.current/100;
+      const g=grab.current;
+      let waiting=false;
+      if(g&&moved.current){
+        const dx=g.origin.x-g.grip.x;
+        const travel=followRail(g,dx,now);
+        waiting=g.direction!==0&&now-g.since<210;
+        const next=clampLevel(g.level+100*travel/g.range);
+        if(next!==g.next){
+          g.next=next;
+          setPreview(prev=>prev&&{...prev,level:next});
+        }
+      }
+      const amount=(g?.next??level.current)/100;
       const fabric=mesh.current!;
       if(!keyLift.current)keyboard=null;
       else if(!keyboard){
@@ -132,7 +144,7 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
       }
       last=now;
       draw();
-      if(!quiet&&now<until&&(motion>.65||fabric.spread[16]!==amount))frame=requestAnimationFrame(tick);
+      if(waiting||(!quiet&&now<until&&(motion>.65||fabric.spread[16]!==amount)))frame=requestAnimationFrame(tick);
     }
     function start(){
       until=performance.now()+(power?1400:2100);
@@ -213,7 +225,7 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
         if(!mesh.current)return;
         const origin=pickThread(mesh.current,e.clientX-rect.left,e.clientY-rect.top);
         grab.current={id:e.pointerId,x:e.clientX,y:e.clientY,level:value,
-          origin,grip:{...origin},slack:railSlack(mesh.current,origin.point,e.clientX-rect.left),next:value,range:rect.width*span};
+          origin,grip:{...origin},direction:0,since:0,peak:0,slack:railSlack(mesh.current,origin.point,e.clientX-rect.left),next:value,range:rect.width*span};
         moved.current=false;e.currentTarget.setPointerCapture(e.pointerId);
       }}
       onPointerMove={e=>{
@@ -225,7 +237,7 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
         g.grip.x=g.origin.x-dx;
         g.grip.y=g.origin.y+dy;
         const raise=clampLevel(-dy*100/Math.max(1,g.origin.y));
-        const next=clampLevel(g.level+100*railTravel(dx,g.slack)/g.range);
+        const next=clampLevel(g.level+100*followRail(g,dx,performance.now())/g.range);
         g.next=next;setPreview({level:next,raise});wake.current();
       }}
       onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}
