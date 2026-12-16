@@ -1,3 +1,4 @@
+import {concept,RiverMark} from "./HomeIdentity";
 import {Landmarks} from "./Landmarks";
 import {matchesApp} from "./appSearch.mjs";
 import { Board, type Layout } from "./Board";
@@ -234,7 +235,7 @@ function App() {
       setInstall(e);
     };
     window.addEventListener("beforeinstallprompt", handler);
-    if (import.meta.env.PROD && "serviceWorker" in navigator)
+    if (import.meta.env.PROD && import.meta.env.MODE !== "design" && "serviceWorker" in navigator)
       navigator.serviceWorker
         .register(import.meta.env.BASE_URL + "sw.js")
         .then((r) => {
@@ -412,9 +413,9 @@ function App() {
         본문으로 건너뛰기
       </a>
       <header className="topbar" data-page={page} data-align={home.align} data-placement={home.placement}
-        data-size={home.size} data-night={phase==="night" && panel.v.auto}>
+        data-phase={concept?phase:undefined} data-rain={concept&&sky.strength>0?true:undefined} data-size={home.size} data-night={phase==="night" && panel.v.auto}>
         <a className="brand" href="#/kit">
-          <img src={import.meta.env.BASE_URL + "icons/minopack.svg"} width="28" height="28" alt="" />
+          {concept&&page==="kit"?<RiverMark/>:<img src={import.meta.env.BASE_URL + "icons/minopack.svg"} width="28" height="28" alt="" />}
           <span>미노팩</span>
         </a>
         {page === "kit" && homeClock}
@@ -633,7 +634,7 @@ function App() {
             <section className="kit-panel" data-count={editing?0:pinned.length}>
             <div className="page-heading">
               <div>
-                <h1>내 앱</h1>
+                <h1>{concept&&<RiverMark/>}내 앱</h1>
               </div>
               <button
                 className={"button compact " + (editing ? "selected" : "")}

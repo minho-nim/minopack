@@ -1,0 +1,134 @@
+/* Preview only. Shared geometry comes from home.css. */
+[data-concept] #root:has(>[data-page=kit]){
+ --sun:#ffbe88;
+ --edge-light:#cdeeff;
+ --surface:221 243 255;
+ --surface-ink:#102f48;
+
+ --rail:13px;
+}
+[data-concept] #root:has(>[data-phase=morning]){--surface:255 250 235;--edge-light:#ffedc7;--sun:#ffd095}
+[data-concept] #root:has(>[data-phase=sunset]){--surface:255 234 218;--edge-light:#ffc599;--sun:#ff9d68}
+[data-concept] #root:has(>[data-rain]){--surface:222 234 239;--edge-light:#cddfe7}
+[data-concept] #root:has(>[data-night=true]),[data-concept] body[data-tone=ink] #root{
+ --surface:13 35 57;--surface-ink:#f6fbff;--edge-light:#eab58c;
+}
+[data-concept] #root>.board-grip{gap:6px;font-size:12px;letter-spacing:.02em}
+[data-concept] #root>.board-grip::before{background:transparent;border:none;box-shadow:none}
+[data-concept] #root>.board-grip::after{
+ content:"";position:absolute;top:0;left:25%;width:50%;height:2px;background:#fff9;border-radius:2px;
+}
+[data-concept] .river-mark {width:30px;height:auto;flex:none}
+[data-concept] .brand .river-mark {width:38px;filter:drop-shadow(0 2px 3px #132b4055)}
+[data-concept] .kit-panel h1 {display:flex;align-items:center;gap:8px;font-weight:600;letter-spacing:-.03em}
+[data-concept] .topbar .home-clock {row-gap:3px}
+[data-concept] .topbar .home-clock time{padding:0}
+.home-clock .river-time {width:2.62em;height:auto;display:block;stroke-width:4.4;filter:drop-shadow(0 3px 8px #0d2c4929)}
+[data-concept] .home-clock button:first-child {font-weight:500;letter-spacing:.04em}
+[data-concept] .home-clock button:last-child {font-size:14px;font-weight:500}
+[data-concept] .home-clock button:last-child::before,
+[data-concept] .home-clock button:last-child::after{
+ content:"";height:1px;width:26px;background:currentColor;opacity:.52;margin:0 6px
+}
+[data-concept] #main .kit-panel,[data-concept] .topbar[data-page=kit] .navigation{
+ color:var(--surface-ink);border-radius:var(--rail);
+ background:rgb(var(--surface)/var(--panel-alpha));
+ border:1px solid #ffffff62;
+ box-shadow:inset 0 1px 0 color-mix(in srgb,var(--edge-light) 54%,transparent),0 8px 16px #142d421a;
+}
+[data-concept] .topbar[data-page=kit] .navigation svg,.kit-panel .page-heading svg:not(.river-mark){
+ stroke-width:1.65;
+}
+[data-concept] .topbar[data-page=kit] .navigation :is(button,a){border-radius:9px}
+[data-concept] .kit-panel .tile:active .app-icon{
+ box-shadow:0 0 12px 4px color-mix(in srgb,var(--sun) 60%,transparent);
+}
+[data-concept] #main .kit-panel .page-heading:has(.compact){margin-bottom:3px}
+[data-concept] .kit-panel .tile .app-copy strong{font-weight:550}
+[data-concept] .kit-panel .app-icon{transition:box-shadow .18s}
+[data-concept] #root:has(>[data-rain]) :is(.kit-panel,.navigation){
+ backdrop-filter:blur(calc(var(--panel-blur) + 4px)) saturate(80%);
+}
+/* A: blue glass, cut edges, polished shelf */
+[data-concept=glass] #root:has(>[data-page=kit]){
+ --surface:9 43 72;--surface-ink:#f6fbff;--rail:16px;--sun:#a9f0fc
+}
+[data-concept=glass] .river-time{stroke-width:5.6}
+[data-concept=glass] #main .kit-panel,[data-concept=glass] .topbar[data-page=kit] .navigation{
+ background:linear-gradient(125deg,#d2f0ff21,transparent 42%),rgb(var(--surface)/var(--panel-alpha));
+ box-shadow:inset 0 1px #e6f9ff91,inset 0 -3px #c3edff50,0 5px 20px #0828472b;
+}
+[data-concept=glass] #main .kit-panel .page-heading{border-bottom:1px solid #def0ff47;padding-bottom:2px}
+[data-concept=glass] #main .kit-grid{padding-top:12px}
+[data-concept=glass] .topbar[data-page=kit] .toolbar-actions {gap:4px}
+/* B: keep the view open around a single low floating shelf */
+[data-concept=river] #root:has(>[data-page=kit]){--rail:9px}
+[data-concept=river] .topbar .home-clock time{
+ order:-1;font-family:Georgia,"Times New Roman",serif;font-size:calc(.92 * var(--clock-size));
+ letter-spacing:-.04em;font-weight:400;
+}
+[data-concept=river] .topbar .home-clock{display:grid;grid-template-columns:auto auto;gap:0;justify-content:center}
+[data-concept=river] .topbar .home-clock time {grid-column:1/-1;text-align:center}
+[data-concept=river] .topbar .home-clock button{font-size:13px}
+[data-concept=river] .home-clock button:last-child::before{width:1px;height:13px;margin:0 8px 0 0}
+[data-concept=river] .home-clock button:last-child::after{display:none}
+[data-concept=river] #main .kit-panel:not([data-count="0"]){
+ background:transparent;color:white;
+ border-color:transparent;border-bottom-color:#fffb;border-radius:0;box-shadow:none;
+ text-shadow:0 1px 4px #04172ba8;backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+[data-concept=river] #main .kit-panel:not([data-count="0"])::before{
+ content:"";position:absolute;inset:0 -8px;pointer-events:none;
+ background:rgb(8 31 51/calc(var(--panel-alpha)*.94));
+ mask-image:linear-gradient(transparent,#000 35%,#000);backdrop-filter:blur(5px);
+}
+[data-concept=river] #main .kit-panel .page-heading{position:relative;top:auto}
+[data-concept=river] #main .kit-panel .page-heading:has(.compact){margin-bottom:0}
+[data-concept=river] #main .kit-panel:not([data-count="9"]) .tile .app-icon{width:clamp(36px,10.8vw,46px)}
+[data-concept=river] #main .kit-panel h1{font-size:14px;font-weight:500}
+[data-concept=river] .topbar[data-page=kit] .navigation{border:none;box-shadow:none}
+[data-concept=river] .topbar[data-page=kit] .navigation .dock-label,
+[data-concept=river] .topbar[data-page=kit] .navigation .desktop-nav span{position:absolute;clip-path:inset(50%);width:1px;overflow:hidden}
+[data-concept=river] .topbar[data-page=kit] .desktop-nav {width:20%}
+[data-concept=river] .topbar[data-page=kit] .desktop-nav a:last-child{width:100%}
+[data-concept=river] .topbar[data-page=kit] .toolbar-actions:before{display:none}
+[data-concept=river] .topbar[data-page=kit] .navigation :is(button,a){height:44px}
+/* C: desk clock, linen and walnut */
+[data-concept=studio] #root:has(>[data-page=kit]){
+ --surface:255 246 224;--surface-ink:#4c3325;--sun:#dd8145;--rail:10px
+}
+[data-concept=studio] .home-clock time {
+ display:flex;align-items:center;gap:.24em;font:normal calc(.79 * var(--clock-size))/1 Georgia,serif;
+ font-variant-numeric:tabular-nums;letter-spacing:-.04em;color:#fff6e6;
+}
+.home-clock .desk-dial {height:1.14em;width:1.14em;filter:drop-shadow(0 4px 4px #3c211940)}
+[data-concept=studio] #main .kit-panel{
+ background:rgb(var(--surface)/max(.78,var(--panel-alpha)));
+ border:1px solid #fff6e7;
+ box-shadow:0 4px #ba8457,0 6px #754b32,0 9px 14px #24130738;
+}
+[data-concept=studio] #main .kit-panel .page-heading{border-bottom:1px dashed #854e303d}
+[data-concept=studio] #main .kit-panel h1 {font-family:Georgia,"Noto Serif CJK KR",serif}
+[data-concept=studio] .topbar[data-page=kit] .navigation {
+ color:#fff7e7;background:rgb(61 40 30/max(.79,var(--panel-alpha)));border-color:#ffefd680;
+}
+/* Mino: a single warm seam, clear glass and room for the river */
+[data-concept=mino] #root:has(>[data-page=kit]){--rail:17px}
+[data-concept=mino] #main .kit-panel{
+ background:linear-gradient(135deg,#fff8e53b,transparent 52%),rgb(var(--surface)/var(--panel-alpha));
+ border-bottom:2px solid color-mix(in srgb,var(--sun) 78%,#ffffff70);
+ box-shadow:inset 0 1px #fff8,0 2px 0 #3a28212e,0 6px 18px #061f3821;
+}
+[data-concept=mino] .kit-panel .page-heading>div:first-child{display:flex;flex:1;align-items:center;gap:14px}
+[data-concept=mino] .kit-panel .page-heading>div:first-child::after{
+ content:"";height:1px;background:currentColor;opacity:.17;flex:1;margin-right:8px;
+}
+[data-concept=mino] .topbar[data-page=kit] .navigation{
+ background:rgb(14 40 60/max(.68,var(--panel-alpha)));color:white;border-radius:14px;
+}
+[data-concept=mino] .topbar .home-clock time{font-size:calc(.93 * var(--clock-size))}
+@media(max-height:600px){
+ [data-concept] .topbar[data-page=kit] .home-clock time{font-size:min(9dvh,var(--clock-size))}
+ [data-concept] .home-clock button:last-child::before,[data-concept] .home-clock button:last-child::after{display:none}
+}
+@media(prefers-reduced-motion:reduce){[data-concept] .kit-panel .app-icon{transition:none}}
