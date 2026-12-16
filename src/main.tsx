@@ -1,6 +1,8 @@
 import {RiverMark} from "./HomeIdentity";
 import {Landmarks} from "./Landmarks";
-import {matchesApp} from "./appSearch.mjs";
+import {History} from "lucide-react";
+import {QuickLaunch,openLauncher} from "./QuickLaunch";
+import {companion,demo,searchApps} from "./appSearch.mjs";
 import { Board, type Layout } from "./Board";
 import { Studio, moveToStudio } from "./Studio";
 import { Scene, useSeoul } from "./Seoul";
@@ -55,6 +57,7 @@ export type Kit = {
   version: number;
   pinned: string[];
   recent: string[];
+  lastDemo?: boolean;
   folders?:import("./MonitorLibrary").AppFolder[];
   theme: string;
 };
@@ -276,6 +279,7 @@ function App() {
       if (document.querySelector("dialog[open]")) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
+        if(page==="kit" && !editing && !watch && !boardOpen){openLauncher();return}
         setToolsOpen(true);
         location.hash = "#/apps";
         setTimeout(
@@ -304,7 +308,7 @@ function App() {
     };
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
-  }, [editing, query, pinnedOnly, filter]);
+  }, [editing, query, pinnedOnly, filter, page, watch, boardOpen]);
   function toggle(id: string, inRoom=false) {
     const prev = kit,
       has = kit.pinned.includes(id);
@@ -316,8 +320,8 @@ function App() {
     setNotice(has ? "내 앱에서 뺐어요." : "내 앱에 담았어요.");
     setUndo(has ? prev : null);
   }
-  function launch(id: string) {
-    setKit((k) => ({ ...k, recent: opened(k.recent, id) }));
+  function launch(id: string,lastDemo=false) {
+    setKit((k) => ({ ...k, lastDemo, recent: opened(k.recent, id) }));
   }
   function shift(id: string, delta: number) {
     setKit((k) => ({ ...k, pinned: move(k.pinned, id, delta) }));
@@ -334,11 +338,11 @@ function App() {
       localStorage.setItem(KEY + ":view", view);
     } catch {}
   }, [view]);
-  const visible = apps.filter(
+  const next=detail && companion(apps,detail.id);
+  const visible = searchApps(apps,query).filter(
     (a) =>
       (!pinnedOnly || kit.pinned.includes(a.id)) &&
-      (filter === "전체" || a.category === filter) &&
-      matchesApp(a,query),
+      (filter === "전체" || a.category === filter),
   );
   const nav = (
     <>
@@ -401,6 +405,13 @@ function App() {
   );
   return (
     <>
+      {page==="kit" && <QuickLaunch recent={recent} pinned={pinned} lastDemo={kit.lastDemo}
+        icon={app=><AppIcon app={app}/>} launch={launch}
+        clear={()=>{
+          setUndo(kit);
+          setKit(k=>({...k,recent:[],lastDemo:false}));
+          setNotice("최근 실행 기록을 지웠어요.");
+        }}/>}
       <Scene
         settings={scenery.value}
         litCity={litCity} dayIndex={dayIndex} skyTime={skyTime} traffic={traffic} damp={damp}
@@ -489,7 +500,12 @@ function App() {
             className="icon-button mobile-search"
             href="#/apps"
             aria-label="앱 검색"
-            onClick={() => {
+            onClick={e => {
+              if(page==="kit" && !editing && !e.ctrlKey && !e.metaKey){
+                e.preventDefault();
+                openLauncher();
+                return;
+              }
               setToolsOpen(true);
               setTimeout(
                 () =>
@@ -591,21 +607,16 @@ function App() {
                     </small>
                   </span>
                 </div>
-                <div className="related">
-                  <h2>함께 둘러보기</h2>
-                  {apps
-                    .filter(
-                      (a) =>
-                        a.id !== detail.id && a.category === detail.category,
-                    )
-                    .map((a) => (
-                      <a href={"#/app/" + a.id} key={a.id}>
-                        <AppIcon app={a} />
-                        <span>{a.name}</span>
-                        <ArrowRight />
-                      </a>
-                    ))}
-                </div>
+                {detail.id===demo.id && <a className="button" href={detail.url+demo.suffix}
+                  target="_blank" rel="noopener noreferrer" onClick={()=>launch(detail.id,true)}>
+                  {demo.label} <ExternalLink/>
+                </a>}
+                {next && <div className="related">
+                  <h2>이어서 하기</h2>
+                  <a href={next.app.url} target="_blank" rel="noopener noreferrer" onClick={()=>launch(next.app.id)}>
+                    <AppIcon app={next.app}/><span>{next.app.name} · {next.label}</span><ArrowRight/>
+                  </a>
+                </div>}
               </section>
               <aside className="detail-actions">
                 <a
@@ -641,6 +652,11 @@ function App() {
             <div className="page-heading">
               <div>
                 <h1><RiverMark/>내 앱</h1>
+                {!editing && recent[0] && <a className="resume-app" target="_blank" rel="noopener noreferrer"
+                  href={recent[0].url+(kit.lastDemo?demo.suffix:"")}
+                  onClick={()=>launch(recent[0].id,kit.lastDemo)}>
+                  <History aria-hidden="true"/><span>다시 열기</span><strong>{kit.lastDemo?"Valumin 샘플":recent[0].name}</strong>
+                </a>}
               </div>
               <button
                 className={"button compact " + (editing ? "selected" : "")}
@@ -795,38 +811,6 @@ function App() {
                 </p>
               </details>
             )}
-            {recent.length > 0 && (
-              <section className="recent-section">
-                <div className="section-heading">
-                  <h2>최근 열었던 앱</h2>
-                  <button
-                    className="text-button"
-                    onClick={() => {
-                      setUndo(kit);
-                      setKit({ ...kit, recent: [] });
-                      setNotice("최근 실행 기록을 지웠어요.");
-                    }}
-                  >
-                    기록 지우기
-                  </button>
-                </div>
-                <div className="recent-list">
-                  {recent.map((a) => (
-                    <div className="recent-row" key={a.id}>
-                      {appLink(a)}
-                      <a
-                        className="icon-button"
-                        href={"#/app/" + a.id}
-                        title="앱 소개"
-                        aria-label={a.name + " 앱 소개"}
-                      >
-                        <Info />
-                      </a>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
           </>
         ) : page === "apps" ? (
           <>
@@ -848,6 +832,10 @@ function App() {
                   <Search />
                   <input
                     aria-label="앱 찾기"
+                    onKeyDown={e=>{
+                      if(e.key==="Enter" && query.trim() && !e.repeat && !e.nativeEvent.isComposing && e.keyCode!==229)
+                        document.querySelector<HTMLAnchorElement>(".catalog .launch")?.click();
+                    }}
                     placeholder="이름, 분류, 용도 검색"
                     type="search"
                     value={query}

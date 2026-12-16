@@ -1,10 +1,53 @@
-// Use the same matching rules in the dashboard and the full catalog.
+// Only destinations supported by the original app belong here.
+export const demo = {id:"valumin", label:"샘플 둘러보기", suffix:"?mode=demo"};
+
+const keywords = new Map([
+  ["valumin","밸루민 발루민 가계부 지출 등록 소비 등록 구매 본전 구독료 샘플 둘러보기 데모"],
+  ["nutrifit","뉴트리핏 뉴트리피트 칼로리 아침 점심 저녁 간식 식사 기록하기 오늘 뭐 먹었지 단백질"],
+  ["musclemap","머슬맵 헬스 근력 루틴 만들기 근육 지도 운동 분석 헬스장"],
+  ["choicepilot","초이스파일럿 결정 뭐 살까 고민 상담 비교 선택 장애"],
+  ["excuseoffice","핑계오피스 변명 지각 사유서 결재문서"],
+  ["minfolder","민폴더 미노폴더 파일명 디렉터리 폴더 지도"],
+  ["minova","미노바 딜레마 윤리 스토리"],
+  ["minsnakey","민스네이키 미니스네이키 레이싱 뱀 그리기"],
+  ["minoom","미눔 미룸 인테리어 집 꾸미기 방 꾸미기"]
+]);
+
+// These describe the next step, never the user's activity inside an app.
+const pairs = new Map([
+  ["musclemap",["nutrifit","운동 후 식사 기록"]],
+  ["nutrifit",["musclemap","오늘의 운동 확인"]],
+  ["choicepilot",["valumin","구매 후 지출 기록"]],
+  ["valumin",["choicepilot","다음 구매 고민 정리"]],
+  ["excuseoffice",["minfolder","저장한 문서 정리"]],
+  ["minova",["minsnakey","손그림 경주로 한 판 더"]],
+  ["minsnakey",["minova","스토리 게임 즐기기"]]
+]);
+export function companion(apps,id){
+  const pair=pairs.get(id);
+  const app=pair && apps.find(a=>a.id===pair[0]);
+  return app ? {app,label:pair[1]} : null;
+}
 function normalize(text) {
   return text.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
 }
+function initials(text) {
+  return [...text].map(c=>"가"<=c && c<="힣"
+    ? "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"[Math.floor((c.charCodeAt(0)-44032)/588)] : c).join("");
+}
 export function matchesApp(app, query) {
-  const fields = [app.name, app.category, app.short, app.description].map(normalize);
+  if (!query.trim()) return true;
+  if (normalize(query)==="운동후식사" || normalize(query)==="운동후식사기록")return app.id==="nutrifit";
+  const fields = [app.name,app.category,app.short,app.description,...(app.uses??[]),keywords.get(app.id)??""];
+  const index=fields.map(normalize);
   return query.trim().split(/\s+/).every(word =>
-    fields.some(field => field.includes(normalize(word)))
+    index.some(field=>field.includes(normalize(word))) ||
+    (/^[ㄱ-ㅎ]{2,}$/.test(word) && fields.some(f=>initials(f).includes(word)))
   );
+}
+/** @template T @param {T[]} apps @returns {T[]} */
+export function searchApps(apps,query){
+  const key=normalize(query);
+  const rank=a=>[a.name,a.short].some(s=>normalize(s).startsWith(key)) ? 0 : 1;
+  return apps.filter(a=>matchesApp(a,query)).sort((a,b)=>rank(a)-rank(b));
 }

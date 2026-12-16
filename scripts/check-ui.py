@@ -16,9 +16,9 @@ with sync_playwright() as p:
  context=browser.new_context(viewport={'width':1400,'height':1000})
  page=context.new_page()
  page.on('pageerror',lambda e:errors.append(str(e)))
- page.goto(BASE+'#/kit');page.evaluate('localStorage.clear()');page.reload();page.get_by_role('button',name='대시보드 접기').click();page.wait_for_selector('.kit-card')
+ page.goto(BASE+'#/kit');page.evaluate('localStorage.clear()');page.reload();page.wait_for_selector('.kit-card')
  assert page.locator('.kit-card').count()==4
- assert page.locator('.recent-row').count()==0
+ assert page.locator('.resume-app').count()==0
  page.get_by_role('button',name='편집',exact=True).click()
  page.get_by_role('button',name='Valumin 뒤로 이동',exact=True).click()
  assert page.locator('.editing-app strong').first.inner_text()=='NutriFit'
@@ -27,7 +27,7 @@ with sync_playwright() as p:
  page.get_by_role('button',name='되돌리기',exact=True).click()
  assert page.locator('.kit-card').count()==4
  page.get_by_role('button',name='완료',exact=True).click()
- page.reload();page.get_by_role('button',name='대시보드 접기').click();page.wait_for_selector('.kit-card')
+ page.reload();page.wait_for_selector('.kit-card')
  assert page.locator('.kit-card .app-copy strong').first.inner_text()=='NutriFit'
  page.goto(BASE+'#/apps')
  assert page.locator('.catalog-row').count()==9
@@ -44,20 +44,23 @@ with sync_playwright() as p:
  with page.expect_popup() as popup:
   page.get_by_role('link',name='Valumin 열기 (새 탭)',exact=True).click()
  popup.value.close()
- assert page.locator('.recent-row').count()==1
+ assert page.locator('.resume-app').count()==1
  # Launcher references: visible search, keyboard entry, and predictable recovery.
  page.goto(BASE+'#/kit')
- page.get_by_role('textbox',name='전체 앱 검색',exact=True).fill('운동')
+ page.goto(BASE+'#/apps')
+ page.get_by_role('searchbox',name='앱 찾기',exact=True).fill('운동')
  page.wait_for_url('**/#/apps')
  assert page.locator('.catalog-row').count()==1
  assert '운동' in page.get_by_role('status').inner_text()
  page.get_by_role('button',name='초기화',exact=True).click()
  assert page.locator('.catalog-row').count()==9
  page.goto(BASE+'#/kit');page.keyboard.press('Control+k')
- page.wait_for_function("document.activeElement?.getAttribute('aria-label')==='앱 찾기'")
- page.get_by_role('searchbox',name='앱 찾기').fill('없는앱')
+ field=page.locator('#launcher input')
+ field.wait_for()
+ assert field.evaluate('(e)=>e===document.activeElement')
+ field.fill('없는앱')
  page.keyboard.press('Escape')
- assert page.get_by_role('searchbox',name='앱 찾기').input_value()==''
+ assert not page.locator('#launcher').is_visible()
  page.goto(BASE+'#/kit');page.get_by_role('button',name='편집',exact=True).click();page.keyboard.press('Escape')
  page.get_by_role('button',name='편집',exact=True).wait_for()
  assert page.get_by_role('button',name='편집',exact=True).evaluate('(e)=>e===document.activeElement')
