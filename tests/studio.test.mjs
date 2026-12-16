@@ -46,3 +46,10 @@ test("레일이 고정된 상태에서도 천의 주름에 따라 채광이 변�
   assert.equal(flat.closed,pinch.closed);
   assert.ok(pinch.fold>flat.fold && pinch.fold<=1);
 });
+test("작업실 꾸미기 복원 시 선택지 밖의 값은 버린다",()=>{
+  const saved={lamp:75,curtain:30,mug:"세이지",wood:"월넛",screen:"밤",prop:"클립"};
+  assert.deepEqual(readLevels(saved),saved);
+  assert.deepEqual(readLevels({...saved,wood:"invalid",prop:12}),{
+    lamp:75,curtain:30,mug:"세이지",screen:"밤"
+  });
+});

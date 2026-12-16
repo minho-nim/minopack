@@ -47,13 +47,13 @@
   transform-origin:100% 0;
   animation:linen-air var(--airtime) ease-in-out infinite alternate;
  }
- .desk-art:has(.curtain[data-dragging=true]) .linen .fabric {animation-play-state:paused}
+ body.at-desk:not([data-still]) .desk-art:has(.curtain[data-dragging=true]) .linen .fabric {animation-play-state:paused}
 }
 @keyframes linen-air {
  0%,100% {transform:skewX(0)}
- 37% {transform:skewX(-.7deg)}
- 61% {transform:skewX(-.28deg)}
- 80% {transform:skewX(-.5deg)}
+ 37% {transform:skewX(var(--sway))}
+ 61% {transform:skewX(calc(var(--sway)*.4))}
+ 80% {transform:skewX(calc(var(--sway)*.72))}
 }
 
 /* A cropped landscape desk is bottom-aligned and capped at 75vw tall.

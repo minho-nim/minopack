@@ -15,7 +15,10 @@ body { --pan: 0; }
   inset: 0;
   z-index: 7;
   opacity: clamp(0, calc(var(--pan) * 1.7 - 0.65), 1);
-  transform: translateY(calc((1 - var(--pan)) * 19%));
+  transform-origin:50% 100%;
+  transform:translateY(calc((1 - var(--pan)) * 38%))
+    perspective(140dvh) rotateX(calc((1 - var(--pan)) * 5deg))
+    scale(calc(.92 + .08 * var(--pan)));
   overflow:hidden;
   pointer-events: none;
 }
@@ -288,14 +291,10 @@ body:not([data-sky-ready]) .interior::after {transition:none}
   box-shadow:inset 0 0 0 2px #fff9,0 0 25px #ffecb749;
 }
 
-.desk-art[data-playing=true] :is(.speaker,.second):before {
-  content:"";position:absolute;top:55%;width:35%;aspect-ratio:1;
+.object .cone {
+  position:absolute;top:55%;width:35%;aspect-ratio:1;opacity:0;pointer-events:none;
   border:1px solid #fff6da;border-radius:50%;box-shadow:0 0 8px #ffefb7;
 }
-body:not([data-still]) .desk-art[data-playing=true] :is(.speaker,.second):before {
-  animation:resonate 1.3s ease-out infinite;
-}
-@keyframes resonate {from{transform:scale(.8)}to{transform:scale(1.8);opacity:0}}
 #studio dialog[open] {animation:arrive .18s ease-out}
 body[data-still] #studio * {animation:none;transition:none}
 
@@ -489,19 +488,20 @@ body[data-still] #studio * {animation:none;transition:none}
  font-size:13px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums;
 }
 #studio .cup span[data-active=true]{opacity:1}
-.cup i,.cup i::after {
- content:"";position:absolute;pointer-events:none;
- width:9%;height:62%;bottom:86%;left:28%;border-radius:50%;
- background:linear-gradient(transparent,#fff8,transparent);filter:blur(1.5px);
+.cup .steam {
+ position:absolute;pointer-events:none;bottom:88%;left:6%;width:61%;height:89%;
+ fill:none;stroke:#fffaf0;stroke-width:3.5;stroke-linecap:round;filter:blur(1.65px);
+ overflow:visible;opacity:calc(.47 + .12 * var(--night,0) + .28 * var(--morning,0));
 }
-.cup i::after {left:200%;width:80%;height:85%;bottom:16%}
+.steam path {opacity:0;transform-origin:50% 100%}
 @media(prefers-reduced-motion:no-preference) {
- body.at-desk:not([data-still]) [data-power=false] .cup i {animation:steam 3.5s infinite ease-in-out}
+ body.at-desk:not([data-still]) [data-power=false] .steam path {animation:steam 3.6s infinite ease-in-out}
+ body.at-desk:not([data-still]) [data-power=false] .steam path+path {animation-delay:-2s;animation-duration:4.2s}
 }
 @keyframes steam {
- from {opacity:0;transform:translateY(20%)}
- 42% {opacity:.76}
- to {opacity:0;transform:translate(-70%,-70%) scaleX(1.75)}
+ from {opacity:0;transform:translateY(15%) scale(.58)}
+ 36% {opacity:.86}
+ to {opacity:0;transform:translate(var(--steam-x),-62%) scale(1.18)}
 }
 @media(max-aspect-ratio:1/1){
  .paper{width:24%}

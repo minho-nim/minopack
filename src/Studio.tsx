@@ -5,12 +5,12 @@ import {FocusCup} from "./FocusCup";
 import {matchesApp} from "./appSearch.mjs";
 import {keys} from "./backup.mjs";
 import {DeskSlider} from "./DeskSlider";
-import {readLevels} from "./studioLevels.mjs";
+import {readLevels,finishes} from "./studioLevels.mjs";
 import {apps,type AppInfo} from "./data";
 import { useLayoutEffect, useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import {
-  ArrowUp, Ellipsis, ChevronLeft, ChevronRight, Plus,
+  Palette, ArrowUp, Ellipsis, ChevronLeft, ChevronRight, Plus,
   Blinds,
   Coffee,
   LampDesk,
@@ -25,6 +25,8 @@ import {RiverArch} from "./RiverArch";
 import {RiverMark} from "./HomeIdentity";
 import "./studio.css";
 import "./workroom.css";
+import {DeskFinish} from "./DeskFinish";
+import "./finish.css";
 
 const levelsKey=keys.studio;
 const noteKey = keys.note;
@@ -40,7 +42,7 @@ export function moveToStudio(open: boolean) {
 }
 
 // Soft, overlapping bell tones. Start audio only in response to a speaker press.
-function startMusic(ctx: AudioContext, volume:number, slow:boolean) {
+function startMusic(ctx: AudioContext, volume:number, slow:boolean, pulse:(strength:number)=>void) {
   const output=ctx.createGain();
   output.gain.value=volume/100;
   output.connect(ctx.destination);
@@ -65,12 +67,13 @@ function startMusic(ctx: AudioContext, volume:number, slow:boolean) {
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 3);
     tone.connect(gain).connect(output);
     tone.start();
+    if(volume) pulse(Math.sqrt(volume/100)*(1.35-pitch/100));
     tone.stop(now + 3);
     loop=window.setTimeout(play,slow?1050:650);
   }
   play();
   return {
-    changeVolume(value:number){output.gain.setTargetAtTime(value/100,ctx.currentTime,.035)},
+    changeVolume(value:number){volume=value;output.gain.setTargetAtTime(value/100,ctx.currentTime,.035)},
     changeTempo(value:boolean){slow=value},
     close(){clearTimeout(loop);void ctx.close()}
   };
@@ -89,6 +92,7 @@ type StudioProps = {
 };
 
 export function Studio({ weather, sky, power, phase, time, wind, still, pinned, link }: StudioProps) {
+  const decor=useRef<HTMLDialogElement>(null);
   const section = useRef<HTMLElement>(null),
     dialog = useRef<HTMLDialogElement>(null);
   const player = useRef<ReturnType<typeof startMusic>>(undefined);
@@ -173,7 +177,16 @@ export function Studio({ weather, sky, power, phase, time, wind, still, pinned, 
     error(false);
     try {
       const ctx = new AudioContext();
-      player.current = startMusic(ctx,volume,slow);
+      player.current = startMusic(ctx,volume,slow,strength=>{
+        const room=section.current;
+        if(!room?.hasAttribute("data-active") || document.body.hasAttribute("data-still") ||
+          matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        room.querySelectorAll('[data-power=false] .cone').forEach(cone=>cone.animate([
+          {opacity:0,transform:"scale(.87)"},
+          {opacity:strength,transform:"scale(1.03)",offset:.15},
+          {opacity:0,transform:"scale(1.6)"}
+        ],600));
+      });
       music(true);
       await ctx.resume();
     } catch {
@@ -206,7 +219,7 @@ export function Studio({ weather, sky, power, phase, time, wind, still, pinned, 
       node.toggleAttribute("data-visible", progress > 0);
       body.style.setProperty("--pan", String(progress));
       // Ease the skyline into place as the desk enters the foreground.
-      const t = Math.max(0, (progress - 0.52) / 0.48);
+      const t = Math.max(0, (progress - 0.24) / 0.76);
       body.style.setProperty("--sky-pan", String(t * t * (3 - 2 * t)));
       node.toggleAttribute("data-active", active);
       if (transferFocus)
@@ -287,12 +300,12 @@ export function Studio({ weather, sky, power, phase, time, wind, still, pinned, 
     },
   ];
   return createPortal(
-    <section id="studio" ref={section} aria-label="내 작업실">
+    <section id="studio" data-screen={levels.screen} ref={section} aria-label="내 작업실">
       <div className={"studio-view " + phase + (lit ? " illuminated" : "")}>
         <div className="desk-art" data-power={power} data-playing={playing} data-drawn={drawn}
           style={{"--spill":(angle+30)/60,"--beam":-angle+"deg","--aim":angle*.39+"%",
             "--glow":"rgba("+(255-38*cool)+","+(179+54*cool)+","+(86+169*cool)+",.78)",
-            "--overcast":sky.cloud, "--lamp": brightness/100, "--closed":curtain/100} as CSSProperties}>
+            "--steam-x":sky.crosswind*18+"px","--overcast":sky.cloud, "--lamp": brightness/100, "--closed":curtain/100} as CSSProperties}>
           {(sky.kind==="비" || sky.kind==="뇌우") && <div className="window-rain" aria-hidden="true" style={{"--rain-drift":sky.crosswind*2+"px"} as CSSProperties}>
             {Array.from({length:power?12:Math.round(22+sky.strength*52)},(_,i)=>
               <i key={i} style={{left:(i*61.803%99)+"%",top:(i*37.73%97)+"%",
@@ -300,6 +313,7 @@ export function Studio({ weather, sky, power, phase, time, wind, still, pinned, 
           </div>}
           <div className="window-post" aria-hidden="true"/>
           <div className="interior">
+            <DeskFinish {...levels}/>
             <div className="sill" aria-hidden="true"/>
             <div className="air"><div className="morning-light" /></div>
           </div>
@@ -333,6 +347,7 @@ export function Studio({ weather, sky, power, phase, time, wind, still, pinned, 
               aria-pressed={pressed}
               onClick={run}
             >
+              {id==="speaker" && <i className="cone" aria-hidden="true"/>}
               <span>{label}</span>
             </button>
           ))}
@@ -343,7 +358,7 @@ export function Studio({ weather, sky, power, phase, time, wind, still, pinned, 
             aria-pressed={playing}
             onClick={toggleMusic}
           >
-            <span>음악</span>
+            <i className="cone" aria-hidden="true"/><span>음악</span>
           </button>
         </div>
         <div className="room-heading">
@@ -363,6 +378,10 @@ export function Studio({ weather, sky, power, phase, time, wind, still, pinned, 
               {label}
             </button>
           ))}
+          <button aria-label="작업실 꾸미기" onClick={()=>{
+            setTools(false);
+            decor.current?.showModal();
+          }}><Palette/>꾸미기</button>
         </div>
         <DeskControls studio={section} brightness={brightness} angle={angle} kelvin={kelvin}
           update={update} quiet={power||still}/>
@@ -384,6 +403,25 @@ export function Studio({ weather, sky, power, phase, time, wind, still, pinned, 
           <p role="alert">이 브라우저에서 음악을 재생할 수 없어요.</p>
         )}
       </div>
+      <dialog className="decor" ref={decor} aria-label="작업실 꾸미기"
+        onClose={()=>section.current?.querySelector<HTMLButtonElement>(".room-heading button:last-child")?.focus()}
+        onClick={event=>{if(event.target===event.currentTarget)decor.current?.close()}}>
+        <article>
+          <div><strong>작업실 꾸미기</strong>
+            <button aria-label="꾸미기 닫기" onClick={()=>decor.current?.close()}><X/></button>
+          </div>
+          {(Object.keys(finishes) as (keyof typeof finishes)[]).map(key=>{
+            const label={mug:"머그잔",wood:"책상",screen:"모니터",prop:"노트"}[key];
+            return <div key={key} role="group" aria-label={label}>
+              <b>{label}</b>
+              {finishes[key].map(value=><button key={value}
+                aria-pressed={(levels[key]??finishes[key][0])===value}
+                onClick={()=>setLevels(prev=>({...prev,[key]:value}))}>{value}</button>)}
+            </div>;
+          })}
+          <button onClick={()=>setLevels(({lamp,curtain,angle,kelvin})=>({lamp,curtain,angle,kelvin}))}>기본 디자인 복원</button>
+        </article>
+      </dialog>
       <dialog ref={monitor} className="monitor-view room-catalog" aria-label="작업실 모니터"
         onCancel={e=>{e.preventDefault();closeMonitor()}}
         onClose={()=>{resetMonitor();resetSearch()}}

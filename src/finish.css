@@ -1,0 +1,41 @@
+.portrait-finish {display:none}
+.interior svg {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.interior [data-wood="월넛"] {mix-blend-mode:multiply;fill:#a98273}
+.interior [data-wood="자작나무"] {mix-blend-mode:screen;fill:#597585}
+.interior .glaze {mix-blend-mode:color}
+@media(max-aspect-ratio:1/1){
+ .wide-finish {display:none}
+ .portrait-finish {display:block}
+ #studio .interior:before {inset:73% 0 18%}
+}
+#studio[data-screen="새벽"] {--sky-high:#45829a;--sky-low:#ffddbd;--lcd:#305960}
+#studio[data-screen="밤"] {--sky-high:#141635;--sky-low:#806ba6;--lcd:#272345}
+#studio[data-screen] :is(.desk-screen, .room-catalog aside) stop:first-child {stop-color:var(--sky-high,#637d9b)}
+#studio[data-screen] :is(.desk-screen, .room-catalog aside) stop:nth-child(2) {stop-color:var(--sky-low,#ffbf90)}
+#studio .desk-screen>button {background:linear-gradient(120deg,#172e40,var(--lcd,#213e50))}
+@media(min-width:721px) {
+ #studio .room-catalog aside {background:linear-gradient(165deg,#344f62,var(--lcd,#1c3849) 68%)}
+}
+#studio .desk-screen:not(:hover,:focus-within) {
+ box-shadow:0 8px 32px rgb(154 212 255 / calc(.12 + .24 * var(--night,0)));
+}
+#studio .desk-art:has(.window-rain) .air {background:rgb(46 73 103 / calc(.08 + .12 * var(--overcast)))}
+#studio .decor {
+ position:fixed;inset:max(12px,env(safe-area-inset-top)) 0 auto;
+ margin:0 auto;max-height:calc(100dvh - 30px);width:min(96vw,355px);
+ padding:0;border-radius:15px;background:#fffaf2;color:#213c48;
+ box-shadow:0 8px 36px #11314c38;
+}
+#studio .decor article {padding:6px 12px}
+#studio .decor::backdrop {background:transparent;backdrop-filter:none}
+#studio .decor [role=group] {border-top:1px solid #223c4819;padding:3px 0;gap:3px;font-size:13px}
+.decor b {width:19%;font-weight:500}
+#studio .decor [role=group] button {flex:1;width:auto;border-radius:8px}
+#studio .decor button[aria-pressed=true] {background:#214757;color:#fff}
+#studio .decor article>button {width:auto;font-size:13px;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:720px),(max-aspect-ratio:1/1){
+ #studio .desk-tools button {width:clamp(44px,13.5vw,74px)}
+}
+@media(max-width:340px){
+ #studio .desk-tools:not([hidden]) {display:grid;grid-template-columns:repeat(4,60px);justify-items:center}
+}

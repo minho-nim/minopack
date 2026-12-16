@@ -223,7 +223,7 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
     setPreview(null);wake.current();
   }
   return <>
-    <div className="linen" aria-hidden="true" style={{"--airtime":(13-5*wind)+"s"} as CSSProperties}>
+    <div className="linen" aria-hidden="true" style={{"--sway":-(.24+.78*Math.min(1,Math.max(0,wind)))+"deg","--airtime":(13-5*wind)+"s"} as CSSProperties}>
       <div className="fabric">
       <svg ref={svg} width="100%" height="100%">
       <defs>
