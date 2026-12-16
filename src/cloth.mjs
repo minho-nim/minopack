@@ -45,7 +45,7 @@ export function followRail(state,dx,now){
 export function createLinen(width,height,phone,amount,obstacles=[]){
   const seams=ridges.map((u,j)=>Array.from({length:17},(_,i)=>({
     i,j,u,gather:0,air:0,x:0,y:0,z:0,vz:0,oz:0,restZ:0,vx:0,vy:0,ox:0,oy:0,restX:0,restY:0,
-    invMass:i===0 ? 0 : i===16 ? .72 : 1
+    invMass:i===0 ? 0 : i===16 ? .49 : i===15 ? .8 : 1
   })));
   // Distance-based cloth bending as in Müller, Ten Minute Physics #14.
   // Use softer two-hop and diagonal links than warp/weft threads.
@@ -62,8 +62,9 @@ export function createLinen(width,height,phone,amount,obstacles=[]){
     }
     links.push({p,q:seams[j][i-1],vertical:true,kind:"stretch",compliance:.000008});
   }
-  const cloth={width,height,phone,amount,obstacles,grid:contactGrid(seams,width,height),
-    contacts:0,supported:0,spread:Array(17).fill(amount),seams,points,links,constraints:[...secondary,...links]};
+  const rows=seams[0].map((_,i)=>seams.map(line=>line[i]));
+  const cloth={rows,width,height,phone,amount,obstacles,grid:contactGrid(seams,width,height),
+    creases:[],contacts:0,supported:0,spread:Array(17).fill(amount),seams,points,links,constraints:[...secondary,...links]};
   restShape(cloth,amount,true);
   return cloth;
 }
@@ -93,10 +94,10 @@ function restShape(cloth,amount,reset){
   }
 }
 
-export function pickThread(cloth,x,y){
+export function pickThread(cloth,x,y,exclude=null){
   let best=Infinity,point=cloth.seams[0][1];
   for(const p of cloth.points){
-    if(!p.i)continue;
+    if(!p.i||p===exclude)continue;
     const d=(p.x-x)**2+(p.y-y)**2;
     if(d<best){best=d;point=p}
   }
@@ -107,12 +108,14 @@ export function pickThread(cloth,x,y){
 // iterations of one time step, never across frames or different grips.
 function solveDistances(constraints,held,dt){
   for(const c of constraints){
+    c.active=c.p.active||c.q.active;
     c.lambda=0;
     c.alpha=c.compliance/(dt*dt);
   }
   for(let pass=0;pass<5;pass++){
     for(let k=0;k<constraints.length;k++){
       const c=constraints[pass%2?k:constraints.length-1-k];
+      if(!c.active)continue;
       const {p,q}=c;
       const a=p===held?0:p.invMass,b=q===held?0:q.invMass;
       if(!a&&!b)continue;
@@ -130,7 +133,19 @@ function solveDistances(constraints,held,dt){
   }
 }
 
-export function stepLinen(cloth,amount,grip,dt){
+// Two fingertips constrain separate threads. A turn around the midpoint
+// lifts one fold towards the viewer and rolls the other behind it.
+function hand(g,height,dt,twist){
+  const p=g.point,pull=Math.hypot(g.x-p.restX,g.y-p.restY);
+  const speed=Math.hypot(g.x-p.x,g.y-p.y)/dt;
+  const pinch=Math.min(1,pull/42);
+  const lift=Math.min(height*.16,pull*.58);
+  return {point:p,x:g.x,y:g.y,pinch,gust:Math.min(1,speed/(height*2.4))*pinch,
+    lift:lift*(1+.5*twist)};
+}
+
+/** @param {ReturnType<typeof pickThread> | null} [second] */
+export function stepLinen(cloth,amount,grip,dt,second=null){
   const {points,constraints,height,width}=cloth;
   // Sliding the hooks does not immediately take up slack at the hem.
   if(cloth.spread.some(v=>v!==amount)){
@@ -143,40 +158,64 @@ export function stepLinen(cloth,amount,grip,dt){
   }
   const held=grip?.point;
 
-  const pull=held?Math.hypot(grip.x-held.restX,grip.y-held.restY):0;
-  const pinch=Math.min(1,pull/42);
-  const gripSpeed=held?Math.hypot(grip.x-held.x,grip.y-held.y)/dt:0;
-  const gust=Math.min(1,gripSpeed/(height*2.4))*pinch;
-  let motion=0;
+  const other=held?second?.point:null;
+  let twist=0;
+  if(held&&other){
+    const dx=other.restX-held.restX,dy=other.restY-held.restY;
+    const x=second.x-grip.x,y=second.y-grip.y;
+    twist=(dx*y-dy*x)/Math.max(1,Math.hypot(dx,dy)*Math.hypot(x,y));
+  }
+  const first=held?hand(grip,height,dt,twist):null;
+  const pair=other?hand(second,height,dt,-twist):null;
+  // Keep the centre of each wrinkle in cloth coordinates after release.
+  const creases=cloth.creases;
+  for(const c of creases)c.strength*=Math.exp(-dt*4.8);
+  for(const h of [first,pair]){
+    if(!h)continue;
+    let c=creases.find(c=>c.point===h.point);
+    if(!c){c={point:h.point,strength:0};creases.push(c)}
+    c.strength+=(h.pinch-c.strength)*(1-Math.exp(-dt*30));
+  }
+  for(let i=creases.length-1;i>=0;i--)if(creases[i].strength<.002)creases.splice(i,1);
+  let motion=creases.length?1:0;
   const leak=1-Math.exp(-dt*6),inflate=1-Math.exp(-dt*17);
   for(const p of points){
     if(!p.i)continue;
     p.ox=p.x;p.oy=p.y;p.oz=p.z;
     // Air caught on a brisk stroke escapes more slowly than it fills.
     // The pocket trails below the grip, independently of outdoor weather.
-    const dj=held?p.j-held.j:0,di=held?p.i-held.i:0;
-    const pocket=gust*Math.exp(-.14*dj*dj-.08*(di-2)**2);
+    const h=pair&&((p.j-other.j)**2+(p.i-other.i)**2<(p.j-held.j)**2+(p.i-held.i)**2)?pair:first;
+    const anchor=h?.point,pinch=h?.pinch??0,gust=h?.gust??0;
+    const dj=anchor?p.j-anchor.j:0,di=anchor?p.i-anchor.i:0;
+    const pocket=gust && gust*Math.exp(-.14*dj*dj-.08*(di-2)**2);
     p.air+=(pocket-p.air)*(pocket>p.air?inflate:leak);
-    const gather=held?pinch*Math.exp(-.29*dj*dj-.15*di*di):0;
+    const gather=anchor?pinch*Math.exp(-.29*dj*dj-.15*di*di):0;
     motion=Math.max(motion,100*Math.abs(gather-p.gather),100*Math.abs(pocket-p.air));
-    p.gather+=(gather-p.gather)*(1-Math.exp(-dt*(held?24:16-7*p.i/16)));
-    if(p===held){
+    p.gather+=(gather-p.gather)*(1-Math.exp(-dt*(anchor?24:12-5*p.i/16)));
+    // Resting thread pairs can skip the iterative solve. A moving
+    // neighbour wakes the adjacent pair on the following substep.
+    p.active=p===anchor||p.gather>.001||p.air>.001||
+      Math.abs(p.x-p.restX)+Math.abs(p.y-p.restY)+Math.abs(p.z-p.restZ)>.005||
+      Math.abs(p.vx)+Math.abs(p.vy)+Math.abs(p.vz)>.1;
+    if(p===anchor){
       // The hand draws one material point out of the window plane.
       // All other points respond through the thread constraints.
-      const lift=Math.min(height*.18,pull*.68);
-      p.z=p.restZ+lift;
-      p.x=Math.max(0,Math.min(width,grip.x));
-      p.y=Math.max(p.i*1.2,Math.min(p.restY*1.045,grip.y));
+      p.z=p.restZ+h.lift;
+      p.x=Math.max(0,Math.min(width,h.x));
+      p.y=Math.max(p.i*1.2,Math.min(p.restY*1.045,h.y));
       continue;
     }
-    // Nearby pleats gather towards the fingers. Limit this force to the
-    // grip area so the rest of the panel follows via the thread constraints.
-    if(held&&Math.abs(p.j-held.j)<=2&&Math.abs(p.i-held.i)<=3){
-      const falloff=Math.exp(-.52*(p.j-held.j)**2-.34*(p.i-held.i)**2);
-      const force=pinch*falloff*dt*dt*950;
-      p.x+=force*(grip.x-p.x);
-      p.y+=force*.32*(grip.y-p.y);
-      p.z+=force*(Math.min(height*.1,pull*.65)+p.restZ-p.z);
+    if(anchor&&Math.abs(dj)<=3&&Math.abs(di)<=4){
+      const force=pinch*Math.exp(-.42*dj*dj-.28*di*di)*dt*dt*860;
+      p.x+=force*(h.x-p.x);
+      p.y+=force*.32*(h.y-p.y);
+      p.z+=force*(h.lift+p.restZ-p.z);
+    }
+    // A lifted panel stores excess length in a pair of counter-curves.
+    // The return lobe lies behind the grip and travels down the pleat.
+    if(anchor && di>0 && di<=6){
+      const roll=Math.sin((di-.6)*1.12)*Math.exp(-.18*dj*dj-.19*di);
+      p.z+=dt*dt*160*h.lift*roll;
     }
     // Air resistance rises with speed. Bleed off energy from fast snaps
     // without suppressing the slow swing of a hanging pleat.
@@ -186,19 +225,21 @@ export function stepLinen(cloth,amount,grip,dt){
     const fold=Math.sign(p.restZ)*p.gather*Math.min(height*.034,width*.038);
     p.z+=dt*dt*135*(pressure+fold);
     const speed=Math.sqrt(p.vx*p.vx+p.vy*p.vy+p.vz*p.vz);
-    const drag=Math.exp(-dt*(7.8+p.air*3+Math.max(0,speed/height-.3)*25));
+    const drag=Math.exp(-dt*(7.8-(p.i===16?1.4:0)+p.air*3+Math.max(0,speed/height-.3)*25));
     // The illustrated hanging pose is the equilibrium under gravity.
     const gravity=Math.min(height*3.8,Math.max(0,p.restY-p.y)*52);
     p.x+=dt*(p.vx*drag+dt*32*(p.restX-p.x)*p.invMass);
     p.y+=dt*(p.vy*drag+dt*(gravity+12*(p.restY-p.y)));
-    p.z+=dt*(p.vz*drag+dt*105*(p.restZ-p.z));
+    p.z+=dt*(p.vz*drag+dt*(p.i===16?72:105)*(p.restZ-p.z));
   }
   // The trailing edge hangs beside the jamb. Let it swing without folding
   // the entire panel into a point when a middle pleat is lifted.
   for(const p of cloth.seams.at(-1)){
-    if(p===held||!p.i)continue;
+    if(p===held||p===other||!p.i)continue;
     p.x+=(p.restX-p.x)*(1-Math.exp(-dt*7));
   }
+  const mass=other?.invMass;
+  if(other)other.invMass=0;
   solveDistances(constraints,held,dt);
 
   const {seams}=cloth;
@@ -208,26 +249,20 @@ export function stepLinen(cloth,amount,grip,dt){
   for(const line of seams){
     for(let i=1;i<16;i++){
       const p=line[i],a=line[i-1],b=line[i+1];
-      if(p===held)continue;
+      if(p===held||p===other)continue;
       p.x+=stiffness*((a.x-a.restX+b.x-b.restX)*.5-(p.x-p.restX));
       p.y+=stiffness*((a.y-a.restY+b.y-b.restY)*.5-(p.y-p.restY));
     }
   }
   cloth.contacts=resolveFolds(cloth.grid,points,held);
+  if(other)other.invMass=mass;
   cloth.supported=0;
   for(const p of points){
-    if(p.i&&p!==held&&resolveFurniture(p,cloth.obstacles,dt))cloth.supported++;
+    if(p.i&&p!==held&&p!==other&&resolveFurniture(p,cloth.obstacles,dt))cloth.supported++;
   }
   // Keep the silhouette ordered while allowing depth to overlap on screen.
-  const j0=held?.j??0,i0=held?.i??0;
-  for(const line of seams){
-    for(let i=i0-1;i>0;i--)line[i].y=Math.min(line[i].y,line[i+1].y);
-    for(let i=i0+1;i<=16;i++)line[i].y=Math.max(line[i].y,line[i-1].y);
-  }
-  for(let i=1;i<=16;i++){
-    for(let j=j0-1;j>=0;j--)seams[j][i].x=Math.min(seams[j][i].x,seams[j+1][i].x);
-    for(let j=j0+1;j<seams.length;j++)seams[j][i].x=Math.max(seams[j][i].x,seams[j-1][i].x);
-  }
+  for(const line of seams)orderThread(line,"y","i",held,other);
+  for(let i=1;i<=16;i++)orderThread(cloth.rows[i],"x","j",held,other);
   for(const p of points){
     if(!p.i)continue;
     p.x=Math.max(0,Math.min(width,p.x));
@@ -239,4 +274,22 @@ export function stepLinen(cloth,amount,grip,dt){
     motion=Math.max(motion,Math.abs(p.vz),Math.abs(p.vx),Math.abs(p.vy));
   }
   return motion;
+}
+
+// Two fingers on the same thread bound the section between them. If they
+// cross, only this section can reverse. Keep both endpoints under the hand.
+function orderThread(line,axis,index,first,second){
+  const a=first?.[index]??0,b=second?.[index];
+  const both=second && line[b]===second && line[a]===first;
+  const start=both?Math.min(a,b):second&&line[b]===second?b:a;
+  const end=both?Math.max(a,b):start;
+  for(let i=start-1;i>=0;i--)line[i][axis]=Math.min(line[i][axis],line[i+1][axis]);
+  if(both){
+    const limit=line[end][axis],forward=limit>=line[start][axis];
+    for(let i=start+1;i<end;i++){
+      const prev=line[i-1][axis],v=line[i][axis];
+      line[i][axis]=forward?Math.max(prev,Math.min(limit,v)):Math.min(prev,Math.max(limit,v));
+    }
+  }
+  for(let i=end+1;i<line.length;i++)line[i][axis]=Math.max(line[i][axis],line[i-1][axis]);
 }

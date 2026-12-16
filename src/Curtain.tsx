@@ -15,6 +15,7 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
   const shade=useRef<HTMLCanvasElement>(null);
   const handle=useRef<HTMLButtonElement>(null);
   const grab=useRef<Grab|null>(null);
+  const second=useRef<Grab|null>(null);
   const moved=useRef(false);
   const mesh=useRef<ReturnType<typeof createLinen>|null>(null);
   // Preview locally during a gesture. Persist one value only after release.
@@ -69,7 +70,7 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
       const lifts=threads.map(line=>Math.max(0,(line[16].restY-line[16].y)/height));
       const tail=seams.map(line=>line[16]);
       const peak=Math.max(...lifts);
-      light(seams,width,height);
+      light(seams,width,height,mesh.current!.creases);
       const [a,b,c]=tail;
       const depth=Math.min(height*.023,(width-tail[0].x)*.12)*(.27+.73*openness);
       const bend=(p:Point,h:number)=>point(p.x,p.y+depth*h);
@@ -108,7 +109,7 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
       const quiet=still||reduced.matches;
       const g=grab.current;
       let waiting=false;
-      if(g&&moved.current){
+      if(g&&moved.current&&!second.current){
         const dx=g.origin.x-g.grip.x;
         const travel=followRail(g,dx,now);
         waiting=g.direction!==0&&now-g.since<210;
@@ -136,12 +137,18 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
         // Interpolate between input samples so the last substep still
         // carries the hand's velocity when the user lets go.
         const aim=grip?{...grip}:null;
+        const extra=second.current?.grip;
+        const pair=extra?{...extra}:null;
         for(let i=0;i<steps;i++){
           if(aim&&grip){
             aim.x=aim.point.x+(grip.x-aim.point.x)/(steps-i);
             aim.y=aim.point.y+(grip.y-aim.point.y)/(steps-i);
           }
-          motion=stepLinen(fabric,amount,aim,1/120);
+          if(extra&&pair){
+            pair.x=pair.point.x+(extra.x-pair.point.x)/(steps-i);
+            pair.y=pair.point.y+(extra.y-pair.point.y)/(steps-i);
+          }
+          motion=stepLinen(fabric,amount,aim,1/120,aim?pair:null);
         }
         if(!steps)motion=1;
       }
@@ -170,7 +177,7 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
         back:gap*1.25,slide:height*.07});
       mesh.current=createLinen(width,height,phone,level.current/100,obstacles);
       keyboard=null;
-      if(grab.current){grab.current=null;setPreview(null)}
+      if(grab.current){grab.current=null;second.current=null;setPreview(null)}
       last=0;elapsed=0;start();
     }
     wake.current=start;
@@ -191,10 +198,23 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
   }
   function finish(e:PointerEvent){
     const g=grab.current;
-    if(!g||g.id!==e.pointerId)return;
-    grab.current=null;
+    const other=second.current;
+    if(!g||(g.id!==e.pointerId&&other?.id!==e.pointerId))return;
+    if(other&&e.type==="pointerup"){
+      // Rebase the remaining touch so releasing either finger never
+      // transfers the twist into a jump along the rail.
+      const keep=g.id===e.pointerId?other:g;
+      keep.x+=keep.grip.x-keep.origin.x;
+      keep.y+=keep.grip.y-keep.origin.y;
+      keep.origin={...keep.grip};
+      keep.level=keep.next=g.next;
+      keep.peak=keep.direction=0;
+      grab.current=keep;second.current=null;
+      wake.current();return;
+    }
+    second.current=null;grab.current=null;
     if(e.type==="pointerup"&&moved.current){
-      if(g.next!==g.level)change(g.next);
+      if(g.next!==value)change(g.next);
     }
     setPreview(null);wake.current();
   }
@@ -228,23 +248,30 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
       </div>
     </div>
     <button ref={handle} className="object curtain" role="slider" aria-label="커튼 닫힘"
-      aria-valuenow={shown} aria-valuetext={"닫힘 "+shown+"%, 올림 "+visibleRaise+"%"} aria-description="가운데를 짧게 흔들거나 들어 올릴 수 있습니다. 끝자락을 당기거나 길게 끌면 여닫힙니다. 위쪽 화살표를 누르는 동안 들어 올리고 놓으면 내려옵니다." aria-valuemin={0} aria-valuemax={100}
+      aria-valuenow={shown} aria-valuetext={"닫힘 "+shown+"%, 올림 "+visibleRaise+"%"} aria-description="가운데를 짧게 흔들거나 들어 올릴 수 있습니다. 두 손가락으로 서로 다른 곳을 잡아 비틀 수 있습니다. 끝자락을 당기거나 길게 끌면 여닫힙니다. 위쪽 화살표를 누르는 동안 들어 올리고 놓으면 내려옵니다." aria-valuemin={0} aria-valuemax={100}
       data-dragging={dragging}
       onPointerDown={e=>{
-        if(!e.isPrimary||e.button!==0)return;
+        if(e.button!==0||second.current||(!e.isPrimary&&!grab.current))return;
         const rect=svg.current!.getBoundingClientRect();
         const y=Math.min(1,Math.max(0,(e.clientY-rect.top)/rect.height));
         const phone=matchMedia("(max-aspect-ratio:1/1)").matches;
         const span=curtainWidth(y,phone,1)-curtainWidth(y,phone,0);
         keyLift.current=false;
         if(!mesh.current)return;
-        const origin=pickThread(mesh.current,e.clientX-rect.left,e.clientY-rect.top);
-        grab.current={id:e.pointerId,x:e.clientX,y:e.clientY,level:value,
+        const first=grab.current;
+        const origin=pickThread(mesh.current,e.clientX-rect.left,e.clientY-rect.top,first?.grip.point);
+        const touch={id:e.pointerId,x:e.clientX,y:e.clientY,level:value,
           origin,grip:{...origin},direction:0,since:0,peak:0,slack:railSlack(mesh.current,origin.point,e.clientX-rect.left),next:value,range:rect.width*span};
-        moved.current=false;e.currentTarget.setPointerCapture(e.pointerId);
+        if(first){
+          second.current=touch;moved.current=true;
+          setPreview({level:first.next,raise:0});wake.current();
+        }else{
+          grab.current=touch;moved.current=false;
+        }
+        e.currentTarget.setPointerCapture(e.pointerId);
       }}
       onPointerMove={e=>{
-        const g=grab.current;
+        const g=second.current?.id===e.pointerId?second.current:grab.current;
         if(!g||g.id!==e.pointerId)return;
         const dx=g.x-e.clientX,dy=e.clientY-g.y;
         if(!moved.current&&Math.hypot(dx,dy)<4)return;
@@ -252,11 +279,11 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
         g.grip.x=g.origin.x-dx;
         g.grip.y=g.origin.y+dy;
         const raise=clampLevel(-dy*100/Math.max(1,g.origin.y));
-        const next=clampLevel(g.level+100*followRail(g,dx,performance.now())/g.range);
+        const next=second.current?grab.current!.next:clampLevel(g.level+100*followRail(g,dx,performance.now())/g.range);
         g.next=next;setPreview({level:next,raise});wake.current();
       }}
       onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}
-      onClick={e=>{if(!e.detail||!moved.current)cycle();moved.current=false}}
+      onClick={e=>{if(!grab.current&&(!e.detail||!moved.current))cycle()}}
       onKeyDown={e=>{
         if(!["ArrowUp","ArrowDown","ArrowRight","ArrowLeft","Home","End"].includes(e.key))return;
         e.preventDefault();

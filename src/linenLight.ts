@@ -1,11 +1,14 @@
 type Vertex={x:number;y:number;z:number;gather:number};
-type Lit=Vertex & {light:number;density:number};
+type Crease={point:{i:number;j:number};strength:number};
+type Lit=Vertex & {warp:number;weft:number;light:number;density:number};
 
 // Shade the transparent fabric separately from the crisp SVG hem. A small
 // software buffer keeps the effect available without a WebGL context.
 export function linenLight(canvas:HTMLCanvasElement){
   const ctx=canvas.getContext("2d");
   let pixels:ImageData,depth:Float32Array;
+  // Fine variation follows the threads in material space, even when folded.
+  const fibre=Float32Array.from({length:1024},(_,i)=>.011*Math.sin(i*1.79)+.007*Math.sin(i*.63));
   function triangle(a:Lit,b:Lit,c:Lit){
     const dx=b.x-a.x,dy=b.y-a.y,ex=c.x-a.x,ey=c.y-a.y;
     const det=dx*ey-ex*dy;
@@ -33,7 +36,10 @@ export function linenLight(canvas:HTMLCanvasElement){
         // diffuse layer, keeping the thin open areas almost transparent.
         const density=a.density+u*(b.density-a.density)+v*(c.density-a.density);
         const shade=Math.max(0,-light);
-        const alpha=density+Math.max(0,light)*.32+shade*.16;
+        const warp=a.warp+u*(b.warp-a.warp)+v*(c.warp-a.warp);
+        const weft=a.weft+u*(b.weft-a.weft)+v*(c.weft-a.weft);
+        const weave=fibre[warp&1023]+.55*fibre[weft&1023];
+        const alpha=density+weave+Math.max(0,light)*.32+shade*.16;
         const shadow=shade*.16/Math.max(.001,alpha);
         const r=255-144*shadow,g=250-148*shadow,blue=241-108*shadow;
         if(oldZ===-Infinity){
@@ -52,7 +58,7 @@ export function linenLight(canvas:HTMLCanvasElement){
       }
     }
   }
-  return (seams:Vertex[][],width:number,height:number)=>{
+  return (seams:Vertex[][],width:number,height:number,creases:Crease[])=>{
     if(!ctx||!width||!height)return;
     const scale=Math.min(.75,600/width,420/height);
     const w=Math.ceil(width*scale),h=Math.ceil(height*scale);
@@ -83,8 +89,33 @@ export function linenLight(canvas:HTMLCanvasElement){
             x+=(a.x-2*b.x+next.x)*t**3/6;
             y+=(a.y-2*b.y+next.y)*t**3/6;
           }
-          return {x:x*scale,y:y*scale,z:z*scale,gather,light:0,density:0};
+          return {x:x*scale,y:y*scale,z:z*scale,gather,warp:(j+t)*w/23,weft:i*h/48,light:0,density:0};
         }));
+      }
+    }
+    // Only sample extra cross threads while a pinch is visible.
+    if(creases.length){
+      const rows=grid[0].map((_,i)=>creases.some(c=>i>=c.point.i-5&&i<=c.point.i+4)?3:1);
+      for(let j=0;j<grid.length;j++){
+        const line=grid[j],fine:Lit[]=[];
+        for(let i=0;i<line.length;i++){
+          const a=line[i],b=line[i+1]??a;
+          if(b===a||rows[i]===1){fine.push(a);continue}
+          for(let k=0;k<3;k++){
+            const t=k/3;
+            let z=a.z+(b.z-a.z)*t;
+            for(const {point,strength} of creases){
+              const x=j/6-point.j,y=i+t-point.i,r=x*x+y*y;
+              if(r>20)continue;
+              const fan=Math.sin(9*Math.atan2(y,x)+.32*r);
+              z+=strength*h*.011*fan*Math.exp(-.19*r)*Math.min(1,r*2);
+            }
+            fine.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z,
+              gather:a.gather+(b.gather-a.gather)*t,warp:a.warp,weft:a.weft+(b.weft-a.weft)*t,
+              density:0,light:0});
+          }
+        }
+        grid[j]=fine;
       }
     }
     for(let j=0;j<grid.length;j++){
@@ -101,8 +132,8 @@ export function linenLight(canvas:HTMLCanvasElement){
         const ridge=Math.tanh((p.z-valley)/(h*.045));
         // More fibres lie in the line of sight at grazing angles.
         const cosine=Math.abs(nz)/len;
-        p.density=.035+.35*(1-cosine)**1.45+.11*p.gather;
-        p.light=Math.tanh(.78*(facing-.24)+(.32+.45*p.gather)*ridge-.24*(1-cosine));
+        p.density=.042+.27*(1-cosine)**1.45+.11*p.gather;
+        p.light=Math.tanh(.78*(facing-.24)+(.37+.38*p.gather)*ridge-.24*(1-cosine));
         if(i&&j){
           triangle(grid[j-1][i-1],a,p);
           triangle(grid[j-1][i-1],p,l);

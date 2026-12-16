@@ -44,3 +44,30 @@ test('중간을 끌면 주변이 모이고 손을 놓으면 공기와 주름이 
   assert.deepEqual(c.seams.map(line=>line[0].y),rail);
   assert.ok(c.points.every(p=>p.air<.001 && p.gather<.001 && Math.abs(p.z-p.restZ)<1));
 });
+
+test('같은 가로실을 두 손가락으로 비틀어도 두 지점과 레일을 유지한다',()=>{
+  const c=createLinen(400,585,true,.84);
+  const [a,b]=[3,7].map(j=>{
+    const p=c.seams[j][11];
+    return pickThread(c,p.x,p.y);
+  });
+  assert.notEqual(pickThread(c,a.x,a.y,a.point).point,a.point);
+  for(let i=0;i<60;i++){
+    a.x+=2;a.y-=2;b.x-=2;b.y-=.5;
+    stepLinen(c,.84,a,1/120,b);
+    for(const g of [a,b]){
+      assert.equal(g.point.x,g.x);
+      assert.equal(g.point.y,g.y);
+      assert.equal(g.point.invMass,1);
+    }
+  }
+  assert.equal(c.creases.length,2);
+  assert.ok(c.rows[0].every(p=>p.y===0&&p.x===p.restX));
+  for(let i=0;i<30;i++)stepLinen(c,.84,b,1/120);
+  assert.equal(b.point.x,b.x);
+  const strength=p=>c.creases.find(v=>v.point===p).strength;
+  assert.ok(strength(a.point)<strength(b.point));
+  for(let i=0;i<360;i++)stepLinen(c,.84,null,1/120);
+  assert.equal(c.creases.length,0);
+  assert.ok(c.points.every(p=>Math.abs(p.z-p.restZ)<1));
+});
