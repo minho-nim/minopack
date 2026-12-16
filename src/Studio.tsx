@@ -104,7 +104,7 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
   const [saveError,setSaveError]=useState(false);
   const [focusLamp,setFocusLamp]=useState(false);
   const [running,setRunning]=useState(false);
-  const {lamp,curtain}=levels;
+  const {lamp,curtain,raised=0,anchor=50}=levels;
   const brightness=focusLamp&&running?Math.max(lamp,75):lamp;
   const lit=brightness>0;
   const drawn=curtain>0;
@@ -114,7 +114,9 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
     prev[key]===value?prev:{...prev,[key]:value});
   };
   const cycleLamp=()=>update("lamp",brightness<50?50:brightness<100?100:0);
-  const cycleCurtain=()=>update("curtain",drawn?0:100);
+  const setCurtain=(curtain:number,raised:number,anchor:number)=>
+    setLevels(prev=>readLevels({...prev,curtain,raised,anchor}));
+  const cycleCurtain=()=>setCurtain(raised?curtain:drawn?0:100,0,50);
   const pending=useRef<typeof levels|null>(null);
   const initial=useRef(levels);
   function flushLevels(){
@@ -271,7 +273,7 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
     <section id="studio" ref={section} aria-label="내 작업실">
       <div className={"studio-view " + phase + (lit ? " illuminated" : "")}>
         <div className="desk-art" data-power={power} data-playing={playing} data-drawn={drawn}
-          style={{"--overcast":sky.cloud, "--lamp": brightness/100, "--closed":curtain/100} as CSSProperties}>
+          style={{"--overcast":sky.cloud, "--lamp": brightness/100, "--closed":curtain/100*(1-.45*raised/100)} as CSSProperties}>
           {(sky.kind==="비" || sky.kind==="뇌우") && <div className="window-rain" aria-hidden="true" style={{"--rain-drift":sky.crosswind*2+"px"} as CSSProperties}>
             {Array.from({length:power?12:Math.round(22+sky.strength*52)},(_,i)=>
               <i key={i} style={{left:(i*61.803%99)+"%",top:(i*37.73%97)+"%",
@@ -282,7 +284,7 @@ export function Studio({ sky, power, phase, time, wind, still, pinned, link }: S
             <div className="sill" aria-hidden="true"/>
             <div className="air"><div className="morning-light" /></div>
           </div>
-          <Curtain value={curtain} change={v=>update("curtain",v)} cycle={cycleCurtain} still={still} power={power} wind={wind}/>
+          <Curtain value={curtain} raised={raised} anchor={anchor} change={setCurtain} cycle={cycleCurtain} still={still} power={power} wind={wind}/>
           <div className="light-pool" />
           <div className="desk-screen">
             <button onClick={()=>monitor.current?.showModal()} aria-label="모니터 확대">

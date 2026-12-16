@@ -25,10 +25,10 @@
 }
 #studio .object.curtain {
  cursor:grab;touch-action:none;border-radius:0;
- clip-path:polygon(100% 100%,100% 0,var(--edge,0 0,0 100%));
+ clip-path:polygon(100% 0,var(--edge,0 0,0 100%,100% 100%));
 }
 #studio .curtain[data-dragging=true] {cursor:grabbing}
-#studio .curtain span {font-size:12px;padding:5px 8px}
+#studio .object.curtain span {top:var(--hint-y,50%);font-size:12px;padding:5px 8px}
 #studio .curtain:focus-visible {background:#ffffff30}
 @media(max-aspect-ratio:1/1){
  .window-post {bottom:40%;width:2.4%}

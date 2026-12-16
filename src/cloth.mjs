@@ -55,3 +55,18 @@ export function liftRow(t,grip,dy,height){
   const free=(t-at)/Math.max(.01,1-at);
   return travel*(1-(dy<0 ? .24 : .92)*free**1.45);
 }
+
+// A separate spring at each pleat lets the hem follow a lifted corner or
+// gather into an arch under the hand. The top of every pleat stays pinned.
+export function hemProfile(u,anchor){
+  const d=u-anchor;
+  return .27+.73*Math.exp(-6.8*d*d);
+}
+export function advanceHem(nodes,dt){
+  for(let i=0;i<nodes.length;i++){
+    const n=nodes[i],a=nodes[i-1]??n,b=nodes[i+1]??n;
+    const bend=(a.offset-a.target)+(b.offset-b.target)-2*(n.offset-n.target);
+    n.velocity+=dt*((n.target-n.offset)*290+180*bend-23*n.velocity);
+  }
+  for(const n of nodes)n.offset+=dt*n.velocity;
+}

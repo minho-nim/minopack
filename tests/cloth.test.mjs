@@ -60,3 +60,14 @@ test("커튼은 창 너비 대부분을 덮고 아래를 잡을수록 더 높이
  assert.ok(rows[16].vy<0);
  assert.equal(rows[0].vy,0);
 });
+
+test("잡은 주름이 가장 높이 올라가고 놓은 뒤 진동이 줄어든다",async()=>{
+ const {hemProfile,advanceHem}=await import("../src/cloth.mjs");
+ const nodes=[0,.25,.5,.75,1].map(u=>({target:hemProfile(u,.5)*.6,offset:0,velocity:0}));
+ for(let i=0;i<180;i++)advanceHem(nodes,1/120);
+ assert.ok(nodes[2].offset>nodes[1].offset&&nodes[1].offset>nodes[0].offset);
+ assert.ok(Math.abs(nodes[2].velocity)<.001);
+ for(const n of nodes)n.target=0;
+ for(let i=0;i<180;i++)advanceHem(nodes,1/120);
+ assert.ok(nodes.every(n=>Math.abs(n.offset)<.001));
+});
