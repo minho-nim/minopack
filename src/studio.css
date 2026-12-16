@@ -303,57 +303,31 @@ body[data-still] #studio * {animation:none;transition:none}
   position:absolute;
   inset:56% 47.45% 21.2% 25.9%;
   border-radius:2px;
-  color:white;
-  background:linear-gradient(#10335938,#19314e16 40%,#19334f 86%);
   container-type:size;
-  box-shadow:0 0 26px #9ad4ff30;
+  overflow:hidden;
+  --zenith:#354c7b;--haze:#ee9983;--rim:#ffdc9f;--ridge:#ab7681;--hill:#464768;--water:#bd8381;
 }
-.desk-screen > button {
-  position:absolute;
-  inset:0;
-  width:100%;
-  display:flex;
-  justify-content:center;
-  padding-top:9cqh;
-  font-size:min(14cqw,30cqh);
-  font-variant-numeric:tabular-nums;
-  letter-spacing:-.045em;
-  font-weight:500;
-  text-shadow:0 1px 8px #172944a6;
-  background:linear-gradient(#18336180,transparent 75%);
-  opacity:1;
+#studio .desk-screen>button {
+  position:absolute;inset:0;width:100%;height:100%;padding:0;background:#18324b;border-radius:0;
 }
-.desk-screen:focus-within,.desk-screen:hover {box-shadow:0 0 32px #94dbff91}
+.desk-screen>button>svg {display:block;width:100%;height:100%}
 .screen-dock {
-  position:absolute;
-  bottom:6%;
-  left:50%;
-  transform:translateX(-50%);
-  display:flex;
-  background:#10213b91;
-  border:1px solid #ffffff3d;
-  border-radius:clamp(7px,7cqh,15px);
+  --size:min(13cqw,25cqh,48px);
+  position:absolute;bottom:4%;left:50%;transform:translateX(-50%);
+  display:flex;padding:0 1.3cqw;background:#1122368c;
+  border:1px solid #ffffff35;border-radius:calc(.46 * var(--size));
 }
-.screen-dock .launch {
-  width:min(23cqw,56px);
-  height:min(45cqh,54px);
-  padding:0;
-  justify-content:center;
+#studio .screen-dock .launch {
+  display:grid;place-items:center;width:calc(1.35 * var(--size));height:calc(1.26 * var(--size));
+  padding:0;min-width:0;min-height:0;border-radius:calc(.36 * var(--size));color:white;
 }
 .screen-dock :is(.app-copy,.external) {display:none}
-.screen-dock .app-icon {
-  width:min(17cqw,32cqh,37px);
-  transition:transform .2s;
-}
-.screen-dock a:is(:hover,:focus-visible) .app-icon {transform:translateY(-9%) scale(1.1)}
+.screen-dock .app-icon {width:var(--size)}
+.screen-dock .word-symbol {font-size:calc(.26 * var(--size))}
+#studio .desk-screen :focus-visible {outline:2px solid white;outline-offset:-2px}
 @media(max-aspect-ratio:1/1) {
   .desk-screen {inset:60.6% 32.3% 28.7% 29.9%}
 }
-@media(max-height:420px) {
-  .screen-dock {display:none}
-  .desk-screen > button {align-items:center;padding:0}
-}
-
 /* The fabric runs behind the desk and in front of the moving skyline. */
 .desk-art .interior {filter:brightness(calc(1 - .12 * var(--coverage,var(--closed)) - .045 * var(--fold,0)))}
 .interior {transition:filter .7s}
@@ -419,7 +393,7 @@ body[data-still] #studio * {animation:none;transition:none}
  .monitor-view .word-symbol {font-size:9px}
 }
 
-/* Glass sits behind the curtain. Reflections stay inside the monitor bezel. */
+/* Glass sits behind the curtain. */
 .window-rain {position:absolute;inset:0 0 25%;overflow:hidden;pointer-events:none}
 @media(max-aspect-ratio:1/1){.window-rain {bottom:41%}}
 .window-rain i {
@@ -450,13 +424,6 @@ body[data-still] #studio * {animation:none;transition:none}
  transition:transform .8s,opacity .6s;
 }
 @media(max-aspect-ratio:1/1){.desk-art::after{inset:75% 3% 16%}}
-.desk-screen::after {
- content:"";position:absolute;inset:0;pointer-events:none;
- background:linear-gradient(113deg,transparent 50%,#deefff40 66%,#fffffa4d 72%,transparent 72.5%,transparent 74%,#fff7e938 75%,transparent 95%);
- transform:translateX(calc(-9% * var(--fold,0)));
- opacity:calc(.52 * (1 - var(--night,0)) * (1 - .68 * var(--coverage,var(--closed)) - .29 * var(--fold,0)));
- transition:opacity .7s;
-}
 .desk-art:has([data-dragging=true])::after {transition:none}
 
 /* Give the shade a soft cone and let the desk catch more light after sunset. */
@@ -544,13 +511,13 @@ body[data-still] #studio * {animation:none;transition:none}
 @media(min-aspect-ratio:1/1) and (min-width:721px) and (max-width:850px){
  .desk-tools button {padding-inline:9px}
 }
-.desk-art:has([data-dragging=true]) .desk-screen::after {transition:none}
+
 .desk-art[data-drawn=true] .interior::before {opacity:calc((1 - var(--night,0)) * (1 - .8 * var(--coverage,var(--closed))))}
 #studio .interior::before {transition-property:background-position,opacity;transition-duration:15s,.7s}
 #studio .desk-art:has([data-dragging=true]) .interior::before,
 body[data-still] #studio .interior::before {transition:none}
 @media(prefers-reduced-motion:reduce){
- #studio .interior::before,#studio .desk-screen::after,#studio .desk-art::after {transition:none}
+ #studio .interior::before,#studio .desk-art::after {transition:none}
 }
 #studio:not([data-visible]) .desk-art *,
 #studio:not([data-visible]) .desk-art *::before {animation-play-state:paused!important}

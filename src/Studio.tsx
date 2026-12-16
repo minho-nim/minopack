@@ -1,3 +1,4 @@
+import {MonitorWallpaper} from "./MonitorWallpaper";
 import {useMonitor} from "./useMonitor";
 import {DeskControls} from "./DeskControls";
 import {Curtain} from "./Curtain";
@@ -324,13 +325,11 @@ export function Studio({ updateNotice, weather, sky, power, phase, time, wind, s
           </div>
           <div className="desk-screen">
             <button onClick={openMonitor} aria-label="모니터 확대">
-              <RiverArch/>
-              <span className="desk-index"><b>작업 도구 ↗</b>
-                {ordered.slice(0,4).map((app,i)=><small key={app.id}>
-                  <i>0{i+1}</i>{app.name}<span>{app.short}</span>
-                </small>)}
-              </span>
+              <MonitorWallpaper night={levels.screen==="밤"}/>
             </button>
+            <nav className="screen-dock" aria-label="작업실 바로가기">
+              {ordered.slice(0,4).map(app=><span key={app.id}>{link(app)}</span>)}
+            </nav>
           </div>
           {actions.filter(a=>["speaker","paper","cup"].includes(a.id)).map(a=>
             <button key={a.id} className={"desk-tag tag-"+a.id} onClick={a.run}

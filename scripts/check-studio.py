@@ -20,6 +20,12 @@ with sync_playwright() as p:
         q.wait_for_timeout(950)
         print(width,q.evaluate('[scrollY,document.body.scrollHeight]'))
         monitor=q.locator(".desk-screen")
+        assert monitor.evaluate("e=>getComputedStyle(e,'::after').content")== "none"
+        dock=monitor.locator(".screen-dock a")
+        assert dock.count()==4
+        for icon in dock.all():
+            assert icon.get_attribute("href") and icon.get_attribute("target")=="_blank"
+            icon.click(trial=True)
         start=monitor.bounding_box()
         for x in (5,width-5,width//2):
             q.mouse.move(x,420)

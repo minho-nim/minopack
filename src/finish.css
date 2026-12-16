@@ -10,13 +10,18 @@
 }
 #studio[data-screen="새벽"] {--sky-high:#45829a;--sky-low:#ffddbd;--lcd:#305960}
 #studio[data-screen="밤"] {--sky-high:#141635;--sky-low:#806ba6;--lcd:#272345}
-#studio[data-screen] :is(.desk-screen, .room-catalog aside) stop:first-child {stop-color:var(--sky-high,#637d9b)}
-#studio[data-screen] :is(.desk-screen, .room-catalog aside) stop:nth-child(2) {stop-color:var(--sky-low,#ffbf90)}
-#studio .desk-screen>button {background:linear-gradient(120deg,#172e40,var(--lcd,#213e50))}
+#studio[data-screen] .room-catalog aside stop:first-child {stop-color:var(--sky-high,#637d9b)}
+#studio[data-screen] .room-catalog aside stop:nth-child(2) {stop-color:var(--sky-low,#ffbf90)}
+#studio[data-screen="새벽"] .desk-screen {
+ --zenith:#396599;--haze:#a4d6de;--rim:#fce1b4;--ridge:#719ab3;--hill:#346879;--water:#78bdc9
+}
+#studio[data-screen="밤"] .desk-screen {
+ --zenith:#0c193c;--haze:#49477b;--rim:#ab7597;--ridge:#464874;--hill:#2b3457;--water:#53639b
+}
 @media(min-width:721px) {
  #studio .room-catalog aside {background:linear-gradient(165deg,#344f62,var(--lcd,#1c3849) 68%)}
 }
-#studio .desk-screen:not(:hover,:focus-within) {
+#studio .desk-screen {
  box-shadow:0 8px 32px rgb(154 212 255 / calc(.12 + .24 * var(--night,0)));
 }
 #studio .desk-art:has(.window-rain) .air {background:rgb(46 73 103 / calc(.08 + .12 * var(--overcast)))}
