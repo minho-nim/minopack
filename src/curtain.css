@@ -19,7 +19,7 @@
 .linen {
  pointer-events:none;
  clip-path:polygon(0 0,100% 0,100% 100%,59.3% 100%,59.1% 89.6%,55% 89.6%,55% 100%,53% 100%,53% 67.5%,25.5% 67.5%,25.5% 100%,23.8% 100%,23.8% 89.6%,19.3% 89.6%,19.3% 100%,10% 100%,8.7% 83.5%,15% 71.5%,16.1% 71%,15.7% 75.6%,16% 78%,21% 75.6%,22.3% 73%,20% 69.5%,18.1% 68.9%,17% 66%,15.9% 66%,14.6% 69.5%,7.1% 81.7%,7% 84%,9% 100%,0 100%);
- opacity:calc(.98 - .17 * var(--night,0));
+ opacity:calc(.94 - .12 * var(--night,0) + .05 * var(--rain-cover,0));
  filter:brightness(calc(1 - .58 * var(--night,0) - .12 * var(--overcast)));
  transform-origin:100% 0;
 }
@@ -53,7 +53,7 @@
 }
 @keyframes linen-air {
  0%,100% {transform:skewX(0)}
- 37% {transform:skewX(var(--sway))}
+ 37% {transform:skewX(var(--sway)) scaleY(.997)}
  61% {transform:skewX(calc(var(--sway)*.4))}
  80% {transform:skewX(calc(var(--sway)*.72))}
 }
@@ -81,6 +81,7 @@
  transition:stop-color 5s ease;
 }
 .linen #linen-day stop:nth-child(2) {
+ stop-opacity:calc(.23 + .09 * var(--overcast) + .11 * var(--fold,0));
  stop-color:color-mix(in srgb,#fff3de,#ffb77e calc(var(--gold,0) * 68%));
 }
 .linen #linen-day stop:last-child {
@@ -90,4 +91,4 @@
  .linen #linen-day stop {transition:none}
 }
 .linen .fabric,.linen svg,.linen canvas {position:absolute;inset:0;width:100%;height:100%}
-.linen canvas {filter:blur(1px)}
+.linen canvas {filter:blur(.8px);opacity:calc(1 - .14 * var(--overcast))}

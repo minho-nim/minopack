@@ -48,3 +48,14 @@ export function blossom(day) {
   const t = Math.max(0,1-distance/15);
   return t*t*(3-2*t);
 }
+
+// Smooth weights for the park details. Keep falling leaves inside the colour season.
+export function parkSeason(day,snow){
+  const year=new Date(day*86400000).getUTCFullYear();
+  function peak(month,date,radius){
+    const t=Math.max(0,1-Math.abs(day-Date.UTC(year,month-1,date)/86400000)/radius);
+    return t*t*(3-2*t);
+  }
+  return {petals:snow?0:blossom(day),canopy:snow?0:peak(7,16,86),
+    maple:snow?0:peak(11,3,26)};
+}

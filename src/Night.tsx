@@ -15,7 +15,8 @@ const residential=(i:number)=>i%3===1||blocks[i][2]>=42;
 const occupancy=(i:number)=>residential(i)?"--residents":"--occupancy";
 // Keep the colour and intensity of a reflection tied to its facade.
 const colour=(i:number)=>residential(i)?"#ffce88":"#a4daff";
-const intensity=(i:number)=>`clamp(.06, (var(${occupancy(i)},1) + var(--window-${i*5%8},0)) * .9, 1)`;
+const lit=(i:number)=>`clamp(0,(var(--night,0) - ${(.12+i*23%51/100).toFixed(2)}) * 3,1)`;
+const intensity=(i:number)=>`calc(${lit(i)} * clamp(.06, (var(${occupancy(i)},1) + var(--window-${i*5%8},0)) * .9, 1))`;
 const windows=()=>blocks.map(([x,y,w],i)=>{
   const panes=Array(6).fill("");
   const activity=occupancy(i);
@@ -23,7 +24,7 @@ const windows=()=>blocks.map(([x,y,w],i)=>{
     const seed=(i*131+dx*17+row*23+dx*row)%43;
     if(seed<17) panes[seed%6]+=`M${x+dx} ${row}h2.2`;
   }
-  return <g key={x} style={{opacity:`clamp(0,(var(--night,0) - ${.12+i*23%51/100}) * 3,1)`}}>
+  return <g key={x} style={{opacity:lit(i)}}>
     {panes.map((d,j)=>d && <path key={j} d={d} stroke={j%3===1?"#fff3d1":colour(i)}
       opacity={`clamp(0,(var(${activity},1) + var(--window-${(i*5+j*3)%8},0) - ${((i*19+j*13)%61)/69}) * 9,.95)`}/>)}
   </g>;
@@ -38,7 +39,7 @@ export function Night({phone,litCity,trails}:{phone:boolean;litCity:boolean;trai
   const water=phone?844:549;
   const sources=litCity?blocks.flatMap(([x,roof,w],i)=>{
     const centre=(x+w/2)*(phone?941/1450:1);
-    if(centre<(phone?370:542)||centre>(phone?580:1120))return [];
+    if(centre<(phone?370:542)||centre>(phone?554:1110))return [];
     return [{x:centre,start:water,w:5+w*.22,len:12+(530-roof)*.72+(i*31)%51,
       tint:colour(i),alpha:intensity(i)}];
   }):[];
@@ -99,7 +100,7 @@ export function Night({phone,litCity,trails}:{phone:boolean;litCity:boolean;trai
       {trails && <g className="light-trails" strokeWidth="1.45" strokeLinecap="round">
         {phases.map(p=><g key={p} className="ripple-phase">
           {sources.map(({x,start,w,len,tint,alpha},i)=>
-            <path key={x} stroke={tint} opacity={alpha}
+            <path key={x} stroke={tint} style={{opacity:alpha}}
               d={flecks(x,start,w,len,Math.ceil(len/10)+2,p+3*i)}/>)}
         </g>)}
       </g>}

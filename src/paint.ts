@@ -143,7 +143,7 @@ export async function paint(image:HTMLImageElement, phone:boolean, dayIndex:numb
       ctx.beginPath();
       if (phone) {
         ctx.rect(0,769,w,69);
-        ctx.rect(0,838,w,285);
+        ctx.rect(0,838,w,295);
       } else {
         ctx.rect(0,447,w,340);
         ctx.rect(0,855,w,h-855);

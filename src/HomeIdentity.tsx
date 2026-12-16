@@ -7,7 +7,8 @@ document.documentElement.dataset.concept = concept;
 
 export function RiverMark(){
   return <svg className="river-mark" viewBox="0 0 44 32" fill="none" aria-hidden="true">
-    <path d="M13 14a10 10 0 1 1 19 1c-6 1-12-4-19-1Z" fill="var(--sun,#ffb17d)"/>
+    <path className="river-moon" d="M28 3a9 9 0 1 0 4 11A10 10 0 0 1 28 3Z" fill="#ffe2ac"/>
+    <path className="river-sun" d="M13 14a10 10 0 1 1 19 1c-6 1-12-4-19-1Z" fill="var(--sun,#ffb17d)"/>
     <g stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
       <path d="M2 19Q11 14 21 18T42 17"/>
       <path d="M6 25Q13 22 21 25T38 24"/>

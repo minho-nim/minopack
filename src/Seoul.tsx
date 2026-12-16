@@ -352,7 +352,7 @@ export const Scene = memo(function Scene({
     filter: settings.brightness===100 ? undefined : `brightness(${settings.brightness}%)`,
     "--cloud": cloud,
     "--wind": wind,
-    "--water-speed": "3.8s",
+    "--water-speed": (4.5-1.7*wind-.6*strength)+"s",
     "--drift-x": drift + "vh",
     "--slant": angle + "deg",
     "--wet": strength,
@@ -375,7 +375,7 @@ export const Scene = memo(function Scene({
     >
       <div className="panorama" ref={panorama}>
         <Landscape staticSky={settings.power||settings.motion==="off"} speed={rates.clouds * pace} dayIndex={dayIndex} />
-        <Grove phone={portrait}/>
+        <Grove phone={portrait} day={dayIndex} snow={snow} moving={!settings.power&&settings.motion==="auto"}/>
         {damp>0 && <><div className="street-surface rain drying"/><div className="after-rain"/></>}
         {strength>0 && <div className={"street-surface "+(snow?"snow":"rain")}/>}
         <div className="river-glow" />

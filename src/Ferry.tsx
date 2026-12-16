@@ -4,7 +4,11 @@ import "./ferry.css";
 
 const cabin = Array.from({length:9},(_,i)=>`M${i*6+7} -12h5v4H${i*6+7}Z`).join("");
 const wheelhouse = "M44 -19h6v4h-6ZM51 -19h6l2 4h-8Z";
-const waves = "M4 0Q-60 -8 -163 -26 M5 1Q-68 6 -163 20";
+// Each wavelet widens and tapers as it leaves the propeller wash.
+const waves = [-1,1].map(side=>Array.from({length:12},(_,n)=>{
+  const x=-(n*10+n*n*.39),y=side*(1-x*(side<0 ? .14 : .107));
+  return `M${x} ${y}q-4 ${side*1.8} -${6+n*.6} ${side*1.3}`;
+}).join("")).join("");
 
 // The stern clears the span between two piers. Clip both hull and trailing
 // foam against the underside of the deck in the painting's coordinates.
@@ -35,10 +39,11 @@ function Passage({phone}:{phone:boolean}) {
     <g clipPath={`url(#${id})`}>
       <g className="sailing">
         <g className="wake" fill="none" stroke={`url(#${id}-foam)`} strokeLinecap="round">
-          <path d="M6 0L-144 -4" strokeWidth="7" opacity=".44"/>
+          <path d="M6 0Q-46 -2 -126 -2" strokeWidth="5" opacity=".3"/>
+          <path className="wash" d="M4 0Q-53 1 -109 -4M2 1Q-23 4 -91 3" strokeWidth="1.8" strokeDasharray="4 2 1 3 7 4"/>
           <path d="M-3 0Q-53 4 -135 9L-17 0L-138 -17Q-54 -3 -3 0" fill="#255780" stroke="none" opacity=".18"/>
-          <path d={waves} strokeWidth="2" strokeDasharray="9 4 2 3 6 5"/>
-          <path d={waves} transform="scale(.83 .64)" strokeWidth="1.9" strokeDasharray="4 5 12 8" opacity=".65"/>
+          <path className="crest" d={waves} strokeWidth="2" opacity=".72"/>
+          <path className="crest" d={waves} transform="scale(.83 .64)" strokeWidth="1.9" opacity=".48"/>
         </g>
         <path d="M-5 1Q26 7 69 2L78 0L23 -2Z" fill="#153851" opacity=".48"/>
         <g className="ferry-body">

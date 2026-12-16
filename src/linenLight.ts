@@ -163,7 +163,10 @@ export function linenLight(canvas:HTMLCanvasElement){
         const ridge=Math.tanh((p.z-valley)/(h*.045));
         // More fibres lie in the line of sight at grazing angles.
         const cosine=Math.abs(nz)/len;
-        p.density=.042+.27*(1-cosine)**1.45+.11*p.gather+.14*Math.abs(p.roll);
+        // Longer optical path at a grazing angle. Cap edge-on folds so they
+        // remain translucent even when several layers overlap.
+        const thickness=.058+.1*p.gather+.12*Math.abs(p.roll);
+        p.density=1-Math.exp(-thickness/Math.max(.18,cosine))+.055*Math.max(0,-ridge);
         p.light=Math.tanh(.85*p.roll+.78*(facing-.24)+(.37+.38*p.gather)*ridge-.24*(1-cosine));
         if(i&&j){
           triangle(grid[j-1][i-1],a,p);

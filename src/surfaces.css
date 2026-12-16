@@ -20,8 +20,8 @@
   clip-path:polygon(0 72.3%,31% 72.6%,32% 73%,28% 77%,24% 78%,0 78%,0 100%,79% 100%,79% 78.6%,69% 73.5%,100% 72%,100% 78%,79% 78.6%,79% 100%,0 100%);
  }
 }
-.wet-lights {display:none}
-[data-weather="비"] .wet-lights,[data-weather="뇌우"] .wet-lights {display:block;opacity:calc(.2 + .52 * var(--night))}
+.wet-lights {opacity:calc(max(var(--damp,0),var(--wet,0)) * (.35 + .58 * var(--night,0)));transition:opacity 3s}
+[data-weather="눈"] .wet-lights {opacity:0}
 .park-snow {opacity:0;transition:opacity 1.2s}
 [data-weather="눈"] .park-snow {opacity:calc(.62 + .36 * var(--wet))}
 .scene .lamps {opacity:calc(.34 * var(--night,0))}
@@ -61,4 +61,26 @@ body[data-sky-preview] .tree-shade {transition-duration:.32s}
  background:
   radial-gradient(ellipse 29% 9% at 42% 71%,#deecf6b3,transparent),
   radial-gradient(ellipse 22% 7% at 74% 79%,#dcecf693,transparent);
+}
+.falling-leaf{opacity:0}
+@media(prefers-reduced-motion:no-preference){
+ .falling-leaf{animation:float-down linear infinite}
+}
+@keyframes float-down{
+ 0%{opacity:0;transform:translate(0,0)}
+ 6%{opacity:.92;transform:translate(-5px,9px) rotate(34deg)}
+ 17%{transform:translate(calc(9px + var(--sway)),27px) rotate(124deg)}
+ 28%{transform:translate(calc(-5px + var(--sway)*2),44px) rotate(240deg);opacity:.82}
+ 40%,100%{transform:translate(calc(4px + var(--sway)*3),58px) rotate(350deg);opacity:0}
+}
+/* Accumulation remains on the grass, below the path and above the kerb. */
+.street-surface.snow::before{
+ background:linear-gradient(to bottom,#f4fbff00 77%,#f8fcff9c 80%,#e7f4ffa6 82%,transparent 84%);
+ clip-path:polygon(7% 76%,92% 77%,92% 82.5%,65% 84.8%,35% 84.6%,13% 82%);
+}
+@media(orientation:portrait){
+ .street-surface.snow::before{
+  background:linear-gradient(to bottom,transparent 65%,#f2fbffac 66.6%,transparent 67.7%);
+  clip-path:inset(65% 0 32.5%);
+ }
 }

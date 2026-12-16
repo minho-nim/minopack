@@ -319,7 +319,7 @@ export function Studio({ updateNotice, weather, sky, damp, power, phase, time, w
             <i className="desk-sun" aria-hidden="true"/>
             <div className="air"><div className="morning-light" /></div>
           </div>
-          <Curtain value={curtain} change={v=>update("curtain",v)} cycle={cycleCurtain} still={still} power={power} wind={wind}/>
+          <Curtain value={curtain} change={v=>update("curtain",v)} cycle={cycleCurtain} still={still} power={power} wind={wind} crosswind={sky.crosswind} wet={sky.strength}/>
           <div className="light-pool" aria-hidden="true">
             <i className="key-light"/><i className="paper-light"/><i className="cup-light"/>
           </div>

@@ -4,13 +4,15 @@ import {createLinen,pickThread,stepLinen,curtainWidth,railSlack,followRail} from
 import "./curtain.css";
 import {linenLight} from "./linenLight";
 
-type Props={value:number;change:(v:number)=>void;cycle:()=>void;still:boolean;power:boolean;wind:number};
+type Props={value:number;change:(v:number)=>void;cycle:()=>void;still:boolean;power:boolean;wind:number;crosswind:number;wet:number};
 type Grip=ReturnType<typeof pickThread>;
 type Grab={id:number;x:number;y:number;level:number;range:number;next:number;
   origin:Grip;grip:Grip;slack:number;direction:number;since:number;peak:number};
 const round=(v:number)=>Math.round(v*10)/10;
 
-export function Curtain({value,change,cycle,still,power,wind}:Props){
+export function Curtain({value,change,cycle,still,power,wind,crosswind,wet}:Props){
+  const draft=useRef(0);
+  useLayoutEffect(()=>{draft.current=crosswind/3*(1-.42*wet)},[crosswind,wet]);
   const svg=useRef<SVGSVGElement>(null);
   const shade=useRef<HTMLCanvasElement>(null);
   const handle=useRef<HTMLButtonElement>(null);
@@ -152,7 +154,7 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
             pair.x=pair.point.x+(extra.x-pair.point.x)/(steps-i);
             pair.y=pair.point.y+(extra.y-pair.point.y)/(steps-i);
           }
-          motion=stepLinen(fabric,amount,aim,1/120,aim?pair:null);
+          motion=stepLinen(fabric,amount,aim,1/120,aim?pair:null,quiet||power?0:draft.current);
         }
         if(!steps)motion=1;
       }
@@ -223,7 +225,8 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
     setPreview(null);wake.current();
   }
   return <>
-    <div className="linen" aria-hidden="true" style={{"--sway":-(.24+.78*Math.min(1,Math.max(0,wind)))+"deg","--airtime":(13-5*wind)+"s"} as CSSProperties}>
+    <div className="linen" aria-hidden="true" style={{"--sway":-(.12+.74*wind)*(1-.48*wet)*(1-.44*value/100)+"deg",
+      "--airtime":(15-7*wind+wet*3)+"s","--rain-cover":wet} as CSSProperties}>
       <div className="fabric">
       <svg ref={svg} width="100%" height="100%">
       <defs>

@@ -152,3 +152,19 @@ test("빠른 왕복에는 레일이 움직이지 않고 한 방향으로 계속 
  assert.equal(followRail(state,118,1950),64);
  assert.equal(followRail({...state,slack:4},-120,1951),-116);
 });
+
+test("옆바람은 손으로 일으킨 주름에만 작용하고 레일은 움직이지 않는다",()=>{
+ function tug(flow){
+  const cloth=createLinen(400,610,true,.67);
+  const grip=pickThread(cloth,230,330);
+  for(let i=0;i<36;i++){
+   grip.x-=2;
+   grip.y-=3;
+   stepLinen(cloth,.67,grip,dt,null,flow);
+  }
+  for(const line of cloth.seams)assert.equal(line[0].x,line[0].restX);
+  return cloth.points.map(p=>p.x);
+ }
+ const east=tug(1),west=tug(-1);
+ assert.ok(east.some((x,i)=>Math.abs(x-west[i])>.01));
+});

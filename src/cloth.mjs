@@ -179,7 +179,7 @@ function feedPleats(cloth,creases,dt){
 }
 
 /** @param {ReturnType<typeof pickThread> | null} [second] */
-export function stepLinen(cloth,amount,grip,dt,second=null){
+export function stepLinen(cloth,amount,grip,dt,second=null,draft=0){
   const {points,constraints,height,width}=cloth;
   // Sliding the hooks does not immediately take up slack at the hem.
   if(cloth.spread.some(v=>v!==amount)){
@@ -224,7 +224,9 @@ export function stepLinen(cloth,amount,grip,dt,second=null){
   for(let i=creases.length-1;i>=0;i--)if(creases[i].strength<.002)creases.splice(i,1);
   feedPleats(cloth,creases,dt);
   let motion=creases.length?1:0;
-  const leak=1-Math.exp(-dt*6),inflate=1-Math.exp(-dt*17);
+  // Crosswind acts on trapped air only. No steady forcing while the cloth sleeps.
+  const flow=Math.max(-1,Math.min(1,draft));
+  const leak=1-Math.exp(-dt*(6-1.6*Math.abs(flow))),inflate=1-Math.exp(-dt*17);
   for(const p of points){
     if(!p.i)continue;
     p.ox=p.x;p.oy=p.y;p.oz=p.z;
@@ -267,7 +269,9 @@ export function stepLinen(cloth,amount,grip,dt,second=null){
     // without suppressing the slow swing of a hanging pleat.
     // A pressure pulse bows the free material forward. Neighbouring
     // pleats bunch in the plane while alternating in depth.
-    const pressure=height*.095*p.air;
+    const free=p.i/16*(1-p.u);
+    const pressure=height*(.095+.032*Math.abs(flow)*free)*p.air;
+    p.x+=dt*dt*flow*height*6*free*p.air;
     const fold=Math.sign(p.restZ)*p.gather*Math.min(height*.034,width*.038);
     p.z+=dt*dt*135*(pressure+fold);
     const speed=Math.sqrt(p.vx*p.vx+p.vy*p.vy+p.vz*p.vz);

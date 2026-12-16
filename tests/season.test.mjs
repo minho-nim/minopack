@@ -38,3 +38,12 @@ test("벚꽃은 윤년에도 4월 초에 가장 짙고 봄 이외에는 보이�
     assert.equal(blossom(day-90),0);
   }
 });
+
+import {parkSeason} from "../src/season.mjs";
+test("꽃잎과 녹음, 낙엽은 서울 계절에 맞추고 눈이 올 때는 숨긴다",()=>{
+ const park=(date,snow=false)=>parkSeason(seoulDay(Date.parse("2026-"+date)),snow);
+ assert.equal(park("04-08").petals,1);
+ assert.equal(park("07-16").canopy,1);
+ assert.equal(park("11-03").maple,1);
+ assert.deepEqual(park("11-03",true),park("12-31"));
+});
