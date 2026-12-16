@@ -1,13 +1,13 @@
 import {useLayoutEffect,useRef,useState,type PointerEvent,type CSSProperties} from "react";
 import {clampLevel,stepLevel} from "./studioLevels.mjs";
-import {createLinen,pickThread,stepLinen,curtainWidth} from "./cloth.mjs";
+import {createLinen,pickThread,stepLinen,curtainWidth,railSlack,railTravel} from "./cloth.mjs";
 import "./curtain.css";
 import {linenLight} from "./linenLight";
 
 type Props={value:number;change:(v:number)=>void;cycle:()=>void;still:boolean;power:boolean;wind:number};
 type Grip=ReturnType<typeof pickThread>;
 type Grab={id:number;x:number;y:number;level:number;range:number;next:number;
-  origin:Grip;grip:Grip};
+  origin:Grip;grip:Grip;slack:number};
 const round=(v:number)=>Math.round(v*10)/10;
 
 export function Curtain({value,change,cycle,still,power,wind}:Props){
@@ -167,7 +167,7 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
     if(!g||g.id!==e.pointerId)return;
     grab.current=null;
     if(e.type==="pointerup"&&moved.current){
-      change(g.next);
+      if(g.next!==g.level)change(g.next);
     }
     setPreview(null);wake.current();
   }
@@ -201,7 +201,7 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
       </div>
     </div>
     <button ref={handle} className="object curtain" role="slider" aria-label="커튼 닫힘"
-      aria-valuenow={shown} aria-valuetext={"닫힘 "+shown+"%, 올림 "+visibleRaise+"%"} aria-description="좌우로 여닫고 위아래로 들어 올리거나 내립니다. 위쪽 화살표를 누르는 동안 들어 올리고 놓으면 내려옵니다." aria-valuemin={0} aria-valuemax={100}
+      aria-valuenow={shown} aria-valuetext={"닫힘 "+shown+"%, 올림 "+visibleRaise+"%"} aria-description="가운데를 짧게 흔들거나 들어 올릴 수 있습니다. 끝자락을 당기거나 길게 끌면 여닫힙니다. 위쪽 화살표를 누르는 동안 들어 올리고 놓으면 내려옵니다." aria-valuemin={0} aria-valuemax={100}
       data-dragging={dragging}
       onPointerDown={e=>{
         if(!e.isPrimary||e.button!==0)return;
@@ -213,7 +213,7 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
         if(!mesh.current)return;
         const origin=pickThread(mesh.current,e.clientX-rect.left,e.clientY-rect.top);
         grab.current={id:e.pointerId,x:e.clientX,y:e.clientY,level:value,
-          origin,grip:{...origin},next:value,range:rect.width*span};
+          origin,grip:{...origin},slack:railSlack(mesh.current,origin.point,e.clientX-rect.left),next:value,range:rect.width*span};
         moved.current=false;e.currentTarget.setPointerCapture(e.pointerId);
       }}
       onPointerMove={e=>{
@@ -225,7 +225,7 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
         g.grip.x=g.origin.x-dx;
         g.grip.y=g.origin.y+dy;
         const raise=clampLevel(-dy*100/Math.max(1,g.origin.y));
-        const next=clampLevel(g.level+(Math.abs(dx)>6?100*dx/g.range:0));
+        const next=clampLevel(g.level+100*railTravel(dx,g.slack)/g.range);
         g.next=next;setPreview({level:next,raise});wake.current();
       }}
       onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}

@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {createLinen,curtainWidth,pickThread,stepLinen} from "../src/cloth.mjs";
+import {createLinen,curtainWidth,pickThread,stepLinen,railSlack,railTravel} from "../src/cloth.mjs";
 
 const dt=1/120;
 test("모바일과 PC에서 커튼을 펼치고 걷어도 레일은 수평이다",()=>{
@@ -107,5 +107,37 @@ test("커튼 가운데를 들어도 창틀 쪽 모서리가 중앙까지 쏠리�
   g.x+=96/72;g.y-=214/72;
   stepLinen(c,.84-.3*i/72,g,dt);
   assert.ok(c.seams.at(-1)[16].x>320);
+ }
+});
+
+test("가운데를 두 번 흔들어도 레일은 고정되고 밑단은 늦게 따라온다",()=>{
+ const c=createLinen(400,585,true,.68);
+ const g=pickThread(c,264,282),initial=g.x;
+ const slack=railSlack(c,g.point);
+ const rail=c.seams.map(line=>line[0].x);
+ const hem=c.seams[0][16];
+ let lag=0;
+ for(let i=1;i<=240;i++){
+  const dx=52*Math.sin(i*Math.PI/60);
+  g.x=initial+dx;
+  assert.equal(Math.abs(railTravel(dx,slack)),0);
+  stepLinen(c,.68,g,dt);
+  assert.deepEqual(c.seams.map(line=>line[0].x),rail);
+  assert.equal(g.point.x,g.x);
+  if(i%60===0)lag=Math.max(lag,Math.abs(hem.x-hem.restX));
+ }
+ assert.ok(lag>2);
+});
+
+test("끝자락은 바로 열리고 가운데는 여유분을 넘긴 거리만 레일에 전달한다",()=>{
+ for(const w of [320,400,1400]){
+  const c=createLinen(w,585,w<500,.68);
+  const edge=railSlack(c,c.seams[0][8]);
+  const {point}=pickThread(c,w*.66,282);
+  const middle=railSlack(c,point,w*.66);
+  assert.ok(railTravel(12,edge)>0);
+  assert.ok(middle>52);
+  assert.equal(railTravel(middle+10,middle),10);
+  assert.equal(railTravel(-middle-10,middle),-10);
  }
 });

@@ -7,6 +7,18 @@ export function curtainWidth(t,portrait,amount){
   return open+(.94-open)*amount;
 }
 
+// Measure slack once at touch-down. The free edge and top hooks slide
+// directly, but a tug inside the panel first takes up the loose fabric.
+export function railSlack(cloth,point,x=point.x){
+  const inset=x-cloth.seams[0][point.i].x;
+  const reach=Math.min(140,cloth.width*.19,point.y*.32);
+  return Math.max(4,Math.min(reach,Math.max(0,inset-22)*.8));
+}
+
+export function railTravel(dx,slack){
+  return Math.sign(dx)*Math.max(0,Math.abs(dx)-slack);
+}
+
 export function createLinen(width,height,phone,amount){
   const seams=ridges.map((u,j)=>Array.from({length:17},(_,i)=>({
     i,j,u,x:0,y:0,z:0,vz:0,oz:0,restZ:0,vx:0,vy:0,ox:0,oy:0,restX:0,restY:0,
@@ -107,17 +119,27 @@ export function stepLinen(cloth,amount,grip,dt){
   }
   const held=grip?.point;
   const drag=Math.exp(-dt*7.8);
+  const pull=held?Math.hypot(grip.x-held.restX,grip.y-held.restY):0;
+  const pinch=Math.min(1,pull/42);
   for(const p of points){
     if(!p.i)continue;
     p.ox=p.x;p.oy=p.y;p.oz=p.z;
     if(p===held){
       // The hand draws one material point out of the window plane.
       // All other points respond through the thread constraints.
-      const lift=Math.min(height*.18,Math.hypot(grip.x-p.restX,grip.y-p.restY)*.58);
+      const lift=Math.min(height*.18,pull*.68);
       p.z=p.restZ+lift;
       p.x=Math.max(0,Math.min(width,grip.x));
       p.y=Math.max(p.i*1.2,Math.min(p.restY*1.045,grip.y));
       continue;
+    }
+    // Nearby pleats gather towards the fingers. Limit this force to the
+    // grip area so the rest of the panel follows via the thread constraints.
+    if(held&&Math.abs(p.j-held.j)<=2&&Math.abs(p.i-held.i)<=3){
+      const falloff=Math.exp(-.52*(p.j-held.j)**2-.34*(p.i-held.i)**2);
+      const force=pinch*falloff*dt*dt*950;
+      p.x+=force*(grip.x-p.x);
+      p.z+=force*(Math.min(height*.1,pull*.65)+p.restZ-p.z);
     }
     // The illustrated hanging pose is the equilibrium under gravity.
     const gravity=Math.min(height*3.8,Math.max(0,p.restY-p.y)*52);
