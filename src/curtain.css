@@ -53,10 +53,22 @@
  80% {transform:skewX(-.5deg)}
 }
 
-/* Keep the fabric reachable when a landscape crop hides the right wall. */
-@media(min-aspect-ratio:1001/1000) and (max-aspect-ratio:135/100){
- .linen,.object.curtain {right:calc((100% - 100vw) / 2)}
- .linen {width:100vw;clip-path:polygon(0 0,100% 0,100% 100%,64% 100%,64% 90%,55% 90%,55% 67.5%,0 67.5%)}
+/* A cropped landscape desk is bottom-aligned and capped at 75vw tall.
+   Extend the rail to the viewport top, keeping the hem and desk cutouts fixed. */
+@media (aspect-ratio > 1/1) and (max-aspect-ratio:135/100){
+ .desk-art {--rail-gap:max(0px,calc(100dvh - 75vw))}
+ .linen,.object.curtain {
+  right:calc((100% - 100vw) / 2);
+  top:calc(-1 * var(--rail-gap));
+  height:calc(82% + var(--rail-gap));
+ }
+ .window-post,.window-rain {top:calc(-1 * var(--rail-gap))}
+ .linen {
+  width:100vw;
+  --speaker-top:calc(90% + .1 * var(--rail-gap));
+  --monitor-top:calc(67.5% + .325 * var(--rail-gap));
+  clip-path:polygon(0 0,100% 0,100% 100%,64% 100%,64% var(--speaker-top),55% var(--speaker-top),55% var(--monitor-top),0 var(--monitor-top));
+ }
 }
 
 /* Warm translucent linen at sunset, cool shadows beside the lamp at night. */
