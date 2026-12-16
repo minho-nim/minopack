@@ -69,10 +69,14 @@ export function Workbench({ mode, initial, send }: Props) {
     area: "",
     direction: "auto",
     margin: 10,
+    repeat: false,
   });
   const [sheets, options] = useState<string[]>([]);
   const [range, select] = useState(""),
     [angles, rotate] = useState<Record<number, number>>({});
+  const [targetKB, setTarget] = useState(0);
+  const [separate, setSeparate] = useState(false);
+  const [ranges, setRanges] = useState<string[]>([]);
   const [format, choose] = useState("jpeg"),
     [quality, tune] = useState(82),
     [width, resize] = useState("");
@@ -80,6 +84,7 @@ export function Workbench({ mode, initial, send }: Props) {
   const [error, fail] = useState(""),
     [busy, wait] = useState(false),
     [index, focus] = useState(0);
+  const target = format === "png" ? 0 : targetKB;
   const validWidth =
     !width || (+width > 0 && +width <= 16000 && Number.isInteger(+width));
   const ready =
@@ -113,7 +118,17 @@ export function Workbench({ mode, initial, send }: Props) {
         const out = await prepare(
           mode,
           files,
-          { format, width: Number(width), quality, layout, range, angles },
+          {
+            target,
+            separate,
+            ranges,
+            format,
+            width: Number(width),
+            quality,
+            layout,
+            range,
+            angles,
+          },
           abort.signal,
         );
         if (!abort.signal.aborted) save(out);
@@ -132,7 +147,20 @@ export function Workbench({ mode, initial, send }: Props) {
       abort.abort();
       clearTimeout(timer);
     };
-  }, [ready, files, mode, format, width, quality, layout, range, angles]);
+  }, [
+    ready,
+    files,
+    mode,
+    target,
+    separate,
+    ranges,
+    format,
+    width,
+    quality,
+    layout,
+    range,
+    angles,
+  ]);
   function change(next: File[]) {
     set(next);
     warn("");
@@ -161,9 +189,15 @@ export function Workbench({ mode, initial, send }: Props) {
       next.reduce((n, f) => n + f.size, 0) > 50 * 1024 * 1024
     )
       return warn("최대 30개, 합계 50MB까지 가능해요.");
+    if (merge) setRanges(next.map((_, i) => ranges[i] ?? ""));
     change(next);
   }
   function move(i: number, delta: number) {
+    if (merge) {
+      const copy = ranges.slice();
+      copy.splice(i + delta, 0, ...copy.splice(i, 1));
+      setRanges(copy);
+    }
     const next = files.slice();
     next.splice(i + delta, 0, ...next.splice(i, 1));
     change(next);
@@ -235,6 +269,7 @@ export function Workbench({ mode, initial, send }: Props) {
           </strong>
           <small>
             {excel ? "XLSX" : split || merge ? "PDF" : "JPG · PNG · WebP"}　
+            {" · "}
             {multi ? "30개 · 합계 " : ""}최대 50MB
           </small>
         </label>
@@ -275,10 +310,31 @@ export function Workbench({ mode, initial, send }: Props) {
               )}
               <button
                 aria-label={f.name + " 삭제"}
-                onClick={() => change(files.filter((_, j) => j !== i))}
+                onClick={() => {
+                  if (merge) setRanges(ranges.filter((_, j) => j !== i));
+                  change(files.filter((_, j) => j !== i));
+                }}
               >
                 <X />
               </button>
+              {merge && (
+                <label className="mp-range">
+                  포함할 쪽
+                  <input
+                    aria-label={i + 1 + "번 파일 포함할 쪽"}
+                    type="text"
+                    placeholder="전체 또는 1, 3-5"
+                    value={ranges[i] ?? ""}
+                    onChange={(e) =>
+                      setRanges(
+                        files.map((_, j) =>
+                          j === i ? e.target.value : (ranges[j] ?? ""),
+                        ),
+                      )
+                    }
+                  />
+                </label>
+              )}
             </div>
           ))}
         </div>
@@ -315,6 +371,22 @@ export function Workbench({ mode, initial, send }: Props) {
             )}
             {format !== "png" && (
               <label>
+                장당 목표 용량
+                <select
+                  value={target}
+                  onChange={(e) => setTarget(+e.target.value)}
+                >
+                  <option value={0}>품질 직접 조절</option>
+                  {[100, 300, 500, 1000, 2000].map((n) => (
+                    <option key={n} value={n}>
+                      {n.toLocaleString("ko-KR")} KB 이하
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {format !== "png" && !target && (
+              <label>
                 품질　{quality}%
                 <input
                   type="range"
@@ -326,7 +398,8 @@ export function Workbench({ mode, initial, send }: Props) {
               </label>
             )}
             <small>
-              여러 장은 ZIP으로 저장해요.
+              {target > 0 && "용량에 맞춰 품질을 자동 조절해요. "}여러 장은
+              ZIP으로 저장해요.
               {format === "jpeg" && " 투명 배경은 흰색으로 바뀌어요."}
             </small>
           </>
@@ -342,10 +415,35 @@ export function Workbench({ mode, initial, send }: Props) {
             />
           </label>
         )}
-        {merge && (
-          <p>PDF 두 개 이상을 선택하세요. 위에서부터 순서대로 합쳐요.</p>
+        {split && (
+          <>
+            <label className="mp-check">
+              <input
+                type="checkbox"
+                checked={separate}
+                onChange={(e) => setSeparate(e.target.checked)}
+              />
+              한 쪽씩 나눠 ZIP으로 저장
+            </label>
+            {separate && (
+              <small>
+                편집한 순서대로 001.pdf부터 저장해요. 다음 도구에는 한 문서로
+                넘겨요.
+              </small>
+            )}
+          </>
         )}
-        {mode === "photos" && <p>위에서부터 한 장씩 A4 페이지에 맞춰요.</p>}
+        {merge && (
+          <p>
+            파일마다 필요한 쪽을 골라 위에서부터 합쳐요. 비워 두면 모든 쪽을
+            포함해요.
+          </p>
+        )}
+        {mode === "photos" && (
+          <p>
+            자동으로 두면 사진마다 가로와 세로 방향을 맞춰 A4 한 장에 담아요.
+          </p>
+        )}
         {excel && (
           <>
             {sheets.length > 0 && (
@@ -372,36 +470,52 @@ export function Workbench({ mode, initial, send }: Props) {
                 onChange={(e) => configure({ ...layout, area: e.target.value })}
               />
             </label>
-            <div className="mp-options">
-              <label>
-                용지 방향
-                <select
-                  value={layout.direction}
-                  onChange={(e) =>
-                    configure({ ...layout, direction: e.target.value })
-                  }
-                >
-                  <option value="auto">자동</option>
-                  <option value="portrait">세로</option>
-                  <option value="landscape">가로</option>
-                </select>
-              </label>
-              <label>
-                여백
-                <select
-                  value={layout.margin}
-                  onChange={(e) =>
-                    configure({ ...layout, margin: +e.target.value })
-                  }
-                >
-                  {[5, 10, 15, 20].map((n) => (
-                    <option value={n} key={n}>
-                      {n} mm
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
+          </>
+        )}
+        {(excel || mode === "photos") && (
+          <div className="mp-options">
+            <label>
+              용지 방향
+              <select
+                value={layout.direction}
+                onChange={(e) =>
+                  configure({ ...layout, direction: e.target.value })
+                }
+              >
+                <option value="auto">자동</option>
+                <option value="portrait">세로</option>
+                <option value="landscape">가로</option>
+              </select>
+            </label>
+            <label>
+              여백
+              <select
+                value={layout.margin}
+                onChange={(e) =>
+                  configure({ ...layout, margin: +e.target.value })
+                }
+              >
+                {[5, 10, 15, 20].map((n) => (
+                  <option value={n} key={n}>
+                    {n} mm
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        )}
+        {excel && (
+          <>
+            <label className="mp-check">
+              <input
+                type="checkbox"
+                checked={layout.repeat}
+                onChange={(e) =>
+                  configure({ ...layout, repeat: e.target.checked })
+                }
+              />
+              첫 행을 페이지마다 반복
+            </label>
             <small>
               A4 · 최대 24열, 1,500행. 차트는 제외하고 수식은 저장된 값만
               표시해요.
@@ -414,6 +528,13 @@ export function Workbench({ mode, initial, send }: Props) {
         </div>
         {result && (
           <div className="mp-result">
+            {pic && (
+              <small className="mp-summary">
+                {files.length}장 합계 ·{" "}
+                {size(files.reduce((n, f) => n + f.size, 0))} →{" "}
+                {size(result.items.reduce((n, f) => n + f.size, 0))}
+              </small>
+            )}
             <FileView
               key={result.download.name}
               file={result.download}

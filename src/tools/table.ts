@@ -74,6 +74,7 @@ export async function table(
     g.fillText(name, 4, 32);
     y = 54;
   }
+  let header: ImageData | undefined;
   start();
   for (let i = top; i <= bottom; i++) {
     signal.throwIfAborted();
@@ -97,11 +98,15 @@ export async function table(
       return { c, width, font, lines };
     });
     const h = Math.max(36, ...cells.map((c) => c.lines.length * 25 + 12));
-    if (h > canvas.height - 54)
+    if (h > canvas.height - 54 - (header?.height ?? 0))
       throw Error("한 페이지보다 긴 셀이 있어요. 내용을 나눠 주세요.");
     if (y + h > canvas.height) {
       await addPage(doc, await encode(canvas), wide, inset);
       start();
+      if (header) {
+        g.putImageData(header, 0, y);
+        y += header.height;
+      }
     }
     for (const { c, width, font, lines } of cells) {
       const fill = c.fill;
@@ -129,7 +134,10 @@ export async function table(
       g.textAlign = "left";
       x += width;
     }
+    if (layout.repeat && !header)
+      header = g.getImageData(0, y, canvas.width, h);
     y += h;
   }
+  if (y === 54) throw Error("보이는 행이 없어요.");
   await addPage(doc, await encode(canvas), wide, inset);
 }

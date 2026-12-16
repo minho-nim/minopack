@@ -21,6 +21,8 @@ export async function image(
   type: string,
   width: number,
   quality: number,
+  limit = 0,
+  signal?: AbortSignal,
 ) {
   const bitmap = await createImageBitmap(file);
   const canvas = document.createElement("canvas");
@@ -38,7 +40,27 @@ export async function image(
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    return await encode(canvas, type, quality);
+    const original = await encode(canvas, type, quality);
+    if (!limit || original.size <= limit) return original;
+    // Keep pixel dimensions fixed while looking for the highest fitting quality.
+    let low = 1,
+      high = Math.round(quality * 100) - 1,
+      best: Blob | undefined;
+    while (low <= high) {
+      signal?.throwIfAborted();
+      const mid = Math.floor((low + high) / 2);
+      const candidate = await encode(canvas, type, mid / 100);
+      if (candidate.size <= limit) {
+        best = candidate;
+        low = mid + 1;
+      } else high = mid - 1;
+    }
+    if (!best)
+      throw Error(
+        file.name +
+          "의 목표 용량을 맞출 수 없어요. 가로 크기를 줄이거나 목표 용량을 늘려 주세요.",
+      );
+    return best;
   } finally {
     bitmap.close();
   }
@@ -46,11 +68,12 @@ export async function image(
 export async function addPage(
   doc: PDFDocument,
   photo: Blob,
-  landscape = false,
+  landscape: boolean | "auto" = false,
   inset = 20,
 ) {
   const jpg = await doc.embedJpg(await photo.arrayBuffer());
-  const page = doc.addPage(landscape ? [842, 595] : [595, 842]);
+  const wide = landscape === "auto" ? jpg.width > jpg.height : landscape;
+  const page = doc.addPage(wide ? [842, 595] : [595, 842]);
   const { width: w, height: h } = page.getSize();
   const { width, height } = jpg.scaleToFit(w - inset * 2, h - inset * 2);
   page.drawImage(jpg, {
@@ -65,8 +88,12 @@ export type Layout = {
   area: string;
   direction: string;
   margin: number;
+  repeat: boolean;
 };
 type Settings = {
+  target: number;
+  ranges: string[];
+  separate: boolean;
   format: string;
   width: number;
   quality: number;
@@ -90,7 +117,14 @@ export async function prepare(
     const items: File[] = [];
     for (const file of files) {
       signal.throwIfAborted();
-      const blob = await image(file, "image/" + format, width, quality / 100);
+      const blob = await image(
+        file,
+        "image/" + format,
+        width,
+        settings.target ? 1 : quality / 100,
+        settings.target * 1024,
+        signal,
+      );
       const prefix =
         files.length === 1
           ? ""
@@ -118,16 +152,28 @@ export async function prepare(
     const { table } = await import("./table");
     await table(doc, files[0], layout, signal);
   } else
-    for (const file of files) {
+    for (const [position, file] of files.entries()) {
       signal.throwIfAborted();
       if (mode === "photos") {
-        await addPage(doc, await image(file, "image/jpeg", 2400, 0.93));
+        await addPage(
+          doc,
+          await image(file, "image/jpeg", 2400, 0.93),
+          layout.direction === "auto"
+            ? "auto"
+            : layout.direction === "landscape",
+          (layout.margin * 72) / 25.4,
+        );
       } else {
         const src = await PDFDocument.load(await file.arrayBuffer());
-        const indices =
-          mode === "split" && range.trim()
-            ? pages(range, src.getPageCount())
+        const selection = mode === "split" ? range : settings.ranges[position];
+        let indices: number[];
+        try {
+          indices = selection?.trim()
+            ? pages(selection, src.getPageCount())
             : src.getPageIndices();
+        } catch (e) {
+          throw Error(file.name + " · " + (e as Error).message);
+        }
         const copies = await doc.copyPages(src, indices);
         copies.forEach((page, i) => {
           const turn = angles[indices[i]];
@@ -143,5 +189,25 @@ export async function prepare(
     base(files[0]) + "-mino.pdf",
     { type: "application/pdf" },
   );
+  if (mode === "split" && settings.separate) {
+    const { default: Zip } = await import("jszip");
+    const zip = new Zip();
+    for (const index of doc.getPageIndices()) {
+      signal.throwIfAborted();
+      const single = await PDFDocument.create();
+      const [page] = await single.copyPages(doc, [index]);
+      single.addPage(page);
+      zip.file(
+        String(index + 1).padStart(3, "0") + ".pdf",
+        await single.save(),
+      );
+    }
+    const archive = new File(
+      [await zip.generateAsync({ type: "blob" })],
+      base(files[0]) + "-pages.zip",
+      { type: "application/zip" },
+    );
+    return { items: [download], download: archive };
+  }
   return { items: [download], download };
 }

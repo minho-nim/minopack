@@ -22,3 +22,7 @@ test("인쇄 영역과 절대 참조, 범위 제한", () => {
   for (const value of ["A0:C9", "A1:Z4", "C3:B2", "A2:B2000", "A1", "D2:E5"])
     assert.throws(() => bounds(value, 3, 5));
 });
+
+test("기호를 그대로 치환하고 빈 줄과 중복을 제거",()=>{
+  assert.equal(cleanText("a.b\r\n \r\na.b\r\nc",true,true,{find:".",replacement:"$&",skipBlank:true}),"a$&b\nc");
+});

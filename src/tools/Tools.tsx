@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, useMemo, type CSSProperties } from "react";
 import { LockKeyhole, ChevronLeft } from "lucide-react";
 import { type AppInfo, apps } from "../data";
 import { RiverMark } from "../HomeIdentity";
@@ -13,7 +13,19 @@ function TextTool() {
     [spaces, trim] = useState(true),
     [unique, dedupe] = useState(false),
     [notice, say] = useState("");
-  const output = cleanText(input, spaces, unique);
+  const [find, search] = useState(""),
+    [replacement, replace] = useState(""),
+    [skipBlank, skip] = useState(false);
+  const output = cleanText(input, spaces, unique, {
+    find,
+    replacement,
+    skipBlank,
+  });
+  const txt = useMemo(
+    () =>
+      new File([output], "minopack.txt", { type: "text/plain;charset=utf-8" }),
+    [output],
+  );
   return (
     <div onChange={() => say("")}>
       <textarea
@@ -24,6 +36,37 @@ function TextTool() {
         onChange={(e) => edit(e.target.value)}
       />
       <div className="mp-options">
+        <label>
+          찾을 말
+          <input
+            type="text"
+            spellCheck={false}
+            value={find}
+            onChange={(e) => search(e.target.value)}
+            placeholder="단어나 기호"
+          />
+        </label>
+        <label>
+          바꿀 말
+          <input
+            type="text"
+            spellCheck={false}
+            value={replacement}
+            onChange={(e) => replace(e.target.value)}
+            placeholder="비우면 삭제"
+          />
+        </label>
+      </div>
+      {find && <small>일치하는 부분 {input.split(find).length - 1}곳</small>}
+      <div className="mp-flags">
+        <label>
+          <input
+            type="checkbox"
+            checked={skipBlank}
+            onChange={(e) => skip(e.target.checked)}
+          />{" "}
+          빈 줄 제거
+        </label>
         <label>
           <input
             type="checkbox"
@@ -66,27 +109,44 @@ function TextTool() {
       >
         결과 복사
       </button>
+      {output && (
+        <div className="mp-result">
+          <FileView file={txt} download hide />
+        </div>
+      )}
     </div>
   );
 }
 
 function QR({ send }: { send: (mode: string, files: File[]) => void }) {
+  const [pixels, size] = useState(1024),
+    [level, correct] = useState<"L" | "M" | "Q" | "H">("M");
+  const [vector, setVector] = useState<File>();
   const [text, edit] = useState(""),
     [output, save] = useState<File>(),
     [error, warn] = useState("");
   useEffect(() => {
     let current = true;
     save(undefined);
+    setVector(undefined);
     warn("");
     if (!text.trim()) return;
     const id = setTimeout(async () => {
       try {
         const canvas = document.createElement("canvas");
-        await (
-          await import("qrcode")
-        ).toCanvas(canvas, text, { width: 1024, margin: 4 });
+        const qr = await import("qrcode");
+        const options = {
+          width: pixels,
+          margin: 4,
+          errorCorrectionLevel: level,
+        };
+        await qr.toCanvas(canvas, text, options);
         const blob = await encode(canvas, "image/png");
-        if (current) save(new File([blob], "QR.png", { type: blob.type }));
+        const svg = await qr.toString(text, { ...options, type: "svg" });
+        if (current) {
+          save(new File([blob], "QR.png", { type: blob.type }));
+          setVector(new File([svg], "QR.svg", { type: "image/svg+xml" }));
+        }
       } catch {
         if (current) warn("내용을 줄여 주세요.");
       }
@@ -95,7 +155,7 @@ function QR({ send }: { send: (mode: string, files: File[]) => void }) {
       current = false;
       clearTimeout(id);
     };
-  }, [text]);
+  }, [text, pixels, level]);
   return (
     <>
       <textarea
@@ -105,10 +165,39 @@ function QR({ send }: { send: (mode: string, files: File[]) => void }) {
         value={text}
         onChange={(e) => edit(e.target.value)}
       />
+      <div className="mp-options">
+        <label>
+          이미지 크기
+          <select value={pixels} onChange={(e) => size(+e.target.value)}>
+            {[512, 1024, 2048].map((n) => (
+              <option key={n} value={n}>
+                {n} px
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          오류 복원 수준
+          <select
+            value={level}
+            onChange={(e) => correct(e.target.value as typeof level)}
+          >
+            <option value="L">낮음 · L</option>
+            <option value="M">기본 · M</option>
+            <option value="Q">높음 · Q</option>
+            <option value="H">최대 · H</option>
+          </select>
+        </label>
+      </div>
+      <small>화면용은 PNG, 크게 인쇄할 때는 SVG를 추천해요.</small>
       {error && <p role="alert">{error}</p>}
       {output && (
         <div className="mp-result">
-          <FileView file={output} download />
+          <FileView file={output} />
+          <div className="mp-savepair">
+            <FileView file={output} download hide />
+            {vector && <FileView file={vector} download hide />}
+          </div>
           <button className="mp-cta" onClick={() => send("photos", [output])}>
             PDF로 만들기 →
           </button>

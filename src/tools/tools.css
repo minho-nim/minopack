@@ -459,3 +459,75 @@ body:has(.mp-tools) {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.mp-tools .mp-check,
+.mp-flags label {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 6px;
+  cursor: pointer;
+}
+.mp-tools input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+}
+.mp-flags,
+.mp-savepair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+.mp-savepair a {
+  flex: 1;
+  min-width: 185px;
+}
+.mp-settings .mp-summary {
+  display: block;
+  text-align: center;
+  font-weight: 600;
+}
+.mp-settings label:has(+ small) {
+  margin-bottom: 10px;
+}
+.mp-file:has(.mp-range) {
+  flex-wrap: wrap;
+}
+.mp-file:has(.mp-range) span {
+  font-weight: 600;
+}
+.mp-tools .mp-range {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 6px 4px;
+  color: #4e6777;
+  font-size: 13px;
+}
+.mp-tools .mp-range input[type="text"] {
+  flex: 1;
+  min-height: 44px;
+  margin: 0;
+}
+.mp-filelist:has(.mp-range) {
+  max-height: 342px;
+}
+.mp-compare + .mp-filelist {
+  margin-top: 10px;
+}
+@media (max-width: 480px) {
+  .mp-flags {
+    gap: 0 10px;
+    font-size: 13px;
+  }
+  .mp-flags label {
+    font-size: 13px;
+  }
+  .mp-options {
+    gap: 10px;
+  }
+  .mp-tools .mp-savepair a {
+    margin-top: 10px;
+  }
+}

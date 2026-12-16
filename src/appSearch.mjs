@@ -2,12 +2,12 @@
 export const demo = {id:"valumin", label:"샘플 둘러보기", suffix:"?mode=demo"};
 
 const keywords = new Map([
-  ["tool-xlsx-to-pdf","엑셀 PDF 변환 엑셀pdf xlsx 스프레드시트"],
-  ["tool-image","사진 압축 크기 조절 리사이즈 확장자 변환 jpeg"],
+  ["tool-xlsx-to-pdf","엑셀 PDF 변환 엑셀pdf xlsx 스프레드시트 여백 방향"],
+  ["tool-image","사진 압축 크기 조절 리사이즈 확장자 변환 jpeg 100kb 300kb 500kb"],
   ["tool-merge","pdf 병합 합치기 피디에프"],
-  ["tool-split","pdf 분리 자르기 나누기 피디에프"],
+  ["tool-split","pdf 분리 자르기 나누기 회전 삭제 피디에프"],
   ["tool-photos","사진 pdf 이미지pdf jpg png"],
-  ["tool-text","글자수 줄바꿈 띄어쓰기"],
+  ["tool-text","글자수 줄바꿈 띄어쓰기 찾기 바꾸기 치환 빈 줄 제거"],
   ["tool-qr","qrcode 큐알코드"],
   ["valumin","밸루민 발루민 가계부 지출 등록 소비 등록 구매 본전 구독료 샘플 둘러보기 데모"],
   ["nutrifit","뉴트리핏 뉴트리피트 칼로리 아침 점심 저녁 간식 식사 기록하기 오늘 뭐 먹었지 단백질"],

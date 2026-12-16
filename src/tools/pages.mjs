@@ -10,9 +10,16 @@ export function pages(input, total) {
   }
   return [...set];
 }
-export function cleanText(input, spaces, unique) {
+export function cleanText(
+  input,
+  spaces,
+  unique,
+  { find = "", replacement = "", skipBlank = false } = {},
+) {
+  if (find) input = input.split(find).join(replacement);
   const lines = input
-    .split("\n")
+    .split(/\r?\n/)
+    .filter((line) => !skipBlank || line.trim())
     .map((line) => (spaces ? line.trim().replace(/[ \t]+/g, " ") : line));
   return (unique ? [...new Set(lines)] : lines).join("\n");
 }
