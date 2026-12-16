@@ -6,9 +6,9 @@ import {
   UploadCloud,
   Download,
   ArrowRight,
-  FileStack,
 } from "lucide-react";
 import { prepare, type Layout } from "./convert";
+import { Workspace } from "./Workspace";
 import { PdfView } from "./PdfView";
 
 function size(n: number) {
@@ -61,6 +61,7 @@ export function Workbench({ mode, initial, send }: Props) {
     : merge || split
       ? ".pdf"
       : ".jpg,.jpeg,.png,.webp";
+  const [demo, isDemo] = useState(false);
   const [files, set] = useState(initial),
     [over, drag] = useState(false),
     [message, warn] = useState("");
@@ -162,6 +163,8 @@ export function Workbench({ mode, initial, send }: Props) {
     angles,
   ]);
   function change(next: File[]) {
+    save(undefined);
+    if (!next.length) isDemo(false);
     set(next);
     warn("");
     focus(0);
@@ -176,7 +179,7 @@ export function Workbench({ mode, initial, send }: Props) {
   }
   function load(items: File[]) {
     if (!items.length) return;
-    const next = multi ? [...files, ...items] : items;
+    const next = multi && !demo ? [...files, ...items] : items;
     if (!multi && items.length > 1) return warn("파일 한 개만 선택해 주세요.");
     if (
       next.some(
@@ -189,7 +192,8 @@ export function Workbench({ mode, initial, send }: Props) {
       next.reduce((n, f) => n + f.size, 0) > 50 * 1024 * 1024
     )
       return warn("최대 30개, 합계 50MB까지 가능해요.");
-    if (merge) setRanges(next.map((_, i) => ranges[i] ?? ""));
+    if (merge) setRanges(next.map((_, i) => (demo ? "" : (ranges[i] ?? ""))));
+    isDemo(false);
     change(next);
   }
   function move(i: number, delta: number) {
@@ -237,44 +241,70 @@ export function Workbench({ mode, initial, send }: Props) {
     <PdfView file={result.download} />
   ) : null;
   return (
-    <div className="mp-work">
-      <div className="mp-source">
-        <label
-          className="mp-drop"
-          data-over={over}
-          data-full={!!files.length}
-          onDragOver={(e) => {
-            e.preventDefault();
-            drag(true);
-          }}
-          onDragLeave={() => drag(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            drag(false);
-            load(Array.from(e.dataTransfer.files));
-          }}
-        >
-          <input
-            type="file"
-            multiple={multi}
-            accept={accept}
-            onChange={(e) => {
-              load(Array.from(e.target.files ?? []));
-              e.target.value = "";
+    <Workspace
+      active={!!files.length}
+      example={async () => {
+        const sample = await (await import("./examples")).examples(mode);
+        setRanges(sample.map(() => ""));
+        change(sample);
+        isDemo(true);
+      }}
+      reset={() => {
+        change([]);
+        setRanges([]);
+      }}
+      status={
+        (demo ? "예제 · " : "") +
+        (pic ? "원본과 변환 결과" : split ? "페이지 편집" : "PDF 미리보기")
+      }
+      input={
+        <>
+          {" "}
+          <label
+            className="mp-drop"
+            data-over={over}
+            data-full={!!files.length}
+            onDragOver={(e) => {
+              e.preventDefault();
+              drag(true);
             }}
-          />
-          <UploadCloud />
-          <strong>
-            {files.length ? (multi ? "파일 추가" : "파일 바꾸기") : "파일 선택"}
-          </strong>
-          <small>
-            {excel ? "XLSX" : split || merge ? "PDF" : "JPG · PNG · WebP"}　
-            {" · "}
-            {multi ? "30개 · 합계 " : ""}최대 50MB
-          </small>
-        </label>
-        {message && <p role="alert">{message}</p>}
-        {preview}
+            onDragLeave={() => drag(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              drag(false);
+              load(Array.from(e.dataTransfer.files));
+            }}
+          >
+            <input
+              type="file"
+              multiple={multi}
+              accept={accept}
+              onChange={(e) => {
+                load(Array.from(e.target.files ?? []));
+                e.target.value = "";
+              }}
+            />
+            <UploadCloud />
+            <strong>
+              {demo
+                ? "내 파일로 바꾸기"
+                : files.length
+                  ? multi
+                    ? "파일 추가"
+                    : "파일 바꾸기"
+                  : "파일 선택"}
+            </strong>
+            <small>
+              {excel ? "XLSX" : split || merge ? "PDF" : "JPG · PNG · WebP"}　
+              {" · "}
+              {multi ? "30개 · 합계 " : ""}최대 50MB
+            </small>
+          </label>
+          {message && <p role="alert">{message}</p>}
+        </>
+      }
+      preview={preview}
+      list={
         <div className="mp-filelist">
           {files.map((f, i) => (
             <div className="mp-file" key={i}>
@@ -338,221 +368,216 @@ export function Workbench({ mode, initial, send }: Props) {
             </div>
           ))}
         </div>
-      </div>
-      <div className="mp-settings">
-        <h2>
-          <FileStack /> 저장 설정
-        </h2>
-        {pic && (
-          <>
-            <div className="mp-options">
-              <label>
-                저장 형식
-                <select value={format} onChange={(e) => choose(e.target.value)}>
-                  <option value="jpeg">JPG</option>
-                  <option value="png">PNG</option>
-                  <option value="webp">WebP</option>
-                </select>
-              </label>
-              <label>
-                가로 크기 (px)
-                <input
-                  type="number"
-                  min="1"
-                  max="16000"
-                  placeholder="원본 유지"
-                  value={width}
-                  onChange={(e) => resize(e.target.value)}
-                />
-              </label>
-            </div>
-            {!validWidth && (
-              <p role="alert">가로 크기는 1~16,000 사이의 정수로 입력하세요.</p>
-            )}
-            {format !== "png" && (
-              <label>
-                장당 목표 용량
-                <select
-                  value={target}
-                  onChange={(e) => setTarget(+e.target.value)}
-                >
-                  <option value={0}>품질 직접 조절</option>
-                  {[100, 300, 500, 1000, 2000].map((n) => (
-                    <option key={n} value={n}>
-                      {n.toLocaleString("ko-KR")} KB 이하
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {format !== "png" && !target && (
-              <label>
-                품질　{quality}%
-                <input
-                  type="range"
-                  min="10"
-                  max="100"
-                  value={quality}
-                  onChange={(e) => tune(+e.target.value)}
-                />
-              </label>
-            )}
-            <small>
-              {target > 0 && "용량에 맞춰 품질을 자동 조절해요. "}여러 장은
-              ZIP으로 저장해요.
-              {format === "jpeg" && " 투명 배경은 흰색으로 바뀌어요."}
-            </small>
-          </>
-        )}
-        {split && (
-          <label>
-            저장할 페이지
-            <input
-              type="text"
-              placeholder="전체 또는 1, 3-5"
-              value={range}
-              onChange={(e) => select(e.target.value)}
-            />
-          </label>
-        )}
-        {split && (
-          <>
-            <label className="mp-check">
-              <input
-                type="checkbox"
-                checked={separate}
-                onChange={(e) => setSeparate(e.target.checked)}
-              />
-              한 쪽씩 나눠 ZIP으로 저장
-            </label>
-            {separate && (
-              <small>
-                편집한 순서대로 001.pdf부터 저장해요. 다음 도구에는 한 문서로
-                넘겨요.
-              </small>
-            )}
-          </>
-        )}
-        {merge && (
-          <p>
-            파일마다 필요한 쪽을 골라 위에서부터 합쳐요. 비워 두면 모든 쪽을
-            포함해요.
-          </p>
-        )}
-        {mode === "photos" && (
-          <p>
-            자동으로 두면 사진마다 가로와 세로 방향을 맞춰 A4 한 장에 담아요.
-          </p>
-        )}
-        {excel && (
-          <>
-            {sheets.length > 0 && (
-              <label>
-                시트
-                <select
-                  value={layout.sheet}
-                  onChange={(e) =>
-                    configure({ ...layout, sheet: e.target.value, area: "" })
-                  }
-                >
-                  {sheets.map((s) => (
-                    <option key={s}>{s}</option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <label>
-              인쇄 영역
-              <input
-                type="text"
-                placeholder="사용 영역 전체 또는 A1:F30"
-                value={layout.area}
-                onChange={(e) => configure({ ...layout, area: e.target.value })}
-              />
-            </label>
-          </>
-        )}
-        {(excel || mode === "photos") && (
+      }
+    >
+      {" "}
+      {pic && (
+        <>
           <div className="mp-options">
             <label>
-              용지 방향
-              <select
-                value={layout.direction}
-                onChange={(e) =>
-                  configure({ ...layout, direction: e.target.value })
-                }
-              >
-                <option value="auto">자동</option>
-                <option value="portrait">세로</option>
-                <option value="landscape">가로</option>
+              저장 형식
+              <select value={format} onChange={(e) => choose(e.target.value)}>
+                <option value="jpeg">JPG</option>
+                <option value="png">PNG</option>
+                <option value="webp">WebP</option>
               </select>
             </label>
             <label>
-              여백
+              가로 크기 (px)
+              <input
+                type="number"
+                min="1"
+                max="16000"
+                placeholder="원본 유지"
+                value={width}
+                onChange={(e) => resize(e.target.value)}
+              />
+            </label>
+          </div>
+          {!validWidth && (
+            <p role="alert">가로 크기는 1~16,000 사이의 정수로 입력하세요.</p>
+          )}
+          {format !== "png" && (
+            <label>
+              장당 목표 용량
               <select
-                value={layout.margin}
-                onChange={(e) =>
-                  configure({ ...layout, margin: +e.target.value })
-                }
+                value={target}
+                onChange={(e) => setTarget(+e.target.value)}
               >
-                {[5, 10, 15, 20].map((n) => (
-                  <option value={n} key={n}>
-                    {n} mm
+                <option value={0}>품질 직접 조절</option>
+                {[100, 300, 500, 1000, 2000].map((n) => (
+                  <option key={n} value={n}>
+                    {n.toLocaleString("ko-KR")} KB 이하
                   </option>
                 ))}
               </select>
             </label>
-          </div>
-        )}
-        {excel && (
-          <>
-            <label className="mp-check">
+          )}
+          {format !== "png" && !target && (
+            <label>
+              품질　{quality}%
               <input
-                type="checkbox"
-                checked={layout.repeat}
-                onChange={(e) =>
-                  configure({ ...layout, repeat: e.target.checked })
-                }
+                type="range"
+                min="10"
+                max="100"
+                value={quality}
+                onChange={(e) => tune(+e.target.value)}
               />
-              첫 행을 페이지마다 반복
             </label>
-            <small>
-              A4 · 최대 24열, 1,500행. 차트는 제외하고 수식은 저장된 값만
-              표시해요.
-            </small>
-          </>
-        )}
-        <div aria-live="polite">
-          {busy && <p>결과를 만드는 중…</p>}
-          {error && <p role="alert">{error}</p>}
-        </div>
-        {result && (
-          <div className="mp-result">
-            {pic && (
-              <small className="mp-summary">
-                {files.length}장 합계 ·{" "}
-                {size(files.reduce((n, f) => n + f.size, 0))} →{" "}
-                {size(result.items.reduce((n, f) => n + f.size, 0))}
-              </small>
-            )}
-            <FileView
-              key={result.download.name}
-              file={result.download}
-              download
-              hide
+          )}
+          <small>
+            {target > 0 && "용량에 맞춰 품질을 자동 조절해요. "}여러 장은
+            ZIP으로 저장해요.
+            {format === "jpeg" && " 투명 배경은 흰색으로 바뀌어요."}
+          </small>
+        </>
+      )}
+      {split && (
+        <label>
+          저장할 페이지
+          <input
+            type="text"
+            placeholder="전체 또는 1, 3-5"
+            value={range}
+            onChange={(e) => select(e.target.value)}
+          />
+        </label>
+      )}
+      {split && (
+        <>
+          <label className="mp-check">
+            <input
+              type="checkbox"
+              checked={separate}
+              onChange={(e) => setSeparate(e.target.checked)}
             />
-            {pic ? (
-              link("photos", "변환한 사진을 PDF로")
-            ) : (
-              <>
-                {" "}
-                {link("split", "페이지 편집하기")}{" "}
-                {link("merge", "다른 PDF와 합치기")}{" "}
-              </>
-            )}
-          </div>
-        )}
+            한 쪽씩 나눠 ZIP으로 저장
+          </label>
+          {separate && (
+            <small>
+              편집한 순서대로 001.pdf부터 저장해요. 다음 도구에는 한 문서로
+              넘겨요.
+            </small>
+          )}
+        </>
+      )}
+      {merge && (
+        <p>
+          파일마다 필요한 쪽을 골라 위에서부터 합쳐요. 비워 두면 모든 쪽을
+          포함해요.
+        </p>
+      )}
+      {mode === "photos" && (
+        <p>자동으로 두면 사진마다 가로와 세로 방향을 맞춰 A4 한 장에 담아요.</p>
+      )}
+      {excel && (
+        <>
+          {sheets.length > 0 && (
+            <label>
+              시트
+              <select
+                value={layout.sheet}
+                onChange={(e) =>
+                  configure({ ...layout, sheet: e.target.value, area: "" })
+                }
+              >
+                {sheets.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          <label>
+            인쇄 영역
+            <input
+              type="text"
+              placeholder="사용 영역 전체 또는 A1:F30"
+              value={layout.area}
+              onChange={(e) => configure({ ...layout, area: e.target.value })}
+            />
+          </label>
+        </>
+      )}
+      {(excel || mode === "photos") && (
+        <div className="mp-options">
+          <label>
+            용지 방향
+            <select
+              value={layout.direction}
+              onChange={(e) =>
+                configure({ ...layout, direction: e.target.value })
+              }
+            >
+              <option value="auto">자동</option>
+              <option value="portrait">세로</option>
+              <option value="landscape">가로</option>
+            </select>
+          </label>
+          <label>
+            여백
+            <select
+              value={layout.margin}
+              onChange={(e) =>
+                configure({ ...layout, margin: +e.target.value })
+              }
+            >
+              {[5, 10, 15, 20].map((n) => (
+                <option value={n} key={n}>
+                  {n} mm
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
+      {excel && (
+        <>
+          <label className="mp-check">
+            <input
+              type="checkbox"
+              checked={layout.repeat}
+              onChange={(e) =>
+                configure({ ...layout, repeat: e.target.checked })
+              }
+            />
+            첫 행을 페이지마다 반복
+          </label>
+          <small>
+            A4 · 최대 24열, 1,500행. 차트는 제외하고 수식은 저장된 값만
+            표시해요.
+          </small>
+        </>
+      )}
+      <div aria-live="polite">
+        {busy && <p>결과를 만드는 중…</p>}
+        {error && <p role="alert">{error}</p>}
       </div>
-    </div>
+      {result && (
+        <div className="mp-result">
+          {pic && (
+            <small className="mp-summary">
+              {files.length}장 합계 ·{" "}
+              {size(files.reduce((n, f) => n + f.size, 0))} →{" "}
+              {size(result.items.reduce((n, f) => n + f.size, 0))}
+            </small>
+          )}
+          <FileView
+            key={result.download.name}
+            file={result.download}
+            download
+            hide
+          />
+          {pic ? (
+            link("photos", "변환한 사진을 PDF로")
+          ) : (
+            <>
+              {" "}
+              {link("split", "페이지 편집하기")}{" "}
+              {link("merge", "다른 PDF와 합치기")}{" "}
+            </>
+          )}
+        </div>
+      )}
+    </Workspace>
   );
 }

@@ -1,0 +1,36 @@
+"""Exercise every built-in sample without sending any files."""
+import os
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+base=os.environ["BASE_URL"]
+art=os.getenv("CAPTURE_DIR")
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path="/usr/bin/chromium",args=["--no-sandbox"])
+    q=b.new_page()
+    errors=[]
+    q.on("pageerror",lambda e:errors.append(str(e)))
+    q.set_default_timeout(12000)
+    for width in [400,1400]:
+        q.set_viewport_size({"width":width,"height":900})
+        for mode in ["image","merge","split","photos","xlsx-to-pdf","qr","text"]:
+            q.goto(base+"#/tools/"+mode)
+            q.get_by_text("예제로 미리보기",exact=True).click()
+            q.locator(".mp-result a").first.wait_for()
+            if mode in ["merge","split","photos","xlsx-to-pdf"]:
+                q.locator(".mp-paper canvas").first.wait_for()
+            elif mode in ["image","qr"]:
+                q.wait_for_function("Array.from(document.images).every(i=>i.complete && i.naturalWidth)")
+            assert q.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            if art:q.screenshot(path=Path(art)/f"{mode}-{width}.jpg",quality=94,full_page=True)
+            if mode=="merge":q.get_by_label("다음 페이지").click()
+            q.get_by_text("크게 보기",exact=True).click()
+            q.locator(".mp-expanded[open]").wait_for()
+            if mode=="merge":assert "2 / 4" in q.locator(".mp-expanded").inner_text()
+            q.keyboard.press("Escape")
+            q.locator(".mp-expanded[open]").wait_for(state="hidden")
+            q.get_by_text("비우기",exact=True).click()
+            q.get_by_text("예제로 미리보기",exact=True).wait_for()
+            q.locator(".mp-result a").first.wait_for(state="detached")
+            print(width,mode,"OK")
+    assert not errors,errors
+    b.close()

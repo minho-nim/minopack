@@ -3,6 +3,7 @@ import { LockKeyhole, ChevronLeft } from "lucide-react";
 import { type AppInfo, apps } from "../data";
 import { RiverMark } from "../HomeIdentity";
 import { ToolIcon } from "./ToolIcon";
+import { Workspace } from "./Workspace";
 import { Workbench, FileView } from "./Workbench";
 import { encode } from "./convert";
 import { cleanText } from "./pages.mjs";
@@ -27,74 +28,104 @@ function TextTool() {
     [output],
   );
   return (
-    <div onChange={() => say("")}>
-      <textarea
-        aria-label="원문"
-        spellCheck={false}
-        placeholder="정리할 텍스트를 붙여넣으세요"
-        value={input}
-        onChange={(e) => edit(e.target.value)}
-      />
-      <div className="mp-options">
-        <label>
-          찾을 말
-          <input
-            type="text"
-            spellCheck={false}
-            value={find}
-            onChange={(e) => search(e.target.value)}
-            placeholder="단어나 기호"
-          />
-        </label>
-        <label>
-          바꿀 말
-          <input
-            type="text"
-            spellCheck={false}
-            value={replacement}
-            onChange={(e) => replace(e.target.value)}
-            placeholder="비우면 삭제"
-          />
-        </label>
-      </div>
-      {find && <small>일치하는 부분 {input.split(find).length - 1}곳</small>}
-      <div className="mp-flags">
-        <label>
-          <input
-            type="checkbox"
-            checked={skipBlank}
-            onChange={(e) => skip(e.target.checked)}
-          />{" "}
-          빈 줄 제거
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={spaces}
-            onChange={(e) => trim(e.target.checked)}
-          />{" "}
-          공백 정리
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={unique}
-            onChange={(e) => dedupe(e.target.checked)}
-          />{" "}
-          중복 줄 제거
-        </label>
-      </div>
-      <textarea
-        aria-label="정리 결과"
-        spellCheck={false}
-        readOnly
-        value={output}
-        placeholder="정리한 글이 여기에 보여요"
-      />
-      <p role="status">
-        {[...output].length}자 · 공백 제외{" "}
-        {[...output.replace(/\s/g, "")].length}자　{notice}
-      </p>
+    <Workspace
+      active={!!input}
+      example={() => {
+        edit("한강   작업실\n미노팩\n\n미노팩");
+        dedupe(true);
+        skip(true);
+        say("");
+      }}
+      reset={() => {
+        edit("");
+        search("");
+        replace("");
+        say("");
+      }}
+      status="정리 결과"
+      input={
+        <textarea
+          aria-label="원문"
+          spellCheck={false}
+          placeholder="정리할 텍스트를 붙여넣으세요"
+          value={input}
+          onChange={(e) => {
+            edit(e.target.value);
+            say("");
+          }}
+        />
+      }
+      preview={
+        input ? (
+          <>
+            {" "}
+            <textarea
+              aria-label="정리 결과"
+              spellCheck={false}
+              readOnly
+              value={output}
+              placeholder="정리한 글이 여기에 보여요"
+            />
+            <p role="status">
+              {[...output].length}자 · 공백 제외{" "}
+              {[...output.replace(/\s/g, "")].length}자　{notice}
+            </p>
+          </>
+        ) : null
+      }
+    >
+      <div onChange={() => say("")}>
+        {" "}
+        <div className="mp-options">
+          <label>
+            찾을 말
+            <input
+              type="text"
+              spellCheck={false}
+              value={find}
+              onChange={(e) => search(e.target.value)}
+              placeholder="단어나 기호"
+            />
+          </label>
+          <label>
+            바꿀 말
+            <input
+              type="text"
+              spellCheck={false}
+              value={replacement}
+              onChange={(e) => replace(e.target.value)}
+              placeholder="비우면 삭제"
+            />
+          </label>
+        </div>
+        {find && <small>일치하는 부분 {input.split(find).length - 1}곳</small>}
+        <div className="mp-flags">
+          <label>
+            <input
+              type="checkbox"
+              checked={skipBlank}
+              onChange={(e) => skip(e.target.checked)}
+            />{" "}
+            빈 줄 제거
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={spaces}
+              onChange={(e) => trim(e.target.checked)}
+            />{" "}
+            공백 정리
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={unique}
+              onChange={(e) => dedupe(e.target.checked)}
+            />{" "}
+            중복 줄 제거
+          </label>
+        </div>
+      </div>{" "}
       <button
         className="mp-cta"
         disabled={!output}
@@ -114,7 +145,7 @@ function TextTool() {
           <FileView file={txt} download hide />
         </div>
       )}
-    </div>
+    </Workspace>
   );
 }
 
@@ -157,14 +188,32 @@ function QR({ send }: { send: (mode: string, files: File[]) => void }) {
     };
   }, [text, pixels, level]);
   return (
-    <>
-      <textarea
-        aria-label="QR 코드 내용"
-        spellCheck={false}
-        placeholder="링크나 문장을 입력하세요"
-        value={text}
-        onChange={(e) => edit(e.target.value)}
-      />
+    <Workspace
+      active={!!text}
+      example={() => edit("https://minho-nim.github.io/minopack/")}
+      reset={() => {
+        save(undefined);
+        setVector(undefined);
+        edit("");
+      }}
+      status={"QR 코드 · " + pixels + " px"}
+      input={
+        <textarea
+          aria-label="QR 코드 내용"
+          spellCheck={false}
+          placeholder="링크나 문장을 입력하세요"
+          value={text}
+          onChange={(e) => edit(e.target.value)}
+        />
+      }
+      preview={
+        output ? (
+          <div className="mp-code">
+            <FileView file={output} />
+          </div>
+        ) : null
+      }
+    >
       <div className="mp-options">
         <label>
           이미지 크기
@@ -193,7 +242,6 @@ function QR({ send }: { send: (mode: string, files: File[]) => void }) {
       {error && <p role="alert">{error}</p>}
       {output && (
         <div className="mp-result">
-          <FileView file={output} />
           <div className="mp-savepair">
             <FileView file={output} download hide />
             {vector && <FileView file={vector} download hide />}
@@ -203,7 +251,7 @@ function QR({ send }: { send: (mode: string, files: File[]) => void }) {
           </button>
         </div>
       )}
-    </>
+    </Workspace>
   );
 }
 export default function Tools({ app }: { app: AppInfo }) {
@@ -226,7 +274,7 @@ export default function Tools({ app }: { app: AppInfo }) {
   return (
     <div
       className="mp-tools"
-      data-wide={mode !== "text" && mode !== "qr"}
+      data-wide="true"
       style={{ "--app-color": app.color } as CSSProperties}
     >
       <header>
@@ -245,7 +293,7 @@ export default function Tools({ app }: { app: AppInfo }) {
             <ToolIcon name={app.symbol!} />
           </span>
           <div>
-            <small>간편 도구</small>
+            <small>미노팩　/　간편 도구</small>
             <h1>{app.name}</h1>
           </div>
         </div>
@@ -268,9 +316,13 @@ export default function Tools({ app }: { app: AppInfo }) {
       </section>
       <nav aria-label="다른 간편 도구">
         {apps
-          .filter((a) => a.id.startsWith("tool-") && a !== app)
+          .filter((a) => a.id.startsWith("tool-"))
           .map((a) => (
-            <a key={a.id} href={a.url}>
+            <a
+              key={a.id}
+              href={a.url}
+              aria-current={a === app ? "page" : undefined}
+            >
               {a.name}
             </a>
           ))}
