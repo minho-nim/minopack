@@ -91,3 +91,21 @@ test("천을 들면 실 자체가 늘어나기보다 주름 사이가 먼저 접
  assert.ok(deformation("bend")>stretch);
  assert.ok(deformation("shear")>stretch);
 });
+
+test("레일을 움직이면 윗단이 먼저 열리고 밑단까지 차례로 느슨해진다",()=>{
+ const c=createLinen(400,585,true,.84);
+ for(let i=0;i<12;i++)stepLinen(c,.35,null,dt);
+ assert.ok(c.spread[0]<c.spread[8]&&c.spread[8]<c.spread[16]);
+ for(let i=0;i<240;i++)stepLinen(c,.35,null,dt);
+ assert.ok(c.spread.every(v=>v===.35));
+});
+
+test("커튼 가운데를 들어도 창틀 쪽 모서리가 중앙까지 쏠리지 않는다",()=>{
+ const c=createLinen(400,585,true,.84);
+ const g=pickThread(c,144,446);
+ for(let i=1;i<=72;i++){
+  g.x+=96/72;g.y-=214/72;
+  stepLinen(c,.84-.3*i/72,g,dt);
+  assert.ok(c.seams.at(-1)[16].x>320);
+ }
+});

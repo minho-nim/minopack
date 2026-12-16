@@ -27,7 +27,7 @@ export function createLinen(width,height,phone,amount){
     }
     links.push({p,q:seams[j][i-1],vertical:true,kind:"stretch",compliance:.000008});
   }
-  const cloth={width,height,phone,amount,seams,points,links,constraints:[...secondary,...links]};
+  const cloth={width,height,phone,amount,spread:Array(17).fill(amount),seams,points,links,constraints:[...secondary,...links]};
   restShape(cloth,amount,true);
   return cloth;
 }
@@ -36,11 +36,11 @@ function restShape(cloth,amount,reset){
   const {width,height,phone}=cloth;
   cloth.amount=amount;
   for(const p of cloth.points){
-    const {u,i,j}=p,t=i/16,open=1-amount;
+    const {u,i,j}=p,t=i/16,local=cloth.spread[i],open=1-local;
     const drape=open*(gathered[j]-u)*(1-t);
     const arc=Math.sin(Math.PI*u)*t*(1-t)*(.32*open+.22*Math.sin(10*u+3*t));
     const curl=Math.sin(Math.PI*u)*t*.042*Math.sin(j*2.1+4*t);
-    p.restX=width-width*curtainWidth(t,phone,amount)*(1-u-drape-arc-curl);
+    p.restX=width-width*curtainWidth(t,phone,local)*(1-u-drape-arc-curl);
     p.restY=height*t*(.977-(.017+.076*open)*(1-u)+.009*Math.sin(17*u));
     // Alternate valleys and ridges. Drawing the curtain packs the pleats
     // closer together but preserves the depth of the gathered fabric.
@@ -84,7 +84,7 @@ function solveDistances(constraints,held,dt){
       const d=Math.sqrt(x*x+y*y+z*z);
       if(d<1e-6)continue;
       // Unresolved microfolds let a thread shorten more readily than it stretches.
-      const alpha=d<c.length ? c.alpha*5 : c.alpha;
+      const alpha=d<c.length ? c.alpha*(c.kind==="stretch"?14:5) : c.alpha;
       const delta=(c.length-d-alpha*c.lambda)/(a+b+alpha);
       c.lambda+=delta;
       const u=a*delta/d,v=b*delta/d;
@@ -96,10 +96,17 @@ function solveDistances(constraints,held,dt){
 
 export function stepLinen(cloth,amount,grip,dt){
   const {points,constraints,height,width}=cloth;
-  const rail=amount+(cloth.amount-amount)*Math.exp(-dt*14);
-  if(cloth.amount!==amount)restShape(cloth,Math.abs(rail-amount)<.0002?amount:rail,false);
+  // Sliding the hooks does not immediately take up slack at the hem.
+  if(cloth.spread.some(v=>v!==amount)){
+    for(let i=0;i<cloth.spread.length;i++){
+      const current=cloth.spread[i];
+      const next=amount+(current-amount)*Math.exp(-dt*14/(1+1.8*(i/16)**2));
+      cloth.spread[i]=Math.abs(next-amount)<.0002?amount:next;
+    }
+    restShape(cloth,cloth.spread[0],false);
+  }
   const held=grip?.point;
-  const drag=Math.exp(-dt*6.6);
+  const drag=Math.exp(-dt*7.8);
   for(const p of points){
     if(!p.i)continue;
     p.ox=p.x;p.oy=p.y;p.oz=p.z;
@@ -118,10 +125,27 @@ export function stepLinen(cloth,amount,grip,dt){
     p.y+=dt*(p.vy*drag+dt*(gravity+12*(p.restY-p.y)));
     p.z+=dt*(p.vz*drag+dt*105*(p.restZ-p.z));
   }
+  // The trailing edge hangs beside the jamb. Let it swing without folding
+  // the entire panel into a point when a middle pleat is lifted.
+  for(const p of cloth.seams.at(-1)){
+    if(p===held||!p.i)continue;
+    p.x+=(p.restX-p.x)*(1-Math.exp(-dt*7));
+  }
   solveDistances(constraints,held,dt);
   // Keep projected folds ordered even if a flick spans several cells.
   // Sweep outwards from the held thread so its position never slips.
   const {seams}=cloth;
+  // Resist abrupt creases along a single hanging thread. Smooth deviations
+  // from the sewn shape, leaving the pin and the grabbed point untouched.
+  const stiffness=1-Math.exp(-dt*9);
+  for(const line of seams){
+    for(let i=1;i<16;i++){
+      const p=line[i],a=line[i-1],b=line[i+1];
+      if(p===held)continue;
+      p.x+=stiffness*((a.x-a.restX+b.x-b.restX)*.5-(p.x-p.restX));
+      p.y+=stiffness*((a.y-a.restY+b.y-b.restY)*.5-(p.y-p.restY));
+    }
+  }
   const j0=held?.j??0,i0=held?.i??0;
   for(const line of seams){
     for(let i=i0-1;i>0;i--)line[i].y=Math.min(line[i].y,line[i+1].y);

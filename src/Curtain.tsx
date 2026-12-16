@@ -42,9 +42,13 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
     let keyboard:Grip|null=null;
     function draw(){
       const {seams:threads,amount}=mesh.current!;
-      const seams=threads.map(line=>line.map(p=>{
-        const z=p.restZ*p.i/16;
-        return {x:p.x-z*.32,y:p.y+z*.52,z:p.z,restY:p.restY};
+      const seams=threads.map(line=>line.map((p,i)=>{
+        const a=line[i-1]??p,b=line[i+1]??p;
+        const weight=i===0||i===16?0:.23;
+        const z=p.z+weight*(a.z+b.z-2*p.z);
+        const tilt=(p.restZ*.65+z*.35)*i/16;
+        return {x:p.x+weight*(a.x+b.x-2*p.x)-tilt*.32,
+          y:p.y+weight*(a.y+b.y-2*p.y)+tilt*.52,z,restY:p.restY};
       }));
       const openness=1-amount;
       const point=(x:number,y:number)=>round(x)+","+round(y);
@@ -71,15 +75,19 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
       const corner=mix(a,seams[0][15],turn*.58);
       const lead="M"+trace([...seams[0].slice(0,-1),corner]);
       const lip="C"+bend(mix(a,b,.48),-.38)+" "+bend(b,-.92)+" "+bend(c,-.56);
-      const rim=peak>.005
-        ?"Q"+xy(a)+" "+xy(mix(a,b,.48*turn))+trace(tail).slice(xy(a).length)
-        :lip+"Q"+xy(tail[3])+" "+trace([mix(tail[3],tail[4],.5),...tail.slice(4)]);
+      // Fade the rolled corner into the raised hem continuously.
+      const curl=1-turn;
+      const right=mix(tail[9],seams[9][15],turn*.46);
+      const hem=tail.map((p,j)=>({
+        x:p.x,y:p.y-depth*curl*(j===1 ? .92 : j===2 ? .56 : 0)
+      }));
+      const rim=trace([corner,...hem,right]).slice(xy(corner).length);
       reverse.setAttribute("d","M"+xy(a)+lip+"Q"+bend(c,.26)+" "+bend(b,.28)+"Z");
-      shape.setAttribute("d",lead+rim+"L"+trace(seams[9].slice().reverse())+"Z");
-      edgeLight.setAttribute("d",peak>.005?lead:lead+lip);
-      reverse.style.opacity=String(Math.max(0,1-peak*200));
+      shape.setAttribute("d",lead+rim+"L"+trace([...seams[9].slice(0,-1),right].reverse())+"Z");
+      edgeLight.setAttribute("d",lead);
+      reverse.style.opacity=String(curl);
       bottom.setAttribute("d","M"+xy(corner)+rim);
-      const inner=tail.map(p=>({x:p.x,y:p.y-height*.012}));
+      const inner=hem.map(p=>({x:p.x,y:p.y-height*.012}));
       lining.setAttribute("d","M"+trace(inner));
       shade.current!.style.clipPath='path("'+shape.getAttribute("d")+'")';
       const widest=Math.max(...seams[0].map(p=>width-p.x+6),44);
@@ -124,7 +132,7 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
       }
       last=now;
       draw();
-      if(!quiet&&now<until&&(motion>.65||fabric.amount!==amount))frame=requestAnimationFrame(tick);
+      if(!quiet&&now<until&&(motion>.65||fabric.spread[16]!==amount))frame=requestAnimationFrame(tick);
     }
     function start(){
       until=performance.now()+(power?1400:2100);
