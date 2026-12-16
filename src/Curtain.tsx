@@ -248,7 +248,7 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
       </div>
     </div>
     <button ref={handle} className="object curtain" role="slider" aria-label="커튼 닫힘"
-      aria-valuenow={shown} aria-valuetext={"닫힘 "+shown+"%, 올림 "+visibleRaise+"%"} aria-description="가운데를 짧게 흔들거나 들어 올릴 수 있습니다. 두 손가락으로 서로 다른 곳을 잡아 비틀 수 있습니다. 끝자락을 당기거나 길게 끌면 여닫힙니다. 위쪽 화살표를 누르는 동안 들어 올리고 놓으면 내려옵니다." aria-valuemin={0} aria-valuemax={100}
+      aria-valuenow={shown} aria-valuetext={"닫힘 "+shown+"%, 접힘 "+visibleRaise+"%"} aria-description="가운데를 짧게 흔들거나 위로 당겨 접을 수 있습니다. 두 손가락으로 서로 다른 곳을 잡아 비틀 수 있습니다. 끝자락을 당기거나 길게 끌면 여닫힙니다. 위쪽 화살표를 누르는 동안 접히고 놓으면 풀립니다." aria-valuemin={0} aria-valuemax={100}
       data-dragging={dragging}
       onPointerDown={e=>{
         if(e.button!==0||second.current||(!e.isPrimary&&!grab.current))return;
@@ -295,7 +295,7 @@ export function Curtain({value,change,cycle,still,power,wind}:Props){
       }}
       onKeyUp={e=>{if(e.key==="ArrowUp")dropKey()}}
       onBlur={dropKey}>
-      <span>{visibleRaise?"올림 "+visibleRaise+"%":"커튼 "+shown+"%"}<i style={{"--level":(visibleRaise||shown)+"%"} as CSSProperties}/></span>
+      <span>{visibleRaise?"접힘 "+visibleRaise+"%":"커튼 "+shown+"%"}<i style={{"--level":(visibleRaise||shown)+"%"} as CSSProperties}/></span>
     </button>
   </>;
 }

@@ -1,6 +1,6 @@
 type Vertex={x:number;y:number;z:number;gather:number};
-type Crease={point:{i:number;j:number};strength:number};
-type Lit=Vertex & {warp:number;weft:number;light:number;density:number};
+type Crease={point:{i:number;j:number};strength:number;fold:number;released:number};
+type Lit=Vertex & {warp:number;weft:number;roll:number;light:number;density:number};
 
 // Shade the transparent fabric separately from the crisp SVG hem. A small
 // software buffer keeps the effect available without a WebGL context.
@@ -89,29 +89,60 @@ export function linenLight(canvas:HTMLCanvasElement){
             x+=(a.x-2*b.x+next.x)*t**3/6;
             y+=(a.y-2*b.y+next.y)*t**3/6;
           }
-          return {x:x*scale,y:y*scale,z:z*scale,gather,warp:(j+t)*w/23,weft:i*h/48,light:0,density:0};
+          return {x:x*scale,y:y*scale,z:z*scale,gather,warp:(j+t)*w/23,weft:i*h/48,roll:0,light:0,density:0};
         }));
       }
     }
     // Only sample extra cross threads while a pinch is visible.
     if(creases.length){
-      const rows=grid[0].map((_,i)=>creases.some(c=>i>=c.point.i-5&&i<=c.point.i+4)?3:1);
+      // Crests roll back over the valleys below a pinch. Sample long
+      // stretches more densely so the material can double back in projection.
+      const rows=grid[0].map((_,i)=>{
+        let count=1;
+        for(const c of creases){
+          const di=i-c.point.i;
+          if(di>=-5&&di<=4)count=Math.max(count,3);
+          if(c.fold>.025&&di>=0&&di<5){
+            let span=0;
+            for(const line of grid)if(line[i+1])span=Math.max(span,line[i+1].y-line[i].y);
+            count=Math.max(count,Math.min(25,Math.ceil(span*84/h)));
+          }
+        }
+        return count;
+      });
       for(let j=0;j<grid.length;j++){
         const line=grid[j],fine:Lit[]=[];
         for(let i=0;i<line.length;i++){
           const a=line[i],b=line[i+1]??a;
           if(b===a||rows[i]===1){fine.push(a);continue}
-          for(let k=0;k<3;k++){
-            const t=k/3;
+          for(let k=0;k<rows[i];k++){
+            const t=k/rows[i];
+            const baseY=a.y+(b.y-a.y)*t;
+            let py=baseY,roll=0;
             let z=a.z+(b.z-a.z)*t;
-            for(const {point,strength} of creases){
+            for(const {point,strength,fold,released} of creases){
               const x=j/6-point.j,y=i+t-point.i,r=x*x+y*y;
+              if(fold>.005&&y>=0&&y<5&&Math.abs(x)<4){
+                const down=(baseY-line[point.i].y)/h;
+                const tail=(line[line.length-1].y-baseY)/h;
+                const u=down*(1+.045*x*x);
+                if(u>0&&u<.29&&tail>0){
+                  const envelope=Math.min(1,u*28,tail*25,(.29-u)*15,5-y);
+                  const phase=2*Math.PI*(u*11-4*u*u+.025*x);
+                  // The lower loop slips free first when the hand opens.
+                  const opening=Math.exp(-released*u*28);
+                  const weight=fold*envelope*Math.exp(-.21*x*x-1.1*u)*h*opening;
+                  roll+=weight/h*(.72*Math.sin(phase)-.48*Math.cos(phase));
+                  py+=weight*.035*Math.sin(phase);
+                  z+=weight*.029*(1-Math.cos(phase));
+                }
+              }
               if(r>20)continue;
               const fan=Math.sin(9*Math.atan2(y,x)+.32*r);
               z+=strength*h*.011*fan*Math.exp(-.19*r)*Math.min(1,r*2);
             }
-            fine.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z,
-              gather:a.gather+(b.gather-a.gather)*t,warp:a.warp,weft:a.weft+(b.weft-a.weft)*t,
+            fine.push({x:a.x+(b.x-a.x)*t,y:py,z,
+              gather:a.gather+(b.gather-a.gather)*t,warp:a.warp,weft:a.weft+(b.weft-a.weft)*t,roll,
               density:0,light:0});
           }
         }
@@ -132,8 +163,8 @@ export function linenLight(canvas:HTMLCanvasElement){
         const ridge=Math.tanh((p.z-valley)/(h*.045));
         // More fibres lie in the line of sight at grazing angles.
         const cosine=Math.abs(nz)/len;
-        p.density=.042+.27*(1-cosine)**1.45+.11*p.gather;
-        p.light=Math.tanh(.78*(facing-.24)+(.37+.38*p.gather)*ridge-.24*(1-cosine));
+        p.density=.042+.27*(1-cosine)**1.45+.11*p.gather+.14*Math.abs(p.roll);
+        p.light=Math.tanh(.85*p.roll+.78*(facing-.24)+(.37+.38*p.gather)*ridge-.24*(1-cosine));
         if(i&&j){
           triangle(grid[j-1][i-1],a,p);
           triangle(grid[j-1][i-1],p,l);

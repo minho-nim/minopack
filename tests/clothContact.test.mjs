@@ -71,3 +71,33 @@ test('같은 가로실을 두 손가락으로 비틀어도 두 지점과 레일�
   assert.equal(c.creases.length,0);
   assert.ok(c.points.every(p=>Math.abs(p.z-p.restZ)<1));
 });
+
+test('위로 당기면 손 아래로 천이 모이고 밑단은 손보다 적게 따라온다',()=>{
+  for(const w of [400,1400]){
+    const c=createLinen(w,585,w===400,.84);
+    const g=pickThread(c,w*.65,461);
+    const hem=c.seams[g.point.j][16];
+    for(let i=0;i<85;i++){
+      g.x-=.19*w/85;g.y-=249/85;
+      stepLinen(c,.84,g,1/120);
+    }
+    assert.ok(g.point.feed>150 && c.creases[0].fold>.6);
+    assert.equal(hem.feed,0);
+    assert.ok(hem.restY-hem.y<125);
+    assert.equal(g.point.y,g.y);
+    for(let i=0;i<360;i++)stepLinen(c,.84,null,1/120);
+    assert.ok(c.points.every(p=>p.feed===0 && Math.abs(p.restY-p.y)<1));
+    assert.ok(c.constraints.every(l=>Math.abs(l.length-l.base)<.001));
+  }
+});
+
+test('옆으로만 끌면 세로 방향으로 천이 밀려 내려오지 않는다',()=>{
+  const c=createLinen(400,585,true,.84);
+  const g=pickThread(c,230,320);
+  for(let i=0;i<40;i++){
+    g.x-=1.5;
+    stepLinen(c,.84,g,1/120);
+  }
+  assert.ok(c.points.every(p=>!p.feed));
+  assert.equal(c.creases[0].fold,0);
+});
