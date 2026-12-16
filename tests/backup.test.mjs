@@ -61,10 +61,10 @@ test("대시보드 앱 순서와 카드 불투명도를 백업하고 잘못된 �
  }
 });
 
-test("커튼을 들어 올린 높이와 잡은 위치를 복원한다",()=>{
+test("예전 커튼 높이는 버리고 여닫은 폭만 복원한다",()=>{
  const storage=memory();
  const studio={lamp:40,curtain:87,raised:72,anchor:28};
  storage.setItem(keys.studio,JSON.stringify(studio));
  const data=snapshot(settings,storage,false);
- assert.deepEqual(parseBackup(data,kit.pinned).studio,studio);
+ assert.deepEqual(parseBackup(data,kit.pinned).studio,{lamp:40,curtain:87});
 });

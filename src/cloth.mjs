@@ -62,11 +62,20 @@ export function hemProfile(u,anchor){
   const d=u-anchor;
   return .27+.73*Math.exp(-6.8*d*d);
 }
-export function advanceHem(nodes,dt){
+export function advanceHem(nodes,dt,held=true){
   for(let i=0;i<nodes.length;i++){
     const n=nodes[i],a=nodes[i-1]??n,b=nodes[i+1]??n;
     const bend=(a.offset-a.target)+(b.offset-b.target)-2*(n.offset-n.target);
-    n.velocity+=dt*((n.target-n.offset)*290+180*bend-23*n.velocity);
+    // Under gravity each pleat falls until its length runs out.
+    const force=held?420*(n.target-n.offset)+160*bend-34*n.velocity
+      :-7.8+5*bend-2.5*n.velocity;
+    n.velocity+=dt*force;
   }
-  for(const n of nodes)n.offset+=dt*n.velocity;
+  for(const n of nodes){
+    n.offset+=dt*n.velocity;
+    if(n.offset<=0){
+      n.offset=0;
+      n.velocity=n.velocity<-.6 ? -n.velocity*.15 : 0;
+    }
+  }
 }

@@ -71,3 +71,12 @@ test("잡은 주름이 가장 높이 올라가고 놓은 뒤 진동이 줄어든
  for(let i=0;i<180;i++)advanceHem(nodes,1/120);
  assert.ok(nodes.every(n=>Math.abs(n.offset)<.001));
 });
+
+test("손을 놓으면 바깥 주름부터 떨어지고 모든 주름이 원래 길이에서 멎는다",async()=>{
+ const {advanceHem}=await import("../src/cloth.mjs");
+ const nodes=[.1,.55,.1].map(offset=>({target:0,offset,velocity:0}));
+ for(let i=0;i<26;i++)advanceHem(nodes,1/120,false);
+ assert.ok(nodes[0].offset<.01&&nodes[1].offset>.05);
+ for(let i=0;i<120;i++)advanceHem(nodes,1/120,false);
+ assert.ok(nodes.every(n=>n.offset===0&&n.velocity===0));
+});
