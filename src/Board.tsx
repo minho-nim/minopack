@@ -1,5 +1,5 @@
 import {RiverMark} from "./HomeIdentity";
-import {peekHeight,landing} from "./boardMotion.mjs";
+import {peekHeight,landing,pullSpeed,glide} from "./boardMotion.mjs";
 import {BoardOrder} from "./BoardOrder";
 import {boardLayout,boardOrder,cardStyle,sizes,details} from "./state.mjs";
 import {matchesApp} from "./appSearch.mjs";
@@ -26,6 +26,7 @@ export function Board({recent,phase,enterStudio,layout,onLayout,onSort,open,setO
   const sheet=useRef<HTMLDialogElement>(null);
   const field=useRef<HTMLInputElement>(null);
   const [peek,setPeek]=useState(false);
+  const [offset,setOffset]=useState<number|null>(null);
   const [height,resize]=useState(innerHeight);
   useLayoutEffect(()=>{
     const update=()=>resize(innerHeight);
@@ -51,9 +52,36 @@ export function Board({recent,phase,enterStudio,layout,onLayout,onSort,open,setO
     }
     wasOpen.current=open;
   },[open]);
+  // Measure the two real layouts once per change, never on each pointer move.
+  const rendered=open||offset!==null;
+  useLayoutEffect(()=>{
+    const dialog=sheet.current!;
+    const home=document.querySelector(".home-clock");
+    if(!rendered||!home)return;
+    const sync=()=>{
+      for(const [source,target] of [["time","time"],["button:last-child svg","a"]]){
+        const from=home.querySelector(source);
+        const to=dialog.querySelector<HTMLElement>(".seoul "+target);
+        if(!to||!from)continue;
+        to.style.transform="none";
+        const a=from.getBoundingClientRect(),b=to.getBoundingClientRect();
+        if(a.width&&b.width){
+          const center=target==="time";
+          to.style.setProperty("--dx",a.left-b.left+(center?(a.width-b.width)/2:0)+"px");
+          to.style.setProperty("--dy",a.top-b.top+(a.height-b.height)/2+"px");
+          to.style.setProperty("--grow",String(center?a.width/b.width-1:0));
+        }
+        to.style.removeProperty("transform");
+      }
+    };
+    sync();
+    const observer=new ResizeObserver(sync);
+    observer.observe(home);
+    observer.observe(dialog.querySelector(".seoul")!);
+    return ()=>observer.disconnect();
+  },[rendered,peek]);
   const [adjust,setAdjust]=useState(false);
   const [query,search]=useState("");
-  const [offset,setOffset]=useState<number|null>(null);
   const skipClick=useRef(false);
   const ordered=[...new Set([...(board.appOrder??[]),...apps.map(a=>a.id)])];
   const remaining=apps.filter(a=>!pinned.includes(a)).sort((a,b)=>ordered.indexOf(a.id)-ordered.indexOf(b.id));
@@ -134,11 +162,11 @@ export function Board({recent,phase,enterStudio,layout,onLayout,onSort,open,setO
     const to=stops[next];
     if(!open&&!next){finish();return}
     if(quiet||Math.abs(to-from)<2){finish();return}
-    const duration=Math.max(145,Math.min(355,180+Math.abs(to-from)*.23-Math.abs(speed)*45));
+    const timing=glide(to-from,speed);
     const anim=dialog.animate([from,to].map(px=>({
       height:px+"px","--board-reveal":String(reveal(px))
     })),
-      {duration,easing:"cubic-bezier(.2,.78,.26,1.035)"});
+      timing);
     motion.current=anim;
     anim.onfinish=finish;
   }
@@ -184,7 +212,7 @@ export function Board({recent,phase,enterStudio,layout,onLayout,onSort,open,setO
       const dy=e.clientY-g.y;
       if(Math.abs(dy)<6&&offset===null)return;
       motion.current?.cancel();
-      g.speed=(e.clientY-g.last)/Math.max(1,e.timeStamp-g.time);
+      g.speed=pullSpeed(g.speed,e.clientY-g.last,e.timeStamp-g.time);
       g.time=e.timeStamp;g.last=e.clientY;
       const y=Math.min(height,Math.max(0,g.from+dy));
       setOffset(y);
@@ -246,8 +274,9 @@ export function Board({recent,phase,enterStudio,layout,onLayout,onSort,open,setO
         toDesk.current=false;
       }}
       onClick={e=>{if(e.target===e.currentTarget)settle(0)}}>
-      <div className="board-content" ref={content}>
+      <div className="board-content">
         <header><h1><RiverMark/>미노팩</h1>{widget}</header>
+        <div className="board-scroll" ref={content}>
         <div className="board-tools">
           <div role="search"><Search/><input ref={field} type="search" placeholder="앱 검색" aria-label="보드에서 앱 검색"
             value={query} onChange={e=>{
@@ -302,7 +331,7 @@ export function Board({recent,phase,enterStudio,layout,onLayout,onSort,open,setO
           {sections.map(({name,items},index)=>{
             const {size,info}=cardStyle(board,name);
             return items.length>0&&(
-            <Fragment key={name}><section data-size={size} data-info={info}
+            <Fragment key={name}><section data-total={items.length} data-size={size} data-info={info}
               className={groupClass(name,index)} style={{"--count":items.length} as React.CSSProperties}>
               <h2>{name==="즐겨찾기"&&<Star/>}{name}<small>{items.length}</small></h2>
               <div className="board-cards">
@@ -335,6 +364,7 @@ export function Board({recent,phase,enterStudio,layout,onLayout,onSort,open,setO
           }}>그룹 설정</button></p>}
           {!matches.length&&<p role="status">검색 결과가 없어요. <button onClick={()=>search("")}>전체 보기</button></p>}
         </div>
+      </div>
       </div>
       <footer className="board-foot">
         {open&&grip}

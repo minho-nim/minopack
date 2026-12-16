@@ -23,3 +23,16 @@ test("빠른 쓸기는 한 단계 이동하고 작은 떨림은 무시한다",()
   assert.equal(landing(1,844,5,2),1);
   assert.equal(landing(0,844,60,.1),0);
 });
+
+import {pullSpeed,glide} from "../src/boardMotion.mjs";
+test("손의 떨림은 줄이고 반전과 정지는 즉시 반영",()=>{
+  assert.ok(pullSpeed(.8,0,8)>.5);
+  assert.equal(pullSpeed(.8,-8,16),-.5);
+  assert.equal(pullSpeed(.8,0,120),0);
+  assert.equal(pullSpeed(0,200,1),2);
+});
+test("놓은 방향과 같은 방향으로만 가속",()=>{
+  assert.ok(glide(240,1).duration<glide(240,0).duration);
+  assert.deepEqual(glide(240,-1),glide(240,0));
+  assert.deepEqual(glide(-240,-1),glide(240,1));
+});

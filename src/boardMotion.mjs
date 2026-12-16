@@ -13,3 +13,16 @@ export function landing(stage,height,dy,speed){
   }
   return target<peek/2?0:target<(peek+height)/2?1:2;
 }
+
+// Smooth jitter over the last few frames, but forget it after a pause or reversal.
+export function pullSpeed(previous,delta,ms){
+  const sample=Math.max(-2,Math.min(2,delta/Math.max(1,ms)));
+  if(!previous||previous*sample<0||ms>95)return sample;
+  return sample+(previous-sample)*Math.exp(-ms/32);
+}
+export function glide(distance,speed){
+  const forward=Math.max(0,Math.sign(distance)*speed);
+  const duration=Math.round(Math.max(145,Math.min(385,180+Math.abs(distance)*.25-forward*58)));
+  const slope=Math.min(3.5,forward*duration/Math.max(1,Math.abs(distance)));
+  return {duration,easing:`cubic-bezier(.24,${.24*slope},.28,1)`};
+}

@@ -312,6 +312,7 @@ html:has(#board[open]) {overflow:hidden}
 }
 @keyframes board-result{from{opacity:.3;transform:translateY(4px)}}
 #board[data-pulling=true] .board-foot::after{
+ opacity:clamp(0,calc(var(--board-reveal)*6 - 3),1);
  content:"";position:absolute;bottom:12px;width:48px;height:4px;background:#fffc;border-radius:3px;
 }
 #board[data-pulling=true] .board-foot button{opacity:0}
@@ -342,9 +343,10 @@ html:has(#board[open]) {overflow:hidden}
 #board[data-phase=sunset]{--sky:79 61 87;--water:42 46 75;--sun:#ffb17e}
 #board[data-phase=night]{--sky:8 23 48;--water:9 25 48;--sun:#ffdbad}
 #board::backdrop{background:transparent}
-#board .board-content header{opacity:clamp(0,calc(var(--board-reveal)*4),1)}
-#board .board-tools{opacity:clamp(0,calc(var(--board-reveal)*4 - .7),1)}
-#board .board-grid{opacity:clamp(0,calc(var(--board-reveal)*3 - 1.3),1)}
+#board .board-content header h1{opacity:clamp(0,calc(var(--board-reveal)*5 - .7),1)}
+#board .seoul>span{opacity:clamp(0,calc(var(--board-reveal)*5 - 2.8),1)}
+#board .board-tools{opacity:clamp(0,calc(var(--board-reveal)*5 - 2.55),1)}
+#board .board-grid{opacity:clamp(0,calc(var(--board-reveal)*4 - 2.35),1)}
 #board .seoul time{display:block;font:400 26px/1.1 Georgia,"Times New Roman",serif}
 #board .board-content h1{font-weight:550;letter-spacing:-.03em}
 #board .board-tools>*,
@@ -373,4 +375,44 @@ html:has(#board[open]) {overflow:hidden}
 @media(max-width:365px){
  #board .seoul time{font-size:19px}
  #board .board-tools [role=search]{padding-left:7px}
+}
+
+/* Let the clock travel past the sheet edge while only the app list scrolls. */
+#board{overflow:visible;--away:clamp(0,calc(1 - var(--board-reveal)*1.7),1)}
+#board .board-content{display:flex;flex-direction:column;overflow:visible}
+#board .board-content header{flex:none}
+#board .board-scroll{flex:1;overflow:auto;overscroll-behavior:contain;padding:3px 4px 8px;margin:0 -4px;scrollbar-width:thin;min-height:0}
+#board .board-foot{max-height:100%;overflow:hidden}
+#board[data-still=false] .seoul :is(time,a){
+ transform:translate(calc(var(--dx,0px)*var(--away)),calc(var(--dy,0px)*var(--away))) scale(calc(1 + var(--grow,0)*var(--away)));
+ transform-origin:center;position:relative;z-index:1;
+}
+#board[data-still=false] .seoul a{transform-origin:left center}
+#board[data-pulling=true] .seoul{pointer-events:none}
+#board[data-quick=false] .board-grid{row-gap:24px;margin-top:22px}
+#board[data-quick=false] .board-cards{background:rgb(var(--water)/calc(var(--card-alpha)*.65));gap:2px}
+#board[data-quick=false] .board-grid h2{margin-bottom:9px}
+#board[data-quick=false] .board-grid .favorites:not([data-info="설명"]):not([data-size="크게"]) .board-cards{
+ grid-template-columns:repeat(min(var(--count),4),minmax(0,1fr));
+}
+@media(max-width:740px){
+ #board[data-quick=false] .board-grid section:not(.results,.board-history,[data-info="설명"],[data-size="크게"]):is([data-total="2"],[data-total="3"]) .board-cards{
+   grid-template-columns:repeat(var(--count),minmax(0,1fr));
+ }
+  #board[data-quick=false] .board-grid article:has(.launch){min-width:0}
+ #board[data-quick=false] .board-grid section:not(.results,.board-history,[data-info="설명"],[data-size="크게"]):is(.favorites,[data-total="2"],[data-total="3"]) article>svg{display:none}
+ #board[data-quick=false] .board-grid section:not(.results,.board-history,[data-info="설명"],[data-size="크게"]):is(.favorites,[data-total="2"],[data-total="3"]) .launch{
+   flex-direction:column;text-align:center;padding:13px 2px;gap:7px;word-break:keep-all;
+ }
+ #board[data-quick=false] .board-grid .favorites:not([data-info="설명"],[data-size="크게"]) strong{font-size:clamp(11px,3vw,14px)}
+}
+@media(min-width:741px){
+ #board[data-quick=false] .board-grid{column-gap:26px;row-gap:30px}
+}
+@media(max-height:620px) and (orientation:portrait){
+ #board[data-quick=false] .board-grid{row-gap:12px;margin-top:12px}
+ #board[data-quick=false] .board-grid h2{margin-bottom:4px}
+ #board[data-quick=false] .board-grid section[data-size="기본"]:not([data-info="설명"]) .board-cards .launch{
+   padding-block:7px;gap:4px;
+ }
 }
