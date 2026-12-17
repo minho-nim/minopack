@@ -17,8 +17,14 @@ export function toLocal(p: Point, l: Layer, w: number, h: number) {
     x = (p.x - 0.5 - l.x) * w,
     y = (p.y - 0.5 - l.y) * h;
   return {
-    x: 0.5 + ((x * Math.cos(a) + y * Math.sin(a)) * 100) / (l.scale * w),
-    y: 0.5 + ((y * Math.cos(a) - x * Math.sin(a)) * 100) / (l.scale * h),
+    x:
+      0.5 +
+      ((x * Math.cos(a) + y * Math.sin(a)) * 100) /
+        ((l.scale * w * (l.stretchX ?? 100)) / 100),
+    y:
+      0.5 +
+      ((y * Math.cos(a) - x * Math.sin(a)) * 100) /
+        ((l.scale * h * (l.stretchY ?? 100)) / 100),
   };
 }
 export function linked(a: Layer, b: Layer) {
@@ -50,7 +56,11 @@ export function transform(
     };
   });
 }
-export type Handle = { x: number; y: number; kind: "scale" | "rotate" };
+export type Handle = {
+  x: number;
+  y: number;
+  kind: "scale" | "rotate" | "stretchX" | "stretchY";
+};
 export function handles(
   c: HTMLCanvasElement,
   l: Layer,
@@ -113,6 +123,8 @@ export function handles(
     bw = right - left;
     bh = bottom - top;
   }
+  bw *= (l.stretchX ?? 100) / 100;
+  bh *= (l.stretchY ?? 100) / 100;
   const cx = (0.5 + l.x) * w,
     cy = (0.5 + l.y) * h;
   ctx.translate(cx, cy);
@@ -136,10 +148,21 @@ export function handles(
     [dx, dy],
     [-dx, dy],
     [0, -dy - 25 * px],
+    ...(l.kind !== "brush" && dx > 30 * px && dy > 22 * px
+      ? [
+          [dx, 0],
+          [0, dy],
+        ]
+      : []),
   ]) {
     const { x: tx, y: ty } = ctx.getTransform().transformPoint({ x: u, y: v });
-    result.push({ x: tx / w, y: ty / h, kind: u ? "scale" : "rotate" });
-    ctx.fillStyle = u ? "#115b67" : "#ed8b33";
+    result.push({
+      x: tx / w,
+      y: ty / h,
+      kind: v === 0 ? "stretchX" : u ? "scale" : v > 0 ? "stretchY" : "rotate",
+    });
+    ctx.fillStyle =
+      v === 0 || (!u && v > 0) ? "#008e89" : u ? "#115b67" : "#ed8b33";
     ctx.beginPath();
     ctx.arc(u, v, (u ? 5 : 7) * px, 0, Math.PI * 2);
     ctx.fill();

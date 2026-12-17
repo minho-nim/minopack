@@ -15,6 +15,9 @@ export type HistoryControls = {
 };
 const labels: Record<string, string> = {
   files: "파일 구성",
+  prefix: "일괄 파일 이름",
+  palette: "팔레트",
+  join: "이어붙이기 설정",
   file: "파일 변경",
   marks: "영역 편집",
   dpi: "해상도",

@@ -17,6 +17,24 @@ export const shortcuts = [
     title: "이미지 일괄 처리",
     hint: "여러 장의 크기와 저장 형식을 한 번에 바꾸고 ZIP으로 받아요.",
   },
+  {
+    path: "stitch",
+    mode: "image",
+    title: "이미지 이어붙이기",
+    hint: "목록 순서대로 사진을 가로 또는 세로로 이어 PNG로 저장해요.",
+  },
+  {
+    path: "colors",
+    mode: "image",
+    title: "색상 추출",
+    hint: "원본 사진을 눌러 색상 코드를 확인하고 복사해요.",
+  },
+  {
+    path: "watermark",
+    mode: "image",
+    title: "워터마크",
+    hint: "여러 장에 같은 문구를 넣고 위치와 투명도를 조절해요.",
+  },
 ];
 export const shortcut = (hash: string) =>
   shortcuts.find((item) => hash === "#/tools/" + item.path);

@@ -1,3 +1,5 @@
+import "./studio.css";
+import { PanelTop, Files } from "lucide-react";
 import { QuickMenu } from "./QuickMenu";
 import { exportSlot, useWorkflow } from "./workflow";
 import "./workflow.css";
@@ -183,6 +185,7 @@ export function Workspace({
       locked={!!pendingEdit}
     />
   );
+  const [panelWidth, setWidth] = useState(350);
   const [tall, setTall] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
@@ -238,6 +241,7 @@ export function Workspace({
   return (
     <div
       ref={root}
+      style={{ "--inspector-width": panelWidth + "px" } as React.CSSProperties}
       className="mp-work"
       data-file={!!fileTitle}
       data-active={active}
@@ -420,6 +424,48 @@ export function Workspace({
         id="mp-properties"
         data-tall={tall}
       >
+        <div className="studio-resize">
+          <div
+            role="separator"
+            aria-label="설정 패널 너비"
+            aria-orientation="vertical"
+            aria-valuemin={280}
+            aria-valuemax={420}
+            aria-valuenow={panelWidth}
+            tabIndex={0}
+            title="끌어서 설정 너비 조절 · 두 번 눌러 초기화"
+            onDoubleClick={() => setWidth(350)}
+            onKeyDown={(e) => {
+              if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key))
+                return;
+              e.preventDefault();
+              setWidth(
+                e.key === "Home"
+                  ? 280
+                  : e.key === "End"
+                    ? 420
+                    : Math.max(
+                        280,
+                        Math.min(
+                          420,
+                          panelWidth + (e.key === "ArrowLeft" ? 10 : -10),
+                        ),
+                      ),
+              );
+            }}
+            onPointerDown={(e) => {
+              if (e.button === 0)
+                e.currentTarget.setPointerCapture(e.pointerId);
+            }}
+            onPointerMove={(e) => {
+              if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+              const right = root.current!.getBoundingClientRect().right;
+              setWidth(
+                Math.round(Math.max(280, Math.min(420, right - e.clientX))),
+              );
+            }}
+          />
+        </div>
         <div ref={slot} className="mp-inspector" />
         {listInSettings && list}
         <h2>
@@ -442,6 +488,48 @@ export function Workspace({
         </h2>
         {children}
       </div>
+      {active && !pendingEdit && !expanded && (
+        <div className="studio-dock" role="group" aria-label="빠른 작업">
+          <button onClick={() => jumpTo("mp-stage")}>
+            <PanelTop />
+            작업
+          </button>
+          <button
+            aria-label="한 단계 취소"
+            disabled={!edits.canUndo}
+            onClick={edits.undo}
+          >
+            <Undo2 />
+            실행 취소
+          </button>
+          <button
+            aria-label="한 단계 복구"
+            disabled={!edits.canRedo}
+            onClick={edits.redo}
+          >
+            <Redo2 />
+            다시
+          </button>
+          {fileTitle && (
+            <button
+              onClick={() =>
+                root.current
+                  ?.querySelector<HTMLButtonElement>(
+                    ".desk-actions button[data-desk='파일']",
+                  )
+                  ?.click()
+              }
+            >
+              <Files />
+              파일함
+            </button>
+          )}
+          <button onClick={() => jumpTo("mp-properties")}>
+            <SlidersHorizontal />
+            설정
+          </button>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { ColorSample } from "./ColorSample";
+import type { JoinOptions } from "./Join";
 import { shortcut } from "./shortcuts";
 import type { Notes } from "./pdfInk";
 import { Shelf } from "./Shelf";
@@ -12,9 +14,9 @@ import { Sun, GripVertical } from "lucide-react";
 import { PhotoPanel, Privacy } from "./PhotoPanel";
 import { ResultBar, FileView, NextStep, size } from "./ResultBar";
 import { type Mark } from "./photo";
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { original } from "./effects";
-import { Presets, Editor } from "./Presets";
+import { Presets, Editor, Watermark } from "./Presets";
 import { Extract } from "./Extract";
 import { useDefaults, useRemember } from "./preferences";
 import { useEdits } from "./history";
@@ -103,14 +105,31 @@ export function Workbench({
   const [targetRow, targetFile] = useState<number>();
   const [ranges, setRanges] = useState<string[]>([]);
   const [format, choose] = useState(
-      quick === "heic-jpg"
-        ? "jpeg"
-        : transparent
-          ? "png"
-          : String(prefs.format ?? "jpeg"),
+      quick === "stitch"
+        ? "png"
+        : quick === "heic-jpg"
+          ? "jpeg"
+          : transparent
+            ? "png"
+            : String(prefs.format ?? "jpeg"),
     ),
     [quality, tune] = useState(Number(prefs.quality ?? 82)),
     [width, resize] = useState("");
+  const joining = quick === "stitch",
+    colors = quick === "colors";
+  const [join, arrange] = useState<JoinOptions>({
+    direction: "down",
+    gap: 0,
+    color: "#ffffff",
+  });
+  const [palette, setPalette] = useState<string[]>([]);
+  const paletteFile = useMemo(
+    () =>
+      new File([palette.join("\n")], "색상 팔레트.txt", { type: "text/plain" }),
+    [palette],
+  );
+  const cache = useRef<import("./convert").BatchCache>(new WeakMap());
+  const [prefix, renameBatch] = useState("");
   const [result, save] = useState<Awaited<ReturnType<typeof prepare>>>();
   const [error, fail] = useState(""),
     [busy, wait] = useState(false),
@@ -127,6 +146,9 @@ export function Workbench({
   const edits = useEdits(
     {
       files,
+      prefix,
+      join,
+      palette,
       marks,
       dpi,
       pageFormat,
@@ -149,7 +171,10 @@ export function Workbench({
     },
     (s) => {
       set(s.files);
-      bundle(s.asPdf);
+      setPalette(s.palette ?? []);
+      if (s.join) arrange(s.join);
+      renameBatch(s.prefix ?? "");
+      bundle(!joining && !colors && s.asPdf);
       mark(s.marks);
       resolution(s.dpi);
       exportAs(s.pageFormat);
@@ -163,7 +188,7 @@ export function Workbench({
       annotate(s.notes ?? {});
       setTurns(s.turns);
       configure(s.layout);
-      choose(s.format);
+      choose(joining ? "png" : s.format);
       setTarget(s.targetKB);
       tune(s.quality);
       resize(s.width);
@@ -179,7 +204,10 @@ export function Workbench({
   const validWidth =
     !width || (+width > 0 && +width <= 16000 && Number.isInteger(+width));
   const ready =
-    files.length >= (merge ? 2 : 1) && (!excel || !!layout.sheet) && validWidth;
+    !colors &&
+    files.length >= (merge ? 2 : 1) &&
+    (!excel || !!layout.sheet) &&
+    validWidth;
   useEffect(() => {
     if (!excel || !files.length) return;
     let active = true;
@@ -216,6 +244,9 @@ export function Workbench({
           files,
           {
             target,
+            prefix,
+            join: joining ? join : undefined,
+            cache: cache.current,
             marks,
             dpi,
             pageFormat,
@@ -257,6 +288,9 @@ export function Workbench({
     };
   }, [
     ready,
+    prefix,
+    join,
+    joining,
     asPdf,
     marks,
     attempt,
@@ -284,6 +318,9 @@ export function Workbench({
     changeView("결과");
     if (!next.length) {
       forget(mode);
+      setPalette([]);
+      renameBatch("");
+      cache.current = new WeakMap();
       offer(undefined);
       bundle(false);
       exportAs(outputType);
@@ -328,7 +365,7 @@ export function Workbench({
       offer(undefined);
       mark(new Map([[p.file, p.mark]]));
       setEffects(p.effects);
-      choose(p.format);
+      choose(joining ? "png" : p.format);
       tune(p.quality);
       resize(p.width ? String(p.width) : "");
       setTarget(p.targetKB);
@@ -343,7 +380,7 @@ export function Workbench({
     }
   }
   function load(items: File[]) {
-    if (pic && items.some((f) => /\.mino$/i.test(f.name))) {
+    if (pic && !colors && items.some((f) => /\.mino$/i.test(f.name))) {
       if (items.length !== 1)
         return warn("프로젝트는 한 번에 하나만 열 수 있어요.");
       void restoreProject(items[0]);
@@ -364,6 +401,8 @@ export function Workbench({
     )
       return warn("최대 30개, 합계 50MB까지 가능해요.");
     if (merge) setRanges(next.map((_, i) => (demo ? "" : (ranges[i] ?? ""))));
+    if (demo && quick === "watermark" && effects.stamp === "Mino")
+      setEffects({ ...effects, stamp: "" });
     isDemo(false);
     offer(undefined);
     change(next);
@@ -383,7 +422,11 @@ export function Workbench({
     pic &&
     ["레이어", "색 보정", "모자이크", "문서 스캔", "자르기"].includes(view);
   const source = files[index],
-    after = result?.items[index];
+    after = joining
+      ? result?.download
+      : result?.bySource
+        ? result.bySource[index]
+        : result?.items[index];
   const editPages = split && files[0];
   const output = (
     <>
@@ -440,6 +483,12 @@ export function Workbench({
                       );
                       return;
                     }
+                    if (
+                      demo &&
+                      quick === "watermark" &&
+                      effects.stamp === "Mino"
+                    )
+                      setEffects({ ...effects, stamp: "" });
                     isDemo(false);
                     offer(undefined);
                     setRanges([]);
@@ -454,12 +503,24 @@ export function Workbench({
           </div>
         )}
       </div>
+      {!!result?.failed?.length && !editing && (
+        <div className="batch-error" role="alert">
+          {result.failed.length}개 실패 · ZIP에는 성공한 {result.items.length}
+          개만 담았어요.{" "}
+          <button onClick={() => retry(attempt + 1)}>
+            실패한 사진 다시 시도
+          </button>
+        </div>
+      )}
       {result && !editing && !(excel && editPanel) && (
         <ResultBar
           file={result.download}
           summary={
             <>
-              {files.length > 1 && files.length + "개 · "}
+              {files.length > 1 &&
+                (result.failed?.length
+                  ? result.items.length + "/" + files.length
+                  : files.length) + "개 · "}
               {size(files.reduce((n, f) => n + f.size, 0))} →{" "}
               {size(result.download.size)}
             </>
@@ -522,6 +583,12 @@ export function Workbench({
         file={files[0]}
         edit={{ range, select, angles, rotate, notes, annotate, writing }}
       />
+    ) : colors && source ? (
+      <ColorSample
+        key={index}
+        file={source}
+        add={(c) => setPalette([...new Set([c, ...palette])].slice(0, 32))}
+      />
     ) : pic && source ? (
       <>
         {!editing && (
@@ -581,7 +648,13 @@ export function Workbench({
                   <figcaption>변환 후 · {size(after.size)}</figcaption>
                 </>
               ) : (
-                <figcaption>{busy ? "변환 중…" : "미리보기"}</figcaption>
+                <figcaption>
+                  {busy
+                    ? "변환 중…"
+                    : result?.failed?.includes(index)
+                      ? "이 사진은 변환하지 못했어요."
+                      : "미리보기"}
+                </figcaption>
               )}
             </figure>
           </div>
@@ -621,6 +694,7 @@ export function Workbench({
       layerEditor={view === "레이어"}
       tools={
         pic &&
+        !colors &&
         source &&
         !editing &&
         !error && (
@@ -702,11 +776,36 @@ export function Workbench({
           )}
         </>
       }
-      output={output}
+      settingsTitle={
+        colors ? "색상 팔레트" : joining ? "이어붙이기 설정" : undefined
+      }
+      output={
+        colors ? (
+          palette.length ? (
+            <ResultBar
+              file={paletteFile}
+              summary={palette.length + "색"}
+              text={palette.join("\n")}
+            >
+              <NextStep onClick={() => send("image", files)}>
+                사진 편집하기
+              </NextStep>
+            </ResultBar>
+          ) : null
+        ) : (
+          output
+        )
+      }
       edits={edits}
       active={!!files.length}
       example={async () => {
         const sample = await (await import("./examples")).examples(mode);
+        if (joining)
+          sample.push(
+            new File([sample[0]], "한강 풍경 2.png", { type: sample[0].type }),
+          );
+        if (quick === "watermark")
+          setEffects({ ...effects, stamp: effects.stamp || "Mino" });
         setRanges(sample.map(() => ""));
         change(sample);
         isDemo(true);
@@ -761,7 +860,7 @@ export function Workbench({
               type="file"
               multiple={multi}
               disabled={opening}
-              accept={pic ? accept + ",.mino" : accept}
+              accept={pic && !colors ? accept + ",.mino" : accept}
               onChange={(e) => {
                 load(Array.from(e.target.files ?? []));
                 e.target.value = "";
@@ -789,7 +888,7 @@ export function Workbench({
               {multi ? "30개 · 합계 " : ""}최대 50MB
             </small>
           </label>
-          {pic && !files.length && (
+          {pic && !colors && !files.length && (
             <>
               <Shelf restore={restoreProject} />
               <input
@@ -811,7 +910,7 @@ export function Workbench({
               </button>
             </>
           )}
-          {pic && !files.length && (
+          {pic && !colors && !files.length && (
             <button
               type="button"
               className="mp-action"
@@ -918,21 +1017,38 @@ export function Workbench({
                 </button>
               )}
               {pic ? (
-                <button
-                  disabled={editing}
-                  className="mp-name"
-                  aria-pressed={i === index}
-                  onClick={() => {
-                    changeView("결과");
-                    focus(i);
-                  }}
-                >
-                  {f.name}
-                </button>
+                <div className="batch-row">
+                  <button
+                    disabled={editing}
+                    className="mp-name"
+                    aria-pressed={i === index}
+                    onClick={() => {
+                      changeView(
+                        files.length > 1 && result?.bySource?.[i]
+                          ? "나란히"
+                          : "결과",
+                      );
+                      focus(i);
+                    }}
+                  >
+                    {f.name}
+                  </button>
+                  {result?.bySource && (
+                    <small>
+                      {result.bySource[i]
+                        ? size(f.size) +
+                          " → " +
+                          size(result.bySource[i]!.size) +
+                          " · " +
+                          result.bySource[i]!.name
+                        : "변환 실패 · 파일 확인 필요"}
+                    </small>
+                  )}
+                </div>
               ) : (
                 <span>{f.name}</span>
               )}
-              <small>{size(f.size)}</small>
+              {!result?.bySource && <small>{size(f.size)}</small>}
               {multi && (pic || files.length > 1) && (
                 <>
                   <button
@@ -985,10 +1101,89 @@ export function Workbench({
       }
     >
       {" "}
-      {pic && (
+      {colors && (
         <>
-          <div className="mp-options">
+          <small>최근 추가한 색상 32개까지 담을 수 있어요.</small>
+          {palette.map((c) => (
+            <div className="fine-tools" key={c}>
+              <span
+                style={{
+                  width: 30,
+                  height: 30,
+                  borderRadius: 5,
+                  background: c,
+                  border: "1px solid var(--line)",
+                }}
+              />
+              <code>{c}</code>
+              <button
+                aria-label={c + " 삭제"}
+                onClick={() => setPalette(palette.filter((v) => v !== c))}
+              >
+                삭제
+              </button>
+            </div>
+          ))}
+        </>
+      )}
+      {pic && !colors && (
+        <>
+          {quick === "watermark" && (
+            <Watermark value={effects} set={setEffects} />
+          )}
+          {joining && (
+            <div className="batch-options">
+              <label>
+                연결 방향
+                <select
+                  value={join.direction}
+                  onChange={(e) =>
+                    arrange({
+                      ...join,
+                      direction: e.target.value === "down" ? "down" : "across",
+                    })
+                  }
+                >
+                  <option value="down">세로</option>
+                  <option value="across">가로</option>
+                </select>
+              </label>
+              <label>
+                사진 간격 {join.gap}px
+                <input
+                  type="range"
+                  min="0"
+                  max="120"
+                  value={join.gap}
+                  onChange={(e) => arrange({ ...join, gap: +e.target.value })}
+                />
+              </label>
+              <label>
+                바탕색
+                <input
+                  type="color"
+                  value={join.color}
+                  onChange={(e) => arrange({ ...join, color: e.target.value })}
+                />
+              </label>
+              <small>
+                작은 사진의 폭이나 높이에 맞춰요. 결과는 PNG로 저장해요.
+              </small>
+            </div>
+          )}
+          {files.length > 1 && !asPdf && !joining && (
             <label>
+              일괄 파일 이름
+              <input
+                maxLength={60}
+                value={prefix}
+                placeholder="원본 이름 유지"
+                onChange={(e) => renameBatch(e.target.value)}
+              />
+            </label>
+          )}
+          <div className="mp-options">
+            <label hidden={joining}>
               저장 형식
               <select value={format} onChange={(e) => choose(e.target.value)}>
                 <option value="jpeg">JPG</option>
@@ -1041,12 +1236,12 @@ export function Workbench({
           )}
           <small>
             {target > 0 && "용량에 맞춰 품질을 자동 조절해요. "}여러 장은
-            ZIP으로 저장해요.
+            {joining ? "한 장으로 연결해요." : "ZIP으로 저장해요."}
             {format === "jpeg" && " 투명 배경은 흰색으로 바뀌어요."}
           </small>
         </>
       )}
-      {pic && (
+      {pic && !colors && (
         <>
           <Presets
             current={{
@@ -1062,7 +1257,7 @@ export function Workbench({
               numbered,
             }}
             apply={(r) => {
-              choose(r.format);
+              choose(joining ? "png" : r.format);
               resize(r.width);
               tune(r.quality);
               setTarget(r.targetKB);
@@ -1073,12 +1268,16 @@ export function Workbench({
                 turn: r.turn ?? 0,
                 mosaic: r.mosaic ?? "off",
               });
-              bundle(!!r.asPdf);
+              bundle(!joining && !!r.asPdf);
               setNumbered(!!r.numbered);
             }}
           />
           {source && <Privacy key={index + source.name} file={source} />}
-          <Editor value={effects} set={setEffects} />
+          <Editor
+            dedicated={quick === "watermark"}
+            value={effects}
+            set={setEffects}
+          />
         </>
       )}
       {split && (
@@ -1232,7 +1431,7 @@ export function Workbench({
           </label>
         </div>
       )}
-      {pic && (
+      {pic && !joining && !colors && (
         <label className="mp-check">
           <input
             type="checkbox"

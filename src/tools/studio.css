@@ -1,0 +1,190 @@
+.mp-tools .studio-dock,
+.mp-tools .studio-resize {
+  display: none;
+}
+@media (max-width: 760px) {
+  .mp-tools:has(.studio-dock) {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+  .mp-tools .studio-dock {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 18;
+    justify-content: center;
+    gap: 3px;
+    background: var(--paper);
+    border-top: 1px solid var(--line);
+    padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
+    box-shadow: 0 -3px 18px #0d38500f;
+  }
+  .mp-tools .studio-dock button {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 12px;
+    color: var(--ink);
+    min-height: 52px;
+    border-radius: 8px;
+    font-weight: 600;
+  }
+  .mp-tools .studio-dock button:last-child {
+    background: var(--mat);
+  }
+  .mp-tools .studio-dock svg {
+    width: 19px;
+    height: 19px;
+  }
+  .mp-tools .mp-work :is(button, input, a, textarea, select) {
+    scroll-margin-block: 68px 80px;
+  }
+  .mp-tools:has(input:focus, textarea:focus) .studio-dock {
+    display: none;
+  }
+}
+@media (min-width: 1000px) {
+  .mp-tools section:not(:has(.mp-wide-only[aria-expanded="false"])) .mp-work {
+    grid-template-columns: minmax(0, 1fr) var(--inspector-width, 350px);
+  }
+  .mp-tools .mp-work .mp-settings {
+    position: sticky;
+    align-self: start;
+    top: 66px;
+    max-height: calc(100dvh - 80px);
+    overflow: auto;
+    padding-right: 9px;
+    scrollbar-width: thin;
+  }
+  .mp-tools .studio-resize {
+    display: block;
+    position: sticky;
+    height: 0;
+    top: 0;
+    z-index: 3;
+  }
+  .studio-resize [role="separator"] {
+    position: absolute;
+    left: -22px;
+    top: 0;
+    width: 19px;
+    height: 132px;
+    display: grid;
+    place-items: center;
+    cursor: ew-resize;
+    touch-action: none;
+  }
+  .studio-resize [role="separator"]::before {
+    content: "";
+    width: 4px;
+    height: 52px;
+    border-radius: 8px;
+    background: var(--line);
+  }
+  .studio-resize [role="separator"]:is(:focus-visible, :hover)::before {
+    background: var(--ink);
+  }
+}
+.mp-work .batch-row {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.mp-tools .mp-work .batch-row small {
+  display: block;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  margin: 0 0 5px;
+}
+.mp-work .batch-row button {
+  text-align: left;
+}
+.mp-work .batch-error {
+  padding: 10px 0;
+  color: var(--ink);
+}
+.mp-tools .batch-options {
+  padding: 10px 0;
+  margin: 8px 0;
+  border-block: 1px solid var(--line);
+}
+.color-sample canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 54dvh;
+  margin: auto;
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+.mp-tools .color-sample .fine-tools {
+  justify-content: center;
+}
+.mp-tools .shape-edit {
+  width: 100%;
+  flex-basis: 100%;
+  font-size: 14px;
+}
+.mp-tools .shape-edit summary {
+  cursor: pointer;
+  padding: 8px 0;
+}
+.mp-tools .shape-edit label {
+  margin-top: 6px;
+}
+.mp-tools .batch-options input[type="color"] {
+  width: 100%;
+  height: 36px;
+}
+.mp-tools nav.mp-convert {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  justify-items: center;
+}
+@media (max-width: 480px) {
+  .mp-tools .mp-convert a {
+    font-size: 12px;
+    letter-spacing: -0.04em;
+  }
+}
+@media (max-width: 370px) {
+  .mp-tools nav.mp-convert {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.mp-tools .mp-settings label[hidden] {
+  display: none;
+}
+.sample-image {
+  position: relative;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: auto;
+}
+.sample-image i {
+  position: absolute;
+  pointer-events: none;
+  width: 15px;
+  height: 15px;
+  transform: translate(-50%, -50%);
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px #142e38,
+    inset 0 0 0 1px #142e38;
+}
+.mp-tools .batch-error button {
+  padding: 8px 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 13px;
+}
+.mp-tools .batch-options label {
+  display: block;
+}

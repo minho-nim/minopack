@@ -23,28 +23,101 @@ export function detect(image: HTMLImageElement) {
   const ctx = c.getContext("2d")!;
   ctx.drawImage(image, 0, 0, c.width, c.height);
   const pixels = ctx.getImageData(0, 0, c.width, c.height).data;
-  const score = [Infinity, Infinity, Infinity, Infinity],
-    out = frame.slice();
-  for (let i = 0; i < pixels.length; i += 4) {
-    if (
-      Math.min(pixels[i], pixels[i + 1], pixels[i + 2]) < 175 ||
-      pixels[i + 3] < 200
-    )
-      continue;
-    const x = ((i / 4) % c.width) / c.width,
-      y = Math.floor(i / 4 / c.width) / c.height;
-    frame.forEach((p, j) => {
-      const d = Math.abs(p.x - x) + Math.abs(p.y - y);
-      if (d < score[j]) {
-        score[j] = d;
-        out[j] = { x, y };
-      }
-    });
+  const w = c.width,
+    h = c.height;
+  const light = new Uint8Array(w * h);
+  let rim = 0,
+    count = 0;
+  for (let i = 0; i < light.length; i++) {
+    const k = i * 4;
+    light[i] =
+      pixels[k + 3] > 190
+        ? Math.min(pixels[k], pixels[k + 1], pixels[k + 2])
+        : 0;
+    if (i < w || i >= w * (h - 1) || i % w === 0 || i % w === w - 1) {
+      rim += light[i];
+      count++;
+    }
   }
-  return valid(out) && score.every(Number.isFinite) ? out : frame;
+  // Ignore isolated highlights and infer a paper boundary from the largest bright component.
+  const threshold = Math.min(215, Math.max(105, rim / count + 32));
+  const queue = new Int32Array(light.length);
+  let best = 0,
+    corners = frame;
+  for (let i = 0; i < light.length; i++) {
+    if (light[i] < threshold) continue;
+    let n = 1;
+    queue[0] = i;
+    light[i] = 0;
+    const out = frame.slice(),
+      score = frame.map(() => Infinity);
+    for (let k = 0; k < n; k++) {
+      const at = queue[k],
+        x = at % w,
+        y = Math.floor(at / w);
+      for (const v of [
+        x > 0 ? at - 1 : -1,
+        x < w - 1 ? at + 1 : -1,
+        at - w,
+        at + w,
+      ]) {
+        if (v >= 0 && v < light.length && light[v] >= threshold) {
+          queue[n++] = v;
+          light[v] = 0;
+        }
+      }
+      frame.forEach((p, j) => {
+        const d = Math.abs(p.x - x / w) + Math.abs(p.y - y / h);
+        if (d < score[j]) {
+          score[j] = d;
+          out[j] = { x: (x + p.x) / w, y: (y + p.y) / h };
+        }
+      });
+    }
+    if (n > best && n > w * h * 0.09 && valid(out)) {
+      best = n;
+      corners = out;
+    }
+  }
+  return corners;
+}
+// Estimate local paper brightness on a coarse grid. Interpolation avoids visible tile seams.
+function removeShade(a: Uint8ClampedArray, w: number, h: number) {
+  const step = Math.max(12, Math.round(Math.min(w, h) / 18));
+  const cols = Math.ceil(w / step),
+    rows = Math.ceil(h / step);
+  const levels = new Uint8Array(cols * rows);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4,
+        k = Math.floor(y / step) * cols + Math.floor(x / step);
+      levels[k] = Math.max(levels[k], (a[i] + 2 * a[i + 1] + a[i + 2]) / 4);
+    }
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const u = Math.max(0, x / step - 0.5),
+        v = Math.max(0, y / step - 0.5),
+        l = Math.floor(u),
+        t = Math.floor(v);
+      const r = Math.min(cols - 1, l + 1),
+        b = Math.min(rows - 1, t + 1);
+      const line = (row: number) =>
+        levels[row * cols + l] * (1 - u + l) + levels[row * cols + r] * (u - l);
+      const gain = Math.min(
+        1.85,
+        249 / Math.max(1, line(t) * (1 - v + t) + line(b) * (v - t)),
+      );
+      const i = (y * w + x) * 4;
+      for (let k = i; k < i + 3; k++) a[k] *= gain;
+    }
 }
 // Map a unit rectangle onto the selected quadrilateral using a homography.
-function straighten(c: Surface, points: Point[], mono: boolean) {
+function straighten(
+  c: Surface,
+  points: Point[],
+  mono: boolean,
+  lighten: boolean,
+) {
   if (!valid(points))
     throw Error("문서 모서리가 겹쳐요. 네 점을 다시 맞춰 주세요.");
   const w = c.width,
@@ -98,6 +171,7 @@ function straighten(c: Surface, points: Point[], mono: boolean) {
       }
       o[t + 3] = src[f + 3];
     }
+  if (lighten) removeShade(o, W, H);
   ctx.putImageData(dest, 0, 0);
 }
 export function marked(bitmap: ImageBitmap, m: Mark) {
@@ -132,7 +206,7 @@ export function marked(bitmap: ImageBitmap, m: Mark) {
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(mini, x * w, y * h, dx * w, dy * h);
   }
-  if (m.corners) straighten(c, m.corners, !!m.mono);
+  if (m.corners) straighten(c, m.corners, !!m.mono, !!m.lighten);
   else if (m.crop) {
     const { x, y, w: dx, h: dy } = m.crop;
     const cut = surface();

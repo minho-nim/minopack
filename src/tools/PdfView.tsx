@@ -245,6 +245,14 @@ export function PdfView({
               <small>끌어서 순서 변경 · Shift로 범위 선택</small>
             )}
           </div>
+          {many && <small>선택한 쪽을 다른 쪽 위로 끌면 함께 이동해요.</small>}
+          {hover !== undefined &&
+            drag.current !== null &&
+            hover !== drag.current && (
+              <small role="status">
+                {order[hover] + 1}쪽 {hover > drag.current ? "뒤" : "앞"}에 삽입
+              </small>
+            )}
           <div className="mp-thumbs">
             {order.slice(start, start + 6).map((page, i) => (
               <button
@@ -260,7 +268,7 @@ export function PdfView({
                   drag.current = start + i;
                 }}
                 onPointerMove={(e) => {
-                  if (many || drag.current == null) return;
+                  if (drag.current == null) return;
                   const target = document
                     .elementFromPoint(e.clientX, e.clientY)
                     ?.closest("[data-position]");
@@ -285,6 +293,18 @@ export function PdfView({
                     const to = Number(target.getAttribute("data-position"));
                     if (from !== to) {
                       if (!many) move(to - from, from);
+                      else if (
+                        chosen.includes(order[from]) &&
+                        !chosen.includes(order[to])
+                      ) {
+                        const group = order.filter((n) => chosen.includes(n));
+                        const rest = order.filter((n) => !chosen.includes(n));
+                        const dest =
+                          rest.indexOf(order[to]) + (to > from ? 1 : 0);
+                        rest.splice(dest, 0, ...group);
+                        edit.select(rest.map((i) => i + 1).join(", "));
+                        focus(dest);
+                      }
                     } else choose(to, e);
                   }
                 }}

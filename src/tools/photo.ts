@@ -6,6 +6,7 @@ export type Mark = {
   mask?: Box;
   corners?: Point[];
   mono?: boolean;
+  lighten?: boolean;
 };
 export const heic = (file: File) =>
   /\.hei[cf]$/i.test(file.name) || /^image\/hei[cf]/.test(file.type);

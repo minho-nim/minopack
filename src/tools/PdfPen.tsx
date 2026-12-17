@@ -89,6 +89,8 @@ export function PdfPen({
   const sheet = useRef<HTMLCanvasElement>(null),
     overlay = useRef<HTMLCanvasElement>(null);
   const drag = useRef<{ id: number; line: Note } | null>(null);
+  const [direct, selectDirect] = useState(false);
+  const [placing, place] = useState(false);
   const [chosen, pick] = useState(-1);
   useEffect(() => {
     pick(-1);
@@ -100,14 +102,38 @@ export function PdfPen({
     x: number;
     y: number;
     items: Note[];
+    active: number;
   } | null>(null);
   const selected = notes[chosen];
   const rotation = page?.rotation ?? 0;
-  const group = selected?.stamp;
-  const members = notes.flatMap((n, i) =>
-    i === chosen || (group && n.stamp === group) ? [i] : [],
-  );
-  function changeSelection(scale: number, dx = 0, dy = 0) {
+
+  function indexes(active: number) {
+    const group = notes[active]?.stamp;
+    return notes.flatMap((n, i) =>
+      i === active || (group && group === n.stamp) ? [i] : [],
+    );
+  }
+  const members = indexes(chosen);
+  function hit(c: HTMLCanvasElement, p: { x: number; y: number }) {
+    const tmp = document.createElement("canvas");
+    tmp.width = 480;
+    tmp.height = Math.round((480 * c.height) / c.width);
+    const ctx = tmp.getContext("2d", { willReadFrequently: true })!;
+    const r = Math.ceil((8 * tmp.width) / c.getBoundingClientRect().width);
+    for (let i = notes.length - 1; i >= 0; i--) {
+      paintNotes(tmp, [notes[i]], rotation);
+      const data = ctx.getImageData(
+        p.x * tmp.width - r,
+        p.y * tmp.height - r,
+        2 * r + 1,
+        2 * r + 1,
+      ).data;
+      for (let j = 3; j < data.length; j += 4) if (data[j] > 10) return i;
+    }
+    return -1;
+  }
+  function changeSelection(scale: number, dx = 0, dy = 0, active = chosen) {
+    const members = indexes(active);
     const result = transformNotes(
       members.map((i) => orient(notes[i], rotation)),
       scale,
@@ -168,11 +194,15 @@ export function PdfPen({
         {modes.map(([name, Icon]) => (
           <button
             key={name}
-            aria-pressed={!selected && !pan && name === kind}
+            aria-pressed={
+              !placing && !direct && !selected && !pan && name === kind
+            }
             onClick={() => {
               toggle(false);
               pick(-1);
               choose(name);
+              selectDirect(false);
+              place(false);
             }}
           >
             <Icon size={16} />
@@ -180,12 +210,25 @@ export function PdfPen({
           </button>
         ))}
       </div>
-      {!!notes.length && (
+      {(!!notes.length || direct) && (
         <div className="fine-tools">
+          <button
+            aria-pressed={direct}
+            onClick={() => {
+              toggle(false);
+              selectDirect(!direct);
+              place(false);
+              pick(-1);
+            }}
+          >
+            직접 선택
+          </button>
           <select
             aria-label="필기 선택"
             value={selected ? chosen : -1}
             onChange={(e) => {
+              selectDirect(false);
+              place(false);
               pick(+e.target.value);
               toggle(false);
             }}
@@ -223,10 +266,16 @@ export function PdfPen({
           )}
         </div>
       )}
-      {selected && (
-        <small>페이지 위를 드래그하면 선택한 필기가 이동해요.</small>
+      {placing ? (
+        <small>서명을 넣을 위치를 누르세요.</small>
+      ) : direct ? (
+        <small>필기를 누른 채 끌어 위치를 바꾸세요.</small>
+      ) : (
+        selected && (
+          <small>페이지 위를 드래그하면 선택한 필기가 이동해요.</small>
+        )
       )}
-      {!selected && typing && (
+      {!placing && !direct && !selected && typing && (
         <input
           ref={input}
           aria-label="넣을 내용"
@@ -323,12 +372,49 @@ export function PdfPen({
               style={{ pointerEvents: pan ? "none" : "auto" }}
               onPointerDown={(e) => {
                 if (e.button !== 0 || drag.current || moving.current) return;
-                if (selected) {
+                if (placing && saved) {
+                  const p = point(e),
+                    stamp = crypto.randomUUID();
+                  const group = saved.map((n) => ({
+                    ...orient(n, rotation),
+                    stamp,
+                  }));
+                  let l = 1,
+                    r = 0,
+                    t = 1,
+                    b = 0;
+                  for (const n of group)
+                    for (const v of n.points) {
+                      l = Math.min(l, v.x);
+                      r = Math.max(r, v.x);
+                      t = Math.min(t, v.y);
+                      b = Math.max(b, v.y);
+                    }
+                  update([
+                    ...notes,
+                    ...transformNotes(
+                      group,
+                      1,
+                      p.x - (l + r) / 2,
+                      p.y - (t + b) / 2,
+                    ),
+                  ]);
+                  pick(notes.length);
+                  place(false);
+                  return;
+                }
+                if (direct || selected) {
+                  const active = direct
+                    ? hit(e.currentTarget, point(e))
+                    : chosen;
+                  pick(active);
+                  if (active < 0) return;
                   e.currentTarget.setPointerCapture(e.pointerId);
                   moving.current = {
                     id: e.pointerId,
                     ...point(e),
                     items: notes,
+                    active,
                   };
                   return;
                 }
@@ -352,7 +438,7 @@ export function PdfPen({
                 if (moving.current?.id === e.pointerId) {
                   const p = point(e),
                     m = moving.current;
-                  m.items = changeSelection(1, p.x - m.x, p.y - m.y);
+                  m.items = changeSelection(1, p.x - m.x, p.y - m.y, m.active);
                   paintNotes(e.currentTarget, m.items, rotation);
                   return;
                 }
@@ -404,6 +490,8 @@ export function PdfPen({
             <button
               disabled={!page}
               onClick={() => {
+                selectDirect(false);
+                place(false);
                 const stamp = crypto.randomUUID();
                 update([
                   ...notes,
@@ -416,7 +504,19 @@ export function PdfPen({
               서명 붙여넣기
             </button>
             <button
+              aria-pressed={placing}
               onClick={() => {
+                place(!placing);
+                selectDirect(false);
+                pick(-1);
+                toggle(false);
+              }}
+            >
+              위치 지정
+            </button>
+            <button
+              onClick={() => {
+                place(false);
                 signatures.delete(file);
                 remember(undefined);
               }}

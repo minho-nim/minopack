@@ -63,7 +63,14 @@ export type Layout = {
   margin: number;
   repeat: boolean;
 };
+export type BatchCache = WeakMap<
+  File,
+  { key: string; mark?: Mark; blob: Blob }
+>;
 type Settings = {
+  join?: import("./Join").JoinOptions;
+  cache?: BatchCache;
+  prefix?: string;
   asPdf: boolean;
   effects: Effects;
   marks: Map<File, Mark>;
@@ -89,7 +96,12 @@ export async function prepare(
   settings: Settings,
   signal: AbortSignal,
   progress: (n: number, total: number) => void = () => {},
-): Promise<{ items: File[]; download: File }> {
+): Promise<{
+  items: File[];
+  download: File;
+  bySource?: (File | undefined)[];
+  failed?: number[];
+}> {
   const { format, width, quality, layout, range, angles } = settings;
   const base = (file: File) =>
     file.name
@@ -98,26 +110,66 @@ export async function prepare(
       .replace(/[\\/:*?"<>|]/g, "_");
   if (mode === "image") {
     const items: File[] = [];
-    for (const file of files) {
+    const key = JSON.stringify([
+      format,
+      width,
+      quality,
+      settings.target,
+      settings.effects,
+    ]);
+    const bySource: (File | undefined)[] = [],
+      failed: number[] = [];
+    const prefix = (settings.prefix ?? "")
+      .trim()
+      .replace(/[\\/:*?"<>|\x00-\x1f]/g, "_")
+      .replace(/^[. ]+/, "");
+    for (const [index, file] of files.entries()) {
       signal.throwIfAborted();
-      const blob = await image(
-        file,
-        "image/" + format,
-        width,
-        settings.target ? 1 : quality / 100,
-        settings.target * 1024,
-        signal,
-        settings.effects,
-        settings.marks.get(file),
+      const mark = settings.marks.get(file);
+      const cached = settings.cache?.get(file);
+      try {
+        const blob =
+          cached?.key === key && cached.mark === mark
+            ? cached.blob
+            : await image(
+                file,
+                "image/" + format,
+                width,
+                settings.target ? 1 : quality / 100,
+                settings.target * 1024,
+                signal,
+                settings.effects,
+                mark,
+              );
+        signal.throwIfAborted();
+        settings.cache?.set(file, { key, mark, blob });
+        const seq = String(index + 1).padStart(2, "0");
+        const stem =
+          files.length > 1 && prefix
+            ? prefix + "-" + seq
+            : (files.length > 1 ? seq + "-" : "") + base(file) + "-mino";
+        const out = new File(
+          [blob],
+          stem + "." + (format === "jpeg" ? "jpg" : format),
+          { type: blob.type },
+        );
+        bySource[index] = out;
+        items.push(out);
+      } catch (error) {
+        signal.throwIfAborted();
+        if (files.length === 1 || settings.asPdf || settings.join) throw error;
+        failed.push(index);
+      }
+      progress(index + 1, files.length);
+    }
+    if (!items.length)
+      throw Error(
+        "변환할 수 있는 사진이 없어요. 파일 형식을 확인하고 다시 시도하세요.",
       );
-      progress(items.length + 1, files.length);
-      const prefix =
-        files.length === 1
-          ? ""
-          : String(items.length + 1).padStart(2, "0") + "-";
-      const name =
-        prefix + base(file) + "-mino." + (format === "jpeg" ? "jpg" : format);
-      items.push(new File([blob], name, { type: blob.type }));
+    if (settings.join) {
+      const { joinImages } = await import("./Join");
+      const download = await joinImages(items, settings.join, signal);
+      return { items: [download], download };
     }
     if (settings.asPdf) {
       const pdf = await prepare(
@@ -129,12 +181,14 @@ export async function prepare(
       );
       return { items, download: pdf.download };
     }
-    if (items.length === 1) return { items, download: items[0] };
+    if (files.length === 1) return { items, download: items[0] };
     const { default: Zip } = await import("jszip");
     const zip = new Zip();
     for (const file of items) zip.file(file.name, file);
     return {
       items,
+      bySource,
+      failed,
       download: new File(
         [await zip.generateAsync({ type: "blob" })],
         "minopack.zip",

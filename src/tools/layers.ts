@@ -7,6 +7,12 @@ export type Stroke = { points: Point[]; width: number; color: string };
 export type Layer = {
   kind: Kind;
   angle?: number;
+  stretchX?: number;
+  stretchY?: number;
+  rounding?: number;
+  border?: number;
+  borderColor?: string;
+  hollow?: boolean;
   group?: number;
   font?: (typeof fonts)[number];
   bold?: boolean;
@@ -69,7 +75,10 @@ function draw(
   const unit = Math.min(w, h);
   ctx.translate((0.5 + l.x) * w, (0.5 + l.y) * h);
   ctx.rotate(radians(l));
-  ctx.scale(l.scale / 100, l.scale / 100);
+  ctx.scale(
+    (l.scale * (l.stretchX ?? 100)) / 10000,
+    (l.scale * (l.stretchY ?? 100)) / 10000,
+  );
   ctx.translate(-w / 2, -h / 2);
   ctx.fillStyle = l.color;
   switch (l.kind) {
@@ -123,12 +132,24 @@ function draw(
       break;
     }
     case "rect":
-      ctx.fillRect(w * 0.32, h * 0.39, w * 0.36, h * 0.22);
-      break;
     case "ellipse":
       ctx.beginPath();
-      ctx.ellipse(w / 2, h / 2, w * 0.17, h * 0.13, 0, 0, Math.PI * 2);
-      ctx.fill();
+      if (l.kind === "ellipse")
+        ctx.ellipse(w / 2, h / 2, w * 0.17, h * 0.13, 0, 0, Math.PI * 2);
+      else
+        ctx.roundRect(
+          w * 0.32,
+          h * 0.39,
+          w * 0.36,
+          h * 0.22,
+          (Math.min(w * 0.18, h * 0.11) * (l.rounding ?? 0)) / 100,
+        );
+      if (picking || !l.hollow) ctx.fill();
+      if (l.border || l.hollow) {
+        ctx.lineWidth = (unit * (l.border || 2)) / 500;
+        ctx.strokeStyle = l.borderColor ?? "#183848";
+        ctx.stroke();
+      }
       break;
     case "brush":
       for (const line of l.lines) stroke(ctx, line, w, h);

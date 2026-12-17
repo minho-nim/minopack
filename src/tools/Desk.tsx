@@ -241,7 +241,12 @@ export function DeskActions({
     <>
       <div className="desk-actions">
         {items.map(([name, Icon]) => (
-          <button key={name} aria-haspopup="dialog" onClick={() => show(name)}>
+          <button
+            key={name}
+            data-desk={name}
+            aria-haspopup="dialog"
+            onClick={() => show(name)}
+          >
             <Icon />
             {name}
             {name === "자동 복구" && (

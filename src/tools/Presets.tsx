@@ -111,9 +111,11 @@ export function Presets({
   );
 }
 export function Editor({
+  dedicated,
   value,
   set,
 }: {
+  dedicated?: boolean;
   value: Effects;
   set: (e: Effects) => void;
 }) {
@@ -148,18 +150,78 @@ export function Editor({
           ))}
         </select>
       </label>
+      {!dedicated && <Watermark value={value} set={set} />}
+      <button onClick={() => set(original)}>편집 초기화</button>
+    </details>
+  );
+}
+
+export function Watermark({
+  value,
+  set,
+}: {
+  value: Effects;
+  set: (e: Effects) => void;
+}) {
+  return (
+    <div className="batch-options">
       <label>
         워터마크
         <input
           type="text"
           maxLength={60}
-          placeholder="오른쪽 아래에 표시할 문구"
+          placeholder="사진에 넣을 문구"
           value={value.stamp}
           spellCheck={false}
           onChange={(e) => set({ ...value, stamp: e.target.value })}
         />
       </label>
-      <button onClick={() => set(original)}>편집 초기화</button>
-    </details>
+      <label>
+        문구 위치
+        <select
+          value={value.stampPlace ?? "br"}
+          onChange={(e) => set({ ...value, stampPlace: e.target.value })}
+        >
+          {["tl", "tr", "center", "bl", "br"].map((v, i) => (
+            <option key={v} value={v}>
+              {
+                ["왼쪽 위", "오른쪽 위", "가운데", "왼쪽 아래", "오른쪽 아래"][
+                  i
+                ]
+              }
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        문구 색
+        <input
+          type="color"
+          value={value.stampColor ?? "#ffffff"}
+          onChange={(e) => set({ ...value, stampColor: e.target.value })}
+        />
+      </label>
+      <label>
+        문구 크기 {value.stampSize ?? 5.3}%
+        <input
+          type="range"
+          min="1"
+          max="20"
+          step=".1"
+          value={value.stampSize ?? 5.3}
+          onChange={(e) => set({ ...value, stampSize: +e.target.value })}
+        />
+      </label>
+      <label>
+        문구 불투명도 {value.stampOpacity ?? 90}%
+        <input
+          type="range"
+          min="1"
+          max="100"
+          value={value.stampOpacity ?? 90}
+          onChange={(e) => set({ ...value, stampOpacity: +e.target.value })}
+        />
+      </label>
+    </div>
   );
 }

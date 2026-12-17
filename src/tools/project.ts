@@ -41,7 +41,11 @@ function validate({
       [0, 90, 180, 270].includes(effects.turn) &&
       ["off", "top", "bottom", "middle", "all"].includes(effects.mosaic) &&
       typeof effects.stamp === "string" &&
-      effects.stamp.length <= 60,
+      effects.stamp.length <= 60 &&
+      color(effects.stampColor ?? "#ffffff") &&
+      range(effects.stampSize ?? 5, 1, 20) &&
+      range(effects.stampOpacity ?? 90, 1, 100) &&
+      ["tl", "tr", "center", "bl", "br"].includes(effects.stampPlace ?? "br"),
   );
   const t = effects.tone;
   check(
@@ -86,6 +90,11 @@ function validate({
       range(l.x, -100, 100) &&
         range(l.y, -100, 100) &&
         range(l.angle ?? 0, -180, 180) &&
+        range(l.stretchX ?? 100, 10, 300) &&
+        range(l.stretchY ?? 100, 10, 300) &&
+        range(l.rounding ?? 0, 0, 100) &&
+        range(l.border ?? 0, 0, 20) &&
+        color(l.borderColor ?? "#183848") &&
         range(l.scale, 10, 300) &&
         range(l.alpha, 0, 100),
     );

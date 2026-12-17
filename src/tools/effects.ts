@@ -7,7 +7,12 @@ export const original = {
   stamp: "",
   tone: neutral,
 };
-export type Effects = typeof original;
+export type Effects = typeof original & {
+  stampSize?: number;
+  stampOpacity?: number;
+  stampPlace?: string;
+  stampColor?: string;
+};
 export function paint(
   bitmap: ImageBitmap | Surface,
   canvas: Surface,
@@ -59,13 +64,32 @@ export function paint(
     ctx.drawImage(mini, 0, top, x, height);
   }
   if (e.stamp.trim()) {
-    const size = Math.max(1, Math.round(Math.min(x, y) * 0.053));
+    ctx.save();
+    const place = e.stampPlace ?? "br",
+      center = place === "center";
+    ctx.globalAlpha = (e.stampOpacity ?? 90) / 100;
+    const size = Math.max(
+      1,
+      Math.round((Math.min(x, y) * (e.stampSize ?? 5.3)) / 100),
+    );
     ctx.font = "600 " + size + "px sans-serif";
-    ctx.textAlign = "right";
+    ctx.textAlign = center ? "center" : place.endsWith("l") ? "left" : "right";
+    ctx.textBaseline = center
+      ? "middle"
+      : place.startsWith("t")
+        ? "top"
+        : "bottom";
     ctx.shadowColor = "#000";
     ctx.shadowBlur = size / 5;
-    ctx.fillStyle = "#ffffffe6";
-    ctx.fillText(e.stamp, x - size * 0.65, y - size * 0.65, x * 0.9);
+    ctx.fillStyle = e.stampColor ?? "#ffffff";
+    const pad = size * 0.45;
+    ctx.fillText(
+      e.stamp,
+      center ? x / 2 : place.endsWith("l") ? pad : x - pad,
+      center ? y / 2 : place.startsWith("t") ? pad : y - pad,
+      x - pad * 2,
+    );
+    ctx.restore();
   }
   grade(ctx, e.tone);
 }

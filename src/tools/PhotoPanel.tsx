@@ -186,7 +186,18 @@ export function PhotoPanel({
           : "드래그해 선택하고 안쪽을 끌어 이동하거나 모서리로 크기를 조절하세요."}
       </small>
       <div className="mp-sheet">
-        <img ref={img} src={src} draggable={false} alt="편집할 원본" />
+        <img
+          ref={img}
+          onLoad={(e) => {
+            if (scan && !draft.corners && src) {
+              const corners = detect(e.currentTarget);
+              set({ ...draft, crop: undefined, corners });
+            }
+          }}
+          src={src}
+          draggable={false}
+          alt="편집할 원본"
+        />
         <svg
           tabIndex={0}
           role="group"
@@ -364,6 +375,19 @@ export function PhotoPanel({
             />{" "}
             흑백 보정
           </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={!!draft.lighten}
+              onChange={(e) => set({ ...draft, lighten: e.target.checked })}
+            />{" "}
+            그림자 완화
+          </label>
+          <small>
+            {corners === frame
+              ? "경계를 찾지 못했어요. 네 점을 직접 맞춰 주세요."
+              : "문서 모서리가 맞는지 확인하세요."}
+          </small>
         </>
       )}
       {scan && !ok && <small>점이 겹치지 않도록 모서리를 조정하세요.</small>}

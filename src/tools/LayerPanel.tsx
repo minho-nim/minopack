@@ -52,7 +52,7 @@ const tools = [
 ] as const;
 type Snapshot = { stack: Layer[]; index: number };
 type Gesture = {
-  handle?: "scale" | "rotate";
+  handle?: Handle["kind"];
   id: number;
   start: Point;
   initial: Layer;
@@ -478,7 +478,26 @@ export function LayerPanel({
       ];
       const [x, y] = relative(p),
         [u, v] = relative(g.start);
-      if (g.handle === "rotate") {
+      if (g.handle === "stretchX" || g.handle === "stretchY") {
+        const a = ((l.angle ?? 0) * Math.PI) / 180;
+        const axis = (x: number, y: number) =>
+          g.handle === "stretchX"
+            ? x * Math.cos(a) + y * Math.sin(a)
+            : y * Math.cos(a) - x * Math.sin(a);
+        l = {
+          ...l,
+          [g.handle]: Math.max(
+            10,
+            Math.min(
+              300,
+              Math.round(
+                ((l[g.handle] ?? 100) * Math.abs(axis(x, y))) /
+                  Math.max(1, Math.abs(axis(u, v))),
+              ),
+            ),
+          ),
+        };
+      } else if (g.handle === "rotate") {
         let angle =
           (((l.angle ?? 0) +
             Math.round(
@@ -506,8 +525,31 @@ export function LayerPanel({
     } else {
       const rect = e.currentTarget.getBoundingClientRect();
       const align = (n: number, px: number, j: number) => {
+        const anchors = (layer: Layer) => {
+          if (!["rect", "ellipse"].includes(layer.kind)) return [0];
+          const a = ((layer.angle ?? 0) * Math.PI) / 180;
+          const w =
+            (rect.width *
+              (layer.kind === "rect" ? 0.18 : 0.17) *
+              (layer.stretchX ?? 100)) /
+            100;
+          const h =
+            (rect.height *
+              (layer.kind === "rect" ? 0.11 : 0.13) *
+              (layer.stretchY ?? 100)) /
+            100;
+          const x = w * Math.abs(j ? Math.sin(a) : Math.cos(a)),
+            y = h * Math.abs(j ? Math.cos(a) : Math.sin(a));
+          const d =
+            ((layer.kind === "rect" ? x + y : Math.hypot(x, y)) * layer.scale) /
+            100 /
+            px;
+          return [0, -d, d];
+        };
         const candidates = [
           0,
+          -0.5,
+          0.5,
           ...stack.flatMap((v, i) =>
             !i ||
             !v.visible ||
@@ -516,17 +558,23 @@ export function LayerPanel({
             checked.includes(i) ||
             v.kind === "brush"
               ? []
-              : [j ? v.y : v.x],
+              : anchors(v).map((d) => (j ? v.y : v.x) + d),
           ),
         ];
-        const nearest = candidates.reduce((a, b) =>
-          Math.abs(n - a) <= Math.abs(n - b) ? a : b,
-        );
-        guide.current[j] =
-          snap && !e.altKey && Math.abs((n - nearest) * px) < 7
-            ? nearest
-            : null;
-        return guide.current[j] ?? Math.max(-0.5, Math.min(0.5, n));
+        let best = 7,
+          pos = n;
+        guide.current[j] = null;
+        if (snap && !e.altKey)
+          for (const offset of anchors(g.initial))
+            for (const dest of candidates) {
+              const delta = Math.abs(n + offset - dest) * px;
+              if (delta < best && Math.abs(dest - offset) <= 0.5) {
+                best = delta;
+                pos = dest - offset;
+                guide.current[j] = dest;
+              }
+            }
+        return Math.max(-0.5, Math.min(0.5, pos));
       };
       l = {
         ...l,
@@ -877,6 +925,94 @@ export function LayerPanel({
             </label>
             {index > 0 && mode === "move" && (
               <>
+                {selected.kind !== "brush" && (
+                  <details className="shape-edit">
+                    <summary>
+                      자유 변형
+                      {["rect", "ellipse"].includes(selected.kind)
+                        ? " · 도형 스타일"
+                        : ""}
+                    </summary>
+                    {(["stretchX", "stretchY"] as const).map((k) => (
+                      <label key={k}>
+                        {k === "stretchX" ? "너비" : "높이"}
+                        <input
+                          aria-label={
+                            k === "stretchX" ? "레이어 너비" : "레이어 높이"
+                          }
+                          disabled={locked || linkedLock}
+                          type="range"
+                          min="10"
+                          max="300"
+                          value={selected[k] ?? 100}
+                          onChange={(e) => patch({ [k]: +e.target.value }, k)}
+                        />
+                        {selected[k] ?? 100}%
+                      </label>
+                    ))}
+                    {["rect", "ellipse"].includes(selected.kind) && (
+                      <>
+                        {selected.kind === "rect" && (
+                          <label>
+                            모서리
+                            <input
+                              type="range"
+                              disabled={locked}
+                              value={selected.rounding ?? 0}
+                              onChange={(e) =>
+                                patch({ rounding: +e.target.value }, "rounding")
+                              }
+                            />
+                          </label>
+                        )}
+                        <label>
+                          선 두께
+                          <input
+                            type="range"
+                            min="0"
+                            max="20"
+                            disabled={locked}
+                            value={selected.border ?? 0}
+                            onChange={(e) =>
+                              patch({ border: +e.target.value }, "border")
+                            }
+                          />
+                        </label>
+                        <label>
+                          선 색
+                          <input
+                            type="color"
+                            disabled={locked}
+                            value={selected.borderColor ?? "#183848"}
+                            onChange={(e) =>
+                              patch(
+                                { borderColor: e.target.value },
+                                "borderColor",
+                              )
+                            }
+                          />
+                        </label>
+                        <label>
+                          <input
+                            type="checkbox"
+                            disabled={locked}
+                            checked={!!selected.hollow}
+                            onChange={(e) =>
+                              patch({ hollow: e.target.checked })
+                            }
+                          />
+                          채우기 없음
+                        </label>
+                      </>
+                    )}
+                    <button
+                      disabled={locked || linkedLock}
+                      onClick={() => patch({ stretchX: 100, stretchY: 100 })}
+                    >
+                      비율 복원
+                    </button>
+                  </details>
+                )}
                 <label>
                   회전
                   <input
