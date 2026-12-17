@@ -21,7 +21,6 @@ import {
   SlidersHorizontal,
   Eye,
   Play,
-  RotateCcw,
 } from "lucide-react";
 
 import "./workspace.css";
@@ -186,6 +185,14 @@ export function Workspace({
       sources={sources}
       results={results}
       locked={!!pendingEdit}
+      onClear={
+        active
+          ? () => {
+              setError(false);
+              reset();
+            }
+          : undefined
+      }
     />
   );
   const [panelWidth, setWidth] = useState(350);
@@ -265,31 +272,17 @@ export function Workspace({
             {input}
           </fieldset>
         ) : (
-          <h2>
+          <h2 className={!active && fileTitle ? "mp-quiet" : undefined}>
             <Eye />
             {fileTitle || "작업 미리보기"}
           </h2>
         )}
 
         {pendingEdit && <strong className="mp-edit-title">{status}</strong>}
-        {!active ? (
+        {!active && (
           <button disabled={loading} onClick={show}>
             <Play />
             {loading ? "준비 중…" : "예제로 미리보기"}
-          </button>
-        ) : (
-          <button
-            className="mp-reset"
-            title="비우기"
-            aria-label="비우기"
-            disabled={pendingEdit}
-            onClick={() => {
-              setError(false);
-              reset();
-            }}
-          >
-            <RotateCcw />
-            <span>비우기</span>
           </button>
         )}
         {desk}

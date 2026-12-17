@@ -69,7 +69,7 @@ with sync_playwright() as p:
   edit()
   assert q.locator(".ly-row").count()==3
   click("취소")
-  click("비우기")
+  q.get_by_label("작업 메뉴").first.click();click("작업 비우기")
   q.locator('.mp-drop input').set_input_files(sample(800,500,"blue"))
   edit()
   click("마스크")

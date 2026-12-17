@@ -83,12 +83,14 @@ function ShareFile({ file }: { file: File }) {
     <button
       type="button"
       className="mp-share"
+      aria-label="공유"
+      title="공유"
       onClick={() => {
         navigator.share({ files: [shared] }).catch(() => {});
       }}
     >
       <Share2 aria-hidden="true" />
-      공유
+      <span>공유</span>
     </button>
   );
 }

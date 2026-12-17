@@ -1,7 +1,7 @@
 import { PdfPen, inheritSignatures } from "./PdfPen";
 import { paintNotes, type Notes } from "./pdfInk";
 import { useState, useEffect, useRef } from "react";
-import { ArrowLeft, ArrowRight, RotateCw, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Plus, RotateCw, Trash2 } from "lucide-react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { pages } from "./pages.mjs";
 
@@ -103,6 +103,7 @@ export function PdfView({
   const [hover, over] = useState<number>();
   const after = useRef(0);
   const input = useRef<HTMLInputElement>(null);
+  const tail = useRef<HTMLInputElement>(null);
   const [adding, working] = useState(false),
     [issue, fail] = useState("");
   const [pos, focus] = useState(0);
@@ -463,6 +464,30 @@ export function PdfView({
                 {page + 1}쪽
               </button>
             ))}
+            {!many && start + groupSize >= order.length && (
+              <button
+                type="button"
+                className="pdf-add-tile"
+                disabled={adding}
+                onClick={() => tail.current?.click()}
+              >
+                <Plus size={18} aria-hidden="true" />
+                PDF 추가
+                <input
+                  hidden
+                  aria-label="끝에 붙일 PDF"
+                  ref={tail}
+                  type="file"
+                  accept=".pdf"
+                  onClick={(e) => e.stopPropagation()}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void insert(f, order.length);
+                    e.target.value = "";
+                  }}
+                />
+              </button>
+            )}
           </div>
           <div className="mp-actions">
             {!many && (
