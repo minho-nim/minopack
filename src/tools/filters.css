@@ -1,0 +1,175 @@
+.filter-frame {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: auto;
+  border-radius: 7px;
+  overflow: hidden;
+}
+.mp-tools .filter-frame canvas {
+  max-height: 43dvh;
+  width: auto;
+  height: auto;
+}
+.filter-frame > span {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  background: white;
+  box-shadow: 0 0 3px #162c3f66;
+  transform: translateX(-50%);
+}
+.filter-frame b {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: #102936cc;
+  color: white;
+}
+.filter-frame b + b {
+  left: auto;
+  right: 10px;
+}
+.mp-tools .filter-frame input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  appearance: none;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  border: 0;
+}
+.filter-frame input::-webkit-slider-thumb {
+  appearance: none;
+  width: 26px;
+  height: 34px;
+  border-radius: 16px;
+  background: linear-gradient(
+    90deg,
+    white 37%,
+    #2b5962 37% 43%,
+    white 43% 57%,
+    #2b5962 57% 63%,
+    white 63%
+  );
+  box-shadow: 0 1px 6px #10293666;
+}
+.filter-frame input::-moz-range-thumb {
+  width: 24px;
+  height: 32px;
+  background: white;
+  border-radius: 14px;
+}
+.filter-strip {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(4px, 0.6vw, 10px);
+  padding: 4px 0 10px;
+}
+.mp-tools .filter-strip button {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 3px;
+  font-size: 13px;
+  color: var(--ink);
+  border-radius: 7px;
+}
+.filter-strip img {
+  width: 100%;
+  aspect-ratio: 1.36;
+  object-fit: cover;
+  border-radius: 5px;
+}
+.filter-strip button[aria-pressed="true"],
+.filter-saved button[aria-pressed="true"] {
+  background: var(--mat);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 2px var(--action);
+}
+.mp-tools .filter-options button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding-inline: 8px;
+  font-size: 13px;
+}
+.filter-adjust {
+  margin-bottom: 18px;
+}
+.filter-adjust strong {
+  display: block;
+  font-size: 14px;
+  margin: 14px 0 8px;
+}
+.filter-save,
+.filter-saved {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mp-tools .filter-save input[type="text"] {
+  margin: 0;
+  min-width: 0;
+  flex: 1;
+  height: 44px;
+}
+.mp-tools .filter-adjust button {
+  min-height: 44px;
+  min-width: 44px;
+  color: var(--ink);
+  padding-inline: 9px;
+  font-size: 14px;
+  border-radius: 7px;
+}
+.mp-tools .filter-save button {
+  color: white;
+  background: var(--action);
+  padding: 0 16px;
+}
+.filter-adjust small {
+  display: block;
+  margin: 8px 0;
+  line-height: 1.5;
+}
+.filter-saved {
+  border-top: 1px solid var(--line);
+  padding: 4px 0;
+}
+.filter-saved button:first-child {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  overflow-wrap: anywhere;
+  justify-content: space-between;
+  gap: 8px;
+}
+.filter-saved span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.mp-tools .filter-adjust label,
+.mp-tools .filter-level label {
+  margin: 0;
+}
+@media (max-width: 620px) {
+  .filter-strip img {
+    aspect-ratio: 1;
+  }
+  .mp-tools .filter-strip button {
+    font-size: 12px;
+  }
+  .mp-tools .filter-options button {
+    padding: 0 4px;
+    font-size: 12px;
+  }
+}
