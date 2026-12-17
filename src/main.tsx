@@ -1,3 +1,4 @@
+import {Intake,type Parcel} from "./tools/Intake";
 import {RiverMark} from "./HomeIdentity";
 import {Landmarks} from "./Landmarks";
 import {ToolIcon} from "./tools/ToolIcon";
@@ -1116,6 +1117,7 @@ function App() {
 }
 const Tools=React.lazy(()=>import("./tools/Tools"));
 function Root(){
+  const [parcel,send]=useState<Parcel>();
   const [hash,change]=useState(location.hash);
   const app=apps.find(a=>a.id==="tool-"+hash.slice(8) && hash.startsWith("#/tools/"));
   useEffect(()=>{
@@ -1131,9 +1133,10 @@ function Root(){
     return ()=>window.removeEventListener("hashchange",update);
   },[]);
   const home=hash==="#/tools"||hash==="#/tools/";
-  if(!home&&!hash.startsWith("#/tools/"))return <App/>;
+  const intake=<Intake key={hash} start={data=>{send(data);location.hash="#/tools/"+data.mode}}/>;
+  if(!home&&!hash.startsWith("#/tools/"))return <><App/>{intake}</>;
 
-  return home||app?<React.Suspense fallback={<p>도구 여는 중…</p>}><Tools app={app}/></React.Suspense>
+  return home||app?<React.Suspense fallback={<p>도구 여는 중…</p>}><Tools app={app} parcel={parcel} consumed={()=>send(undefined)}/>{home&&intake}</React.Suspense>
     :<a href="#/apps">도구를 찾지 못했어요. 전체 앱 보기</a>
 }
 createRoot(document.getElementById("root")!).render(<Root />);

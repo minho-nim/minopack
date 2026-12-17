@@ -1,0 +1,107 @@
+.mp-intake,
+.mp-stage,
+.mp-hover {
+  color: #17374c;
+  background: #f9fbfc;
+  border: 1px solid #c4d6e4;
+  box-shadow: 0 18px 50px #0a27433b;
+  border-radius: 20px;
+  padding: 18px;
+}
+.mp-intake {
+  width: min(390px, 94vw);
+}
+.mp-intake::backdrop {
+  background: #112d4866;
+  backdrop-filter: blur(6px);
+}
+.mp-intake > div,
+.mp-intake button,
+.mp-hover,
+.mp-stage,
+.mp-stage button,
+.mp-import {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.mp-intake strong {
+  flex: 1;
+  font-size: 17px;
+}
+.mp-intake button,
+.mp-stage button {
+  min-height: 44px;
+}
+.mp-intake > button {
+  width: 100%;
+  justify-content: space-between;
+  border-top: 1px solid #d7e1e8;
+  min-height: 52px;
+  font-weight: 600;
+}
+.mp-intake button:hover {
+  color: #207775;
+}
+.mp-intake p {
+  margin: 8px 0 15px;
+  overflow-wrap: anywhere;
+}
+.mp-intake small {
+  display: block;
+  color: #52687c;
+  margin-top: 12px;
+}
+.mp-stage,
+.mp-hover {
+  position: fixed;
+  left: 50%;
+  z-index: 9999;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.mp-hover {
+  top: 42%;
+  pointer-events: none;
+}
+.mp-stage {
+  bottom: 8%;
+  padding: 2px 12px;
+  max-width: 98vw;
+  font-size: 13px;
+}
+.mp-stage button:first-child {
+  cursor: grab;
+  touch-action: none;
+  background: #f9fbfc;
+  padding: 0 8px;
+  border-radius: 12px;
+}
+body:not(.at-desk) .mp-stage {
+  display: none;
+}
+body:has(.mp-stage) .desk-screen {
+  outline: 3px solid #ffd488;
+}
+.mp-import {
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 44px;
+  border: 1px dashed #738fa3;
+  padding: 10px 14px;
+  border-radius: 12px;
+  margin-bottom: 18px;
+  width: 100%;
+}
+.mp-import small {
+  margin-left: auto;
+}
+@media (max-width: 580px) {
+  .mp-import small {
+    display: none;
+  }
+}
+.mp-stage,
+.mp-stage button {
+  pointer-events: auto;
+}

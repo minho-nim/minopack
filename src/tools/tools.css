@@ -1034,3 +1034,72 @@ body:has(.mp-tools[data-dark="true"]) {
     width: 32px;
   }
 }
+.mp-extra {
+  padding: 12px 0;
+  border-block-start: 1px solid #839ba844;
+  margin-block: 8px;
+}
+.mp-extra summary {
+  cursor: pointer;
+  font-weight: 650;
+  line-height: 24px;
+  font-size: 14px;
+}
+.mp-extra[open] summary {
+  margin-bottom: 12px;
+}
+.mp-presets,
+.mp-scanner,
+.mp-slot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-block: 8px;
+}
+.mp-extra button,
+.mp-tools .mp-action,
+.mp-scanner button,
+.mp-tools .mp-scanner label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid #7795a565;
+  border-radius: 10px;
+  padding: 8px 11px;
+  min-height: 42px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  position: relative;
+  color: inherit;
+  background: #7da6b712;
+}
+.mp-scanner svg {
+  width: 18px;
+}
+.mp-scanner label input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+}
+.mp-scanner label:focus-within,
+.mp-extra button:focus-visible {
+  outline: 2px solid currentColor;
+}
+.mp-slot button:first-child,
+.mp-scanner > * {
+  flex: 1;
+}
+.mp-extra > button,
+.mp-action {
+  margin: 10px 0;
+  width: 100%;
+}
+.mp-extra button:hover,
+.mp-action:hover,
+.mp-scanner > *:hover {
+  background: #7da6b738;
+}

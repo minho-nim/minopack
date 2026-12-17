@@ -1,0 +1,140 @@
+import { useState } from "react";
+import { original, type Effects } from "./effects";
+export type Recipe = {
+  format: string;
+  width: string;
+  quality: number;
+  targetKB: number;
+  crop: string;
+};
+const key = "minopack:tools:recipes:1";
+const defaults: Recipe[] = [
+  { format: "jpeg", width: "", quality: 82, targetKB: 500, crop: "full" },
+  { format: "jpeg", width: "413", quality: 92, targetKB: 0, crop: "id" },
+  { format: "webp", width: "1280", quality: 80, targetKB: 0, crop: "full" },
+];
+export function Presets({
+  current,
+  apply,
+}: {
+  current: Recipe;
+  apply: (r: Recipe) => void;
+}) {
+  const [slots, update] = useState<(Recipe | null)[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || "[]");
+      return [0, 1, 2].map((i) => {
+        const r = saved[i];
+        return r &&
+          ["jpeg", "png", "webp"].includes(r.format) &&
+          ["full", "wide", "id", "square"].includes(r.crop) &&
+          /^\d{0,5}$/.test(r.width) &&
+          +r.width <= 16000 &&
+          [0, 100, 300, 500, 1000, 2000].includes(r.targetKB) &&
+          Number.isInteger(r.quality) &&
+          r.quality >= 10 &&
+          r.quality <= 100
+          ? r
+          : null;
+      });
+    } catch {
+      return [null, null, null];
+    }
+  });
+  const [note, say] = useState("");
+  function write(i: number, r: Recipe | null) {
+    const next = slots.slice();
+    next[i] = r;
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+      update(next);
+      say(r ? "설정을 저장했어요." : "설정을 지웠어요.");
+    } catch {
+      say("이 기기에 저장할 수 없어요.");
+    }
+  }
+  return (
+    <details className="mp-extra">
+      <summary>프리셋</summary>
+      <div className="mp-presets">
+        {["제출용 500KB", "증명사진 7:9", "웹용 1280px"].map((label, i) => (
+          <button key={i} onClick={() => apply(defaults[i])}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <small>형식, 크기, 품질, 목표 용량과 자르기 비율을 기억해요.</small>
+      {slots.map((slot, i) => (
+        <div className="mp-slot" key={i}>
+          {slot ? (
+            <>
+              <button onClick={() => apply(slot)}>
+                내 설정 {i + 1} · {slot.format.toUpperCase()}{" "}
+                {slot.width || "원본"}
+              </button>
+              <button onClick={() => write(i, null)}>삭제</button>
+            </>
+          ) : (
+            <button onClick={() => write(i, current)}>
+              현재 설정 저장 · {i + 1}
+            </button>
+          )}
+        </div>
+      ))}
+      <small role="status">{note}</small>
+    </details>
+  );
+}
+export function Editor({
+  value,
+  set,
+}: {
+  value: Effects;
+  set: (e: Effects) => void;
+}) {
+  return (
+    <details className="mp-extra">
+      <summary>자르기 · 회전 · 모자이크 · 워터마크</summary>
+      <label>
+        가운데 자르기
+        <select
+          value={value.crop}
+          onChange={(e) => set({ ...value, crop: e.target.value })}
+        >
+          <option value="full">원본 비율</option>
+          <option value="square">정사각형</option>
+          <option value="id">증명사진 7:9</option>
+          <option value="wide">가로 16:9</option>
+        </select>
+      </label>
+      <button onClick={() => set({ ...value, turn: (value.turn + 90) % 360 })}>
+        오른쪽 90° 회전 · 현재 {value.turn}°
+      </button>
+      <label>
+        모자이크 영역
+        <select
+          value={value.mosaic}
+          onChange={(e) => set({ ...value, mosaic: e.target.value })}
+        >
+          {["off", "top", "middle", "bottom", "all"].map((v, i) => (
+            <option value={v} key={v}>
+              {["없음", "위쪽 ⅓", "가운데 ⅓", "아래쪽 ⅓", "전체"][i]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        워터마크
+        <input
+          type="text"
+          maxLength={60}
+          placeholder="오른쪽 아래에 표시할 문구"
+          value={value.stamp}
+          spellCheck={false}
+          onChange={(e) => set({ ...value, stamp: e.target.value })}
+        />
+      </label>
+      <button onClick={() => set(original)}>편집 초기화</button>
+    </details>
+  );
+}

@@ -25,7 +25,7 @@ with sync_playwright() as p:
     q.set_viewport_size({'width':400,'height':844})
     q.wait_for_function("Array.from(document.images).every(i=>i.complete && i.naturalWidth && i.src.endsWith('-dark.jpg'))")
     shot('home-night')
-    q.get_by_label('간편 도구 검색').fill('회전')
+    q.get_by_label('간편 도구 검색').fill('pdf 회전')
     q.locator('.mp-gallery a').click()
     click('예제로 미리보기')
     q.locator('.mp-thumbs canvas').last.wait_for()

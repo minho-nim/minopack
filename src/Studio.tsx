@@ -1,3 +1,4 @@
+import {FileInput} from "lucide-react";
 import {WallpaperDesk} from "./WallpaperDesk";
 import {usePlacement} from "./Placement";
 import {startMusic,genres,type Genre} from "./roomMusic";
@@ -357,6 +358,7 @@ export function Studio({ updateNotice, weather, sky, damp, power, phase, time, w
               {label}
             </button>
           ))}
+          <button aria-label="파일 가져오기" onClick={()=>{setTools(false);window.dispatchEvent(new Event("mino-pick"))}}><FileInput/>파일</button>
           <button aria-label="공간 소리" aria-pressed={ambient} onClick={()=>{setTools(false);sound.current?.showModal()}}><AudioLines/>공간음</button>
           <button aria-label="작업실 꾸미기" onClick={()=>{
             setTools(false);

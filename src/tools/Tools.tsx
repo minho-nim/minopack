@@ -1,3 +1,5 @@
+import type { Parcel } from "./Intake";
+import { Scanner } from "./Scanner";
 import { useDefaults, useRemember, useToolTheme } from "./preferences";
 import { Moon, Sun, Monitor } from "lucide-react";
 import { useEdits } from "./history";
@@ -13,9 +15,9 @@ import { encode } from "./convert";
 import { cleanText } from "./pages.mjs";
 import "./tools.css";
 
-function TextTool() {
+function TextTool({ value }: { value: string }) {
   const prefs = useDefaults("text");
-  const [input, edit] = useState(""),
+  const [input, edit] = useState(value),
     [spaces, trim] = useState(prefs.spaces !== false),
     [unique, dedupe] = useState(!!prefs.unique),
     [notice, say] = useState("");
@@ -168,14 +170,20 @@ function TextTool() {
   );
 }
 
-function QR({ send }: { send: (mode: string, files: File[]) => void }) {
+function QR({
+  send,
+  initial,
+}: {
+  initial?: Parcel;
+  send: (mode: string, files: File[]) => void;
+}) {
   const prefs = useDefaults("qr");
   const [pixels, size] = useState(Number(prefs.pixels ?? 1024)),
     [level, correct] = useState<"L" | "M" | "Q" | "H">(
       (prefs.level ?? "M") as "L" | "M" | "Q" | "H",
     );
   const [vector, setVector] = useState<File>();
-  const [text, edit] = useState(""),
+  const [text, edit] = useState(initial?.text ?? ""),
     [output, save] = useState<File>(),
     [error, warn] = useState("");
   const edits = useEdits(
@@ -231,13 +239,16 @@ function QR({ send }: { send: (mode: string, files: File[]) => void }) {
       }}
       status={"QR 코드 · " + pixels + " px"}
       input={
-        <textarea
-          aria-label="QR 코드 내용"
-          spellCheck={false}
-          placeholder="링크나 문장을 입력하세요"
-          value={text}
-          onChange={(e) => edit(e.target.value)}
-        />
+        <>
+          <Scanner initial={initial?.files[0]} read={edit} />
+          <textarea
+            aria-label="QR 코드 내용"
+            spellCheck={false}
+            placeholder="링크나 문장을 입력하세요"
+            value={text}
+            onChange={(e) => edit(e.target.value)}
+          />
+        </>
       }
       preview={
         output ? (
@@ -287,10 +298,22 @@ function QR({ send }: { send: (mode: string, files: File[]) => void }) {
     </Workspace>
   );
 }
-export default function Tools({ app }: { app?: AppInfo }) {
+export default function Tools({
+  app,
+  parcel,
+  consumed,
+}: {
+  app?: AppInfo;
+  parcel?: Parcel;
+  consumed: () => void;
+}) {
   const { theme, dark, chooseTheme } = useToolTheme();
   const [transfer, carry] = useState<{ mode: string; files: File[] }>();
   const mode = app?.symbol;
+  const incoming = mode === parcel?.mode ? parcel : undefined;
+  useEffect(() => {
+    if (incoming) consumed();
+  }, [incoming]);
   function send(mode: string, files: File[]) {
     carry({ mode, files });
     location.hash = "#/tools/" + mode;
@@ -356,14 +379,17 @@ export default function Tools({ app }: { app?: AppInfo }) {
             </div>
             <p>{app.description}</p>
             {mode === "text" ? (
-              <TextTool />
+              <TextTool value={incoming?.text ?? ""} />
             ) : mode === "qr" ? (
-              <QR send={send} />
+              <QR send={send} initial={incoming} />
             ) : (
               <Workbench
                 key={mode}
                 mode={mode}
-                initial={transfer?.mode === mode ? transfer.files : []}
+                initial={
+                  incoming?.files ??
+                  (transfer?.mode === mode ? transfer.files : [])
+                }
                 send={send}
               />
             )}

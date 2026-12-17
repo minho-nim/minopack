@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from "react";
-import { ArrowUpRight, Search, X } from "lucide-react";
+import { FileInput, ArrowUpRight, Search, X } from "lucide-react";
 import { apps } from "../data";
 import { matchesApp } from "../appSearch.mjs";
 import { ToolIcon } from "./ToolIcon";
@@ -28,6 +28,14 @@ export function ToolHome({ dark }: { dark: boolean }) {
           )}
         </label>
       </div>
+      <button
+        className="mp-import"
+        onClick={() => window.dispatchEvent(new Event("mino-pick"))}
+      >
+        <FileInput />
+        파일로 시작하기{" "}
+        <small>여기에 파일을 놓거나 이미지와 텍스트를 붙여넣으세요</small>
+      </button>
       <div className="mp-gallery">
         {tools.map((a) => (
           <a

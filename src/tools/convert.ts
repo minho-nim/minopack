@@ -1,3 +1,4 @@
+import { paint, original as defaults, type Effects } from "./effects";
 import { pages } from "./pages.mjs";
 import type { PDFDocument } from "pdf-lib";
 export function encode(
@@ -23,23 +24,12 @@ export async function image(
   quality: number,
   limit = 0,
   signal?: AbortSignal,
+  effects = defaults,
 ) {
   const bitmap = await createImageBitmap(file);
   const canvas = document.createElement("canvas");
   try {
-    canvas.width = Math.min(width || bitmap.width, bitmap.width);
-    canvas.height = Math.max(
-      1,
-      Math.round((bitmap.height * canvas.width) / bitmap.width),
-    );
-    if (canvas.width * canvas.height > 32e6)
-      throw Error("가로 크기를 줄여 주세요.");
-    const ctx = canvas.getContext("2d")!;
-    if (type === "image/jpeg") {
-      ctx.fillStyle = "#fff";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-    }
-    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    paint(bitmap, canvas, effects, width, type === "image/jpeg");
     const original = await encode(canvas, type, quality);
     if (!limit || original.size <= limit) return original;
     // Keep pixel dimensions fixed while looking for the highest fitting quality.
@@ -91,6 +81,9 @@ export type Layout = {
   repeat: boolean;
 };
 type Settings = {
+  effects: Effects;
+  compress: boolean;
+  numbered: boolean;
   target: number;
   ranges: string[];
   separate: boolean;
@@ -124,6 +117,7 @@ export async function prepare(
         settings.target ? 1 : quality / 100,
         settings.target * 1024,
         signal,
+        settings.effects,
       );
       const prefix =
         files.length === 1
@@ -147,17 +141,17 @@ export async function prepare(
     };
   }
   const { PDFDocument, degrees } = await import("pdf-lib");
-  const doc = await PDFDocument.create();
+  let doc = await PDFDocument.create();
   if (mode === "xlsx-to-pdf") {
     const { table } = await import("./table");
     await table(doc, files[0], layout, signal);
   } else
     for (const [position, file] of files.entries()) {
       signal.throwIfAborted();
-      if (mode === "photos") {
+      if (mode === "photos" && !/\.pdf$/i.test(file.name)) {
         await addPage(
           doc,
-          await image(file, "image/jpeg", 2400, 0.93),
+          await image(file, "image/jpeg", 2400, quality / 100, 0, signal),
           layout.direction === "auto"
             ? "auto"
             : layout.direction === "landscape",
@@ -184,6 +178,25 @@ export async function prepare(
       }
     }
   if (!doc.getPageCount()) throw Error("저장할 페이지가 없어요.");
+  if (settings.compress)
+    doc = await (await import("./pdfExtras")).compact(doc, signal);
+  if (settings.numbered)
+    doc.getPages().forEach((page, i) => {
+      const { x, y, width, height } = page.getCropBox();
+      const angle = ((page.getRotation().angle % 360) + 360) % 360;
+      const size = Math.min(10, width / 15, height / 15);
+      const offset = 1.2 * size;
+      const px =
+        angle === 90 ? offset : angle === 270 ? width - offset : width / 2;
+      const py =
+        angle === 0 ? offset : angle === 180 ? height - offset : height / 2;
+      page.drawText(String(i + 1), {
+        x: x + px,
+        y: y + py,
+        size,
+        rotate: degrees(angle),
+      });
+    });
   const download = new File(
     [new Uint8Array(await doc.save())],
     base(files[0]) + "-mino.pdf",

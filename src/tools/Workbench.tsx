@@ -1,3 +1,6 @@
+import { original } from "./effects";
+import { Presets, Editor } from "./Presets";
+import { Extract } from "./Extract";
 import { useDefaults, useRemember } from "./preferences";
 import { useEdits } from "./history";
 import { useEffect, useState, type ReactNode } from "react";
@@ -62,7 +65,12 @@ export function Workbench({ mode, initial, send }: Props) {
     ? ".xlsx"
     : merge || split
       ? ".pdf"
-      : ".jpg,.jpeg,.png,.webp";
+      : pic
+        ? ".jpg,.jpeg,.png,.webp"
+        : ".jpg,.jpeg,.png,.webp,.pdf";
+  const [effects, setEffects] = useState(original),
+    [compress, setCompress] = useState(false),
+    [numbered, setNumbered] = useState(false);
   const prefs = useDefaults(mode);
   const [demo, isDemo] = useState(false);
   const [files, set] = useState(initial),
@@ -100,6 +108,9 @@ export function Workbench({ mode, initial, send }: Props) {
   const edits = useEdits(
     {
       files,
+      effects,
+      compress,
+      numbered,
       demo,
       range,
       ranges,
@@ -113,6 +124,9 @@ export function Workbench({ mode, initial, send }: Props) {
     },
     (s) => {
       set(s.files);
+      setEffects(s.effects);
+      setCompress(s.compress);
+      setNumbered(s.numbered);
       isDemo(s.demo);
       select(s.range);
       setRanges(s.ranges);
@@ -167,6 +181,9 @@ export function Workbench({ mode, initial, send }: Props) {
           files,
           {
             target,
+            effects,
+            compress,
+            numbered,
             separate,
             ranges,
             format,
@@ -196,6 +213,9 @@ export function Workbench({ mode, initial, send }: Props) {
     };
   }, [
     ready,
+    effects,
+    compress,
+    numbered,
     files,
     mode,
     target,
@@ -210,7 +230,12 @@ export function Workbench({ mode, initial, send }: Props) {
   ]);
   function change(next: File[]) {
     save(undefined);
-    if (!next.length) isDemo(false);
+    if (!next.length) {
+      isDemo(false);
+      setEffects(original);
+      setCompress(false);
+      setNumbered(false);
+    }
     set(next);
     warn("");
     focus(0);
@@ -342,8 +367,14 @@ export function Workbench({ mode, initial, send }: Props) {
                   : "파일 선택"}
             </strong>
             <small>
-              {excel ? "XLSX" : split || merge ? "PDF" : "JPG · PNG · WebP"}　
-              {" · "}
+              {excel
+                ? "XLSX"
+                : split || merge
+                  ? "PDF"
+                  : pic
+                    ? "JPG · PNG · WebP"
+                    : "JPG · PNG · WebP · PDF"}
+              　{" · "}
               {multi ? "30개 · 합계 " : ""}최대 50MB
             </small>
           </label>
@@ -420,6 +451,17 @@ export function Workbench({ mode, initial, send }: Props) {
       {" "}
       {pic && (
         <>
+          <Presets
+            current={{ format, width, quality, targetKB, crop: effects.crop }}
+            apply={(r) => {
+              choose(r.format);
+              resize(r.width);
+              tune(r.quality);
+              setTarget(r.targetKB);
+              setEffects({ ...effects, crop: r.crop });
+            }}
+          />
+          <Editor value={effects} set={setEffects} />
           <div className="mp-options">
             <label>
               저장 형식
@@ -515,7 +557,28 @@ export function Workbench({ mode, initial, send }: Props) {
         </p>
       )}
       {mode === "photos" && (
-        <p>자동으로 두면 사진마다 가로와 세로 방향을 맞춰 A4 한 장에 담아요.</p>
+        <>
+          <p>사진은 압축해 A4에 담고 기존 PDF와 목록 순서대로 합쳐요.</p>
+          <label>
+            사진 품질　{quality}%
+            <input
+              type="range"
+              min="10"
+              max="100"
+              value={quality}
+              onChange={(e) => tune(+e.target.value)}
+            />
+          </label>
+          <button
+            className="mp-action"
+            onClick={() => {
+              configure({ ...layout, margin: 10, direction: "portrait" });
+              tune(90);
+            }}
+          >
+            A4 세로 · 여백 10mm · 품질 90%
+          </button>
+        </>
       )}
       {excel && (
         <>
@@ -576,6 +639,41 @@ export function Workbench({ mode, initial, send }: Props) {
             </select>
           </label>
         </div>
+      )}
+      {!pic && (
+        <label className="mp-check">
+          <input
+            type="checkbox"
+            checked={numbered}
+            onChange={(e) => setNumbered(e.target.checked)}
+          />
+          쪽 번호 넣기
+        </label>
+      )}
+      {split && (
+        <>
+          <label className="mp-check">
+            <input
+              type="checkbox"
+              checked={compress}
+              onChange={(e) => setCompress(e.target.checked)}
+            />
+            PDF 압축
+          </label>
+          <small>
+            용량이 줄면 페이지를 이미지로 바꿔요. 텍스트 검색과 링크가 사라져요.
+          </small>
+          {files[0] && <Extract file={files[0]} />}
+          {result && (compress || numbered) && (
+            <details className="mp-extra">
+              <summary>
+                출력 미리보기 · {size(files[0].size)} →{" "}
+                {size(result.items[0].size)}
+              </summary>
+              <PdfView file={result.items[0]} />
+            </details>
+          )}
+        </>
       )}
       {excel && (
         <>
