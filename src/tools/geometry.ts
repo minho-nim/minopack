@@ -236,27 +236,32 @@ export function adjustRegion(
     offset = 128 * (1 - gain) + brightness * 2.55,
     sat = 1 + saturation / 100;
   const radius = Math.round(((a.feather ?? 0) * Math.min(w, h)) / 100);
-  const mask = radius ? new Uint8Array(w * h) : undefined;
+  const mask = radius || a.regions?.length ? new Uint8Array(w * h) : undefined;
   const cuts: number[] = [];
-  for (let y = 0; y < h; y++) {
-    const row = (y + 0.5) / h;
-    cuts.length = 0;
-    let p = points[points.length - 1];
-    for (const q of points) {
-      if (p.y > row !== q.y > row)
-        cuts.push(
-          Math.ceil(
-            (p.x + ((row - p.y) * (q.x - p.x)) / (q.y - p.y)) * w - 0.5,
-          ),
-        );
-      p = q;
-    }
-    cuts.sort((a, b) => a - b);
-    for (let j = 1; j < cuts.length; j += 2) {
-      const start = y * w + cuts[j - 1],
-        end = y * w + cuts[j];
-      if (mask) mask.fill(255, start, end);
-      else for (let k = start; k < end; k++) apply(k, 1);
+  for (const { points, subtract } of [
+    { points: a.points, subtract: false },
+    ...(a.regions ?? []),
+  ]) {
+    for (let y = 0; y < h; y++) {
+      const row = (y + 0.5) / h;
+      cuts.length = 0;
+      let p = points[points.length - 1];
+      for (const q of points) {
+        if (p.y > row !== q.y > row)
+          cuts.push(
+            Math.ceil(
+              (p.x + ((row - p.y) * (q.x - p.x)) / (q.y - p.y)) * w - 0.5,
+            ),
+          );
+        p = q;
+      }
+      cuts.sort((a, b) => a - b);
+      for (let j = 1; j < cuts.length; j += 2) {
+        const start = y * w + cuts[j - 1],
+          end = y * w + cuts[j];
+        if (mask) mask.fill(subtract ? 0 : 255, start, end);
+        else for (let k = start; k < end; k++) apply(k, 1);
+      }
     }
   }
   function apply(pixel: number, weight: number) {
@@ -293,7 +298,7 @@ export function adjustRegion(
         }
       }
     }
-    for (let pass = 0; pass < 2; pass++) {
+    for (let pass = 0; radius && pass < 2; pass++) {
       blur(mask, w, h, 1, w);
       blur(mask, h, w, w, 1);
     }

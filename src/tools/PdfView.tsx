@@ -10,7 +10,7 @@ type Edit = {
   replace: (
     file: File,
     range: string,
-    clone?: { from: number; to: number },
+    clones?: { from: number; to: number }[],
   ) => void;
   notes: Notes;
   annotate: (v: Notes) => void;
@@ -89,6 +89,7 @@ export function PdfView({
 }) {
   const [direction, setDirection] = useState("");
   const [doc, set] = useState<PDFDocumentProxy>();
+  const [columns, resizeGrid] = useState(3);
   const [many, setMany] = useState(false);
   const [marked, mark] = useState<number[]>([]);
   const anchor = useRef(0);
@@ -160,7 +161,8 @@ export function PdfView({
   }
   const cursor = Math.min(pos, order.length - 1);
   const n = order[cursor];
-  const start = Math.floor(cursor / 6) * 6;
+  const groupSize = columns * 2;
+  const start = Math.floor(cursor / groupSize) * groupSize;
   const chosen = many ? marked : [n];
   function choose(
     i: number,
@@ -191,9 +193,12 @@ export function PdfView({
       const base = await PDFDocument.load(await file.arrayBuffer());
       const count = base.getPageCount();
       if (count >= 500) throw Error();
+      const selected = order.filter((id) => chosen.includes(id));
       if (duplicate) {
-        const [copy] = await base.copyPages(base, [n]);
-        base.addPage(copy);
+        if (!selected.length || count + selected.length > 500) throw Error();
+        for (const copy of await base.copyPages(base, selected))
+          base.addPage(copy);
+        at = order.indexOf(selected[selected.length - 1]) + 1;
       } else if (other) {
         const source = await PDFDocument.load(await other.arrayBuffer());
         if (source.getPageCount() + count > 500) throw Error();
@@ -217,7 +222,9 @@ export function PdfView({
       edit.replace(
         result,
         next.map((i) => i + 1).join(", "),
-        duplicate ? { from: n, to: count } : undefined,
+        duplicate
+          ? selected.map((from, i) => ({ from, to: count + i }))
+          : undefined,
       );
     } catch {
       fail(
@@ -275,18 +282,23 @@ export function PdfView({
         />
       ) : edit ? (
         <>
-          <div className="fine-tools">
-            <small>현재 쪽 뒤에</small>
+          <div className="fine-tools pdf-insert">
+            {!many && <small>현재 쪽 뒤에</small>}
             <button
-              disabled={adding}
+              hidden={many}
+              disabled={adding || !chosen.length}
               onClick={() => insert(undefined, cursor + 1, true)}
             >
               쪽 복제
             </button>
-            <button disabled={adding} onClick={() => insert()}>
+            <button hidden={many} disabled={adding} onClick={() => insert()}>
               빈 쪽 삽입
             </button>
-            <button disabled={adding} onClick={() => input.current?.click()}>
+            <button
+              hidden={many}
+              disabled={adding}
+              onClick={() => input.current?.click()}
+            >
               PDF 삽입
             </button>
             <input
@@ -305,6 +317,8 @@ export function PdfView({
             {issue && <small role="alert">{issue}</small>}
           </div>
           <div className="page-tools">
+            {!many && <small>끌어서 정렬 · PDF 놓아 삽입</small>}
+
             <button
               aria-pressed={many}
               onClick={() => {
@@ -327,10 +341,62 @@ export function PdfView({
                 </button>
               </>
             ) : (
-              <small>끌어서 순서 변경 · PDF를 쪽 위에 놓아 삽입</small>
+              <select
+                aria-label="축소판 크기"
+                value={columns}
+                onChange={(e) => resizeGrid(+e.target.value)}
+              >
+                <option value={4}>작게</option>
+                <option value={3}>기본</option>
+                <option value={2}>크게</option>
+              </select>
             )}
           </div>
-          {many && <small>선택한 쪽을 다른 쪽 위로 끌면 함께 이동해요.</small>}
+          {many && (
+            <div className="fine-tools bulk-actions">
+              <button
+                disabled={adding || !chosen.length}
+                onClick={() => insert(undefined, cursor + 1, true)}
+              >
+                선택 복제
+              </button>
+              <button
+                onClick={() => mark(order.filter((i) => !chosen.includes(i)))}
+              >
+                선택 반전
+              </button>
+              <button
+                disabled={!chosen.length || chosen.length === order.length}
+                onClick={() => {
+                  edit.select(
+                    order
+                      .filter((i) => chosen.includes(i))
+                      .map((i) => i + 1)
+                      .join(", "),
+                  );
+                  focus(0);
+                }}
+              >
+                선택만 남기기
+              </button>
+              <button
+                disabled={chosen.length < 2}
+                onClick={() => {
+                  const group = order
+                    .filter((i) => chosen.includes(i))
+                    .reverse();
+                  let idx = 0;
+                  edit.select(
+                    order
+                      .map((i) => (chosen.includes(i) ? group[idx++] : i) + 1)
+                      .join(", "),
+                  );
+                }}
+              >
+                선택 순서 뒤집기
+              </button>
+            </div>
+          )}
           {hover !== undefined &&
             drag.current !== null &&
             hover !== drag.current && (
@@ -338,8 +404,14 @@ export function PdfView({
                 {order[hover] + 1}쪽 {hover > drag.current ? "뒤" : "앞"}에 삽입
               </small>
             )}
-          <div className="mp-thumbs">
-            {order.slice(start, start + 6).map((page, i) => (
+          <div
+            className="mp-thumbs"
+            data-cols={columns}
+            style={{
+              gridTemplateColumns: "repeat(" + columns + ",minmax(0,1fr))",
+            }}
+          >
+            {order.slice(start, start + groupSize).map((page, i) => (
               <button
                 key={page}
                 aria-label={page + 1 + "쪽"}

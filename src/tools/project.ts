@@ -55,6 +55,22 @@ function validate({
   );
   if (mark.adjust) {
     const { points, brightness, contrast, saturation } = mark.adjust;
+    const regions = mark.adjust.regions ?? [];
+    check(
+      Array.isArray(regions) &&
+        regions.length <= 20 &&
+        regions.every(
+          (r) =>
+            typeof r.subtract === "boolean" &&
+            Array.isArray(r.points) &&
+            r.points.length >= 3 &&
+            r.points.length <= 2048 &&
+            r.points.every(
+              (p: import("./photo").Point) =>
+                range(p.x, 0, 1) && range(p.y, 0, 1),
+            ),
+        ),
+    );
     check(
       range(mark.adjust.feather ?? 0, 0, 10) &&
         Array.isArray(points) &&

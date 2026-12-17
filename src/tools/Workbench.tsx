@@ -633,11 +633,16 @@ export function Workbench({
           notes,
           annotate,
           writing,
-          replace: (file, r, clone) => {
-            if (clone) {
-              const { from, to } = clone;
-              rotate({ ...angles, [to]: angles[from] ?? 0 });
-              annotate({ ...notes, [to]: structuredClone(notes[from] ?? []) });
+          replace: (file, r, clones) => {
+            if (clones) {
+              const turns = { ...angles },
+                ink = { ...notes };
+              for (const { from, to } of clones) {
+                turns[to] = angles[from] ?? 0;
+                ink[to] = structuredClone(notes[from] ?? []);
+              }
+              rotate(turns);
+              annotate(ink);
             }
             save(undefined);
             set([file]);

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, type PointerEvent } from "react";
-import type { Mark } from "./photo";
+import type { Mark, Point } from "./photo";
 import { scaled } from "./visionEngine";
 import { adjustRegion } from "./geometry";
 import { EditActions } from "./Workspace";
@@ -24,8 +24,30 @@ export function LocalAdjust({
   );
   const [photo, load] = useState<HTMLCanvasElement>(),
     [error, fail] = useState(false);
-  const [drawing, draw] = useState(false);
+  const [mode, select] = useState("새 선택");
+  const [original, compare] = useState(false);
+  const [line, trace] = useState<Point[]>([]);
+  const drawing = !!line.length;
+  const valid = a.points.length >= 3;
+  const regions = a.regions ?? [];
+  function complete() {
+    if (line.length >= 3) {
+      set(
+        mode === "새 선택"
+          ? { ...a, points: line, regions: [] }
+          : {
+              ...a,
+              regions: [
+                ...regions,
+                { points: line, subtract: mode === "제외" },
+              ],
+            },
+      );
+    }
+    trace([]);
+  }
   const ref = useRef<HTMLCanvasElement>(null);
+  const buffer = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
     let live = true;
     scaled(file, 1100).then(
@@ -39,31 +61,56 @@ export function LocalAdjust({
     };
   }, [file]);
   useEffect(() => {
-    const c = ref.current;
-    if (!photo || !c) return;
-    const { width: w, height: h } = photo;
-    c.width = w;
-    c.height = h;
-    const ctx = c.getContext("2d")!;
+    if (!photo) return;
+    const layer = (buffer.current ??= document.createElement("canvas"));
+    layer.width = photo.width;
+    layer.height = photo.height;
+    const ctx = layer.getContext("2d")!;
     ctx.drawImage(photo, 0, 0);
-    if (!drawing) adjustRegion(ctx, w, h, a);
-    ctx.beginPath();
-    for (const p of a.points) ctx.lineTo(w * p.x, h * p.y);
-    ctx.closePath();
-    ctx.strokeStyle = "#143647";
-    ctx.lineWidth = 4;
-    ctx.stroke();
-    ctx.setLineDash([10, 8]);
-    ctx.strokeStyle = "white";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  }, [a, photo, drawing]);
+    adjustRegion(ctx, photo.width, photo.height, a);
+  }, [a, photo]);
+  useEffect(() => {
+    const c = ref.current;
+    if (!photo || !c || !buffer.current) return;
+    const { width: w, height: h } = photo;
+    if (c.width !== w || c.height !== h) {
+      c.width = w;
+      c.height = h;
+    }
+    const ctx = c.getContext("2d")!;
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(original ? photo : buffer.current, 0, 0);
+    if (original) return;
+    for (const { points, subtract } of [
+      { points: a.points, subtract: false },
+      ...(a.regions ?? []),
+      { points: line, subtract: mode === "제외" },
+    ]) {
+      ctx.beginPath();
+      for (const p of points) ctx.lineTo(w * p.x, h * p.y);
+      ctx.closePath();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = subtract ? "#b32122" : "#143647";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.setLineDash([10, 8]);
+      ctx.strokeStyle = "white";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  }, [a, photo, original, line, mode]);
   function add(e: PointerEvent<HTMLCanvasElement>, start = false) {
     const c = e.currentTarget;
-    if (!e.isPrimary || e.button > 0) return;
+    if (
+      !e.isPrimary ||
+      e.button > 0 ||
+      original ||
+      !photo ||
+      (mode !== "새 선택" && regions.length >= 20)
+    )
+      return;
     if (start) {
       c.setPointerCapture(e.pointerId);
-      draw(true);
     }
     if (!c.hasPointerCapture(e.pointerId)) return;
     const b = c.getBoundingClientRect(),
@@ -72,40 +119,84 @@ export function LocalAdjust({
       x: clamp((e.clientX - b.left) / b.width),
       y: clamp((e.clientY - b.top) / b.height),
     };
-    set((old) => ({
-      ...old,
-      points: start
+    trace((old) =>
+      start
         ? [p]
         : [
-            ...(old.points.length >= 2048
-              ? old.points.filter((_, i) => i % 2 === 0)
-              : old.points),
+            ...(old.length >= 2048 ? old.filter((_, i) => i % 2 === 0) : old),
             p,
           ],
-    }));
+    );
   }
-  const valid = a.points.length >= 3;
   return (
     <div className="local-adjust">
+      <div className="region-tools">
+        {["새 선택", "추가", "제외"].map((m) => (
+          <button
+            key={m}
+            disabled={
+              original || (m !== "새 선택" && (!valid || regions.length >= 20))
+            }
+            aria-pressed={m === mode}
+            onClick={() => select(m)}
+          >
+            {m}
+          </button>
+        ))}
+        <button
+          disabled={!valid}
+          aria-pressed={original}
+          onClick={() => compare(!original)}
+        >
+          {original ? "보정 보기" : "원본 보기"}
+        </button>
+      </div>
       <small>
         {error
           ? "사진을 열지 못했어요."
-          : valid
-            ? "다시 그리면 기존 선택이 바뀌어요."
-            : "원본에서 보정할 부분을 손가락이나 마우스로 둘러 그리세요."}
+          : original
+            ? "원본을 보고 있어요."
+            : regions.length >= 20 && mode !== "새 선택"
+              ? "영역은 20개까지 추가하거나 제외할 수 있어요."
+              : valid
+                ? mode === "새 선택"
+                  ? "다시 그리면 기존 선택이 바뀌어요."
+                  : mode === "추가"
+                    ? "더 보정할 부분을 둘러 그리세요."
+                    : "보정에서 뺄 부분을 둘러 그리세요."
+                : "원본에서 보정할 부분을 손가락이나 마우스로 둘러 그리세요."}
       </small>
       <canvas
         ref={ref}
         onPointerDown={(e) => add(e, true)}
         onPointerMove={(e) => add(e)}
-        onLostPointerCapture={() => draw(false)}
+        onPointerUp={(e) => {
+          if (e.isPrimary) complete();
+        }}
+        onPointerCancel={() => trace([])}
+        onLostPointerCapture={() => trace([])}
       />
+      {valid && (
+        <button
+          className="region-back"
+          disabled={original}
+          onClick={() => {
+            if (regions.length) set({ ...a, regions: regions.slice(0, -1) });
+            else {
+              set({ ...a, points: [] });
+              select("새 선택");
+            }
+          }}
+        >
+          마지막 선택 취소
+        </button>
+      )}
       {(["brightness", "contrast", "saturation"] as const).map((key, i) => (
         <label key={key}>
           {["밝기", "대비", "채도"][i]}
           <input
             type="range"
-            disabled={!valid}
+            disabled={!valid || original}
             min={-100}
             max={100}
             value={a[key]}
@@ -122,7 +213,7 @@ export function LocalAdjust({
           min={0}
           max={10}
           step={0.5}
-          disabled={!valid}
+          disabled={!valid || original}
           value={a.feather ?? 0}
           onChange={(e) => set({ ...a, feather: +e.target.value })}
         />

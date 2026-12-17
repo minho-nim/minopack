@@ -43,9 +43,6 @@
   .mp-tools .mp-work :is(button, input, a, textarea, select) {
     scroll-margin-block: 68px 80px;
   }
-  .mp-tools:has(input:focus, textarea:focus) .studio-dock {
-    display: none;
-  }
 }
 @media (min-width: 1000px) {
   .mp-tools section:not(:has(.mp-wide-only[aria-expanded="false"])) .mp-work {

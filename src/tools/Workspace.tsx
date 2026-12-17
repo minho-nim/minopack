@@ -521,7 +521,7 @@ export function Workspace({
             작업
           </button>
           <button
-            aria-label="한 단계 취소"
+            aria-label="되돌리기"
             disabled={!edits.canUndo}
             onClick={edits.undo}
           >
@@ -529,7 +529,7 @@ export function Workspace({
             실행 취소
           </button>
           <button
-            aria-label="한 단계 복구"
+            aria-label="다시 실행"
             disabled={!edits.canRedo}
             onClick={edits.redo}
           >

@@ -373,3 +373,159 @@
     font-size: 12px;
   }
 }
+.mp-tools .archive-tools,
+.mp-tools .region-tools,
+.archive-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+}
+.mp-tools .archive-tools input {
+  flex: 1;
+  min-width: 0;
+  width: 0;
+  height: 44px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 0 10px;
+}
+.mp-tools .archive-check {
+  width: 100%;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+.mp-tools .archive-check input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.mp-tools :is(.region-tools, .archive-tools) button,
+.mp-tools .region-back {
+  min-height: 42px;
+  font-size: 14px;
+  padding: 0 8px;
+  border-radius: 6px;
+}
+.mp-tools .region-tools button {
+  flex: 1;
+  white-space: nowrap;
+  padding: 0 2px;
+  background: var(--mat);
+}
+.mp-tools :is(.archive-tools, .region-tools) button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.mp-tools .region-back {
+  display: block;
+  margin-left: auto;
+  text-decoration: underline;
+}
+.mp-tools .mp-thumbs[data-cols="4"] .mp-paper canvas {
+  height: clamp(70px, 18vw, 98px);
+}
+.mp-tools .mp-thumbs[data-cols="2"] .mp-paper canvas {
+  height: clamp(148px, 40vw, 225px);
+}
+.mp-tools .page-tools select {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 6px;
+  min-height: 40px;
+  width: auto;
+}
+.mp-tools .fine-tools button[hidden] {
+  display: none;
+}
+@media (max-width: 760px) {
+  .mp-tools:has(.studio-dock)
+    .mp-command
+    .mp-history {
+    display: none;
+  }
+  .mp-tools .mp-work .mp-command .mp-primary:not(:empty) {
+    margin-left: auto;
+  }
+  .mp-tools .mp-work .mp-preview {
+    padding-inline: 0;
+  }
+  .mp-tools .mp-work .mp-source .desk-actions {
+    padding-block: 0;
+    margin-block: 2px;
+  }
+  .mp-tools .mp-work .mp-preview .mp-bar {
+    margin-block: 0;
+  }
+  .mp-tools .mp-work .mp-preview .mp-thumbs {
+    gap: 5px;
+  }
+  .mp-tools .mp-thumbs button[data-position] {
+    padding: 4px;
+  }
+}
+.mp-tools .mp-source .page-tools {
+  flex-wrap: wrap;
+}
+.mp-tools .mp-source .page-tools select {
+  flex: none;
+  width: auto;
+  max-width: 105px;
+  margin: 0;
+  padding: 7px;
+  font-size: 14px;
+}
+.mp-tools .mp-source .page-tools button {
+  min-height: 42px;
+  white-space: nowrap;
+}
+.mp-tools .mp-source .pdf-insert:not(:has(button:not([hidden]), [role])) {
+  display: none;
+}
+.mp-tools .mp-source .bulk-actions {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+.mp-tools .mp-source .bulk-actions button {
+  padding: 0 3px;
+  min-height: 44px;
+}
+.mp-tools[data-mode="image"]
+  .mp-work
+  .mp-preview
+  .mp-compare:not([data-view="나란히"])
+  img {
+  max-height: min(56dvh, 680px);
+}
+.mp-tools:has(.mp-work[data-active="true"]) nav[aria-label="다른 간편 도구"] {
+  display: none;
+}
+@media (max-width: 760px) {
+  .mp-tools .mp-source .bulk-actions {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4px;
+  }
+  .mp-tools .mp-source .page-tools small {
+    order: 1;
+    font-size: 12px;
+  }
+  .mp-tools .mp-source .page-tools small:not([role]) {
+    display: none;
+  }
+  .mp-tools .mp-source .page-tools button {
+    font-size: 13px;
+  }
+  .mp-tools .mp-source .page-tools button[aria-pressed="true"] {
+    order: 2;
+  }
+  .mp-tools[data-mode="image"]
+    .mp-work
+    .mp-preview
+    .mp-compare:not([data-view="나란히"])
+    img {
+    max-height: 44dvh;
+  }
+}
