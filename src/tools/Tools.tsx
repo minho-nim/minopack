@@ -6,7 +6,13 @@ import { Scanner } from "./Scanner";
 import { useDefaults, useRemember, useToolTheme } from "./preferences";
 import { Moon, Sun, Monitor } from "lucide-react";
 import { useEdits } from "./history";
-import { useEffect, useState, useMemo, type CSSProperties } from "react";
+import {
+  useEffect,
+  useState,
+  useRef,
+  useMemo,
+  type CSSProperties,
+} from "react";
 import { LockKeyhole, ChevronLeft } from "lucide-react";
 import { type AppInfo, apps } from "../data";
 import { RiverMark } from "../HomeIdentity";
@@ -33,6 +39,34 @@ function TextTool({
   send: Send;
   continuing: boolean;
 }) {
+  const intake = useRef(0);
+  const [fileError, showError] = useState("");
+  async function loadText(files: File[]) {
+    const id = ++intake.current;
+    const f = files[0];
+    if (
+      files.length !== 1 ||
+      !f.name.toLowerCase().endsWith(".txt") ||
+      f.size > 1048576
+    ) {
+      showError("1MB 이하의 TXT 파일 한 개를 선택하세요.");
+      return;
+    }
+    try {
+      const content = await f.text();
+      if (id !== intake.current) return;
+      if (!content) {
+        showError("빈 텍스트 파일이에요.");
+        return;
+      }
+      if (input && !confirm("입력한 글을 파일 내용으로 바꿀까요?")) return;
+      showError("");
+      say("");
+      edit(content);
+    } catch {
+      showError("파일을 읽지 못했어요.");
+    }
+  }
   const prefs = useDefaults("text");
   const [sort, order] = useState("");
   const [input, edit] = useState(value),
@@ -82,6 +116,8 @@ function TextTool({
   );
   return (
     <Workspace
+      receive={loadText}
+      fill={edit}
       edits={edits}
       sources={input ? [new File([input], "원문.txt")] : []}
       results={output ? [txt] : []}
@@ -130,12 +166,27 @@ function TextTool({
       status="정리 결과"
       input={
         <div onChange={() => say("")}>
+          {fileError && <p role="alert">{fileError}</p>}
+          <label className="mp-open-text">
+            TXT 열기
+            <input
+              type="file"
+              accept=".txt"
+              onChange={(e) => {
+                if (e.target.files?.length)
+                  void loadText(Array.from(e.target.files));
+                e.target.value = "";
+              }}
+            />
+          </label>
           <textarea
             aria-label="원문"
             spellCheck={false}
             placeholder="정리할 텍스트를 붙여넣으세요"
             value={input}
             onChange={(e) => {
+              intake.current++;
+              showError("");
               edit(e.target.value);
               say("");
             }}
@@ -301,6 +352,7 @@ function QR({
   }, [text, pixels, level, ink]);
   return (
     <Workspace
+      fill={edit}
       edits={edits}
       sources={text ? [new File([text], "내용.txt")] : []}
       results={output && vector ? [output, vector] : []}

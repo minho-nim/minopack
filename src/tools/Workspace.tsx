@@ -1,3 +1,5 @@
+import { exportSlot, useWorkflow } from "./workflow";
+import "./workflow.css";
 import type { HistoryControls } from "./history";
 import { PanelRight, Plus, Minus, ArrowUp, Undo2, Redo2 } from "lucide-react";
 import { createPortal } from "react-dom";
@@ -21,6 +23,11 @@ import {
 import "./workspace.css";
 import { DeskActions } from "./Desk";
 
+const editTarget = createContext<HTMLElement | null>(null);
+export function EditActions({ children }: { children: ReactNode }) {
+  const dest = useContext(editTarget);
+  return dest ? createPortal(children, dest) : children;
+}
 const panelTarget = createContext<HTMLElement | null>(null);
 export function Properties({ children }: { children: ReactNode }) {
   const target = useContext(panelTarget);
@@ -74,6 +81,8 @@ export function PanelSwitch() {
 }
 
 type Props = {
+  receive?: (files: File[]) => void;
+  fill?: (value: string) => void;
   sources?: File[];
   results?: File[];
   layerEditor?: boolean;
@@ -96,6 +105,8 @@ type Props = {
 };
 
 export function Workspace({
+  receive,
+  fill,
   edits,
   pendingEdit,
   layerEditor,
@@ -119,6 +130,8 @@ export function Workspace({
   useLayoutEffect(() => {
     function shortcut(e: KeyboardEvent) {
       if (
+        e.defaultPrevented ||
+        document.querySelector(".desk-dialog[open],.ly-shelf[open]") ||
         !(e.metaKey || e.ctrlKey) ||
         !["z", "y"].includes(e.key.toLowerCase()) ||
         pendingEdit ||
@@ -153,6 +166,21 @@ export function Workspace({
         <Redo2 />
       </button>
     </span>
+  );
+  const root = useRef<HTMLDivElement>(null);
+  const [name, rename] = useState("");
+  useLayoutEffect(() => {
+    if (!active) rename("");
+  }, [active]);
+  const [destination, mount] = useState<HTMLDivElement | null>(null);
+  const { over, notice } = useWorkflow(root, !!pendingEdit, receive, fill);
+  const desk = (
+    <DeskActions
+      edits={edits}
+      sources={sources}
+      results={results}
+      locked={!!pendingEdit}
+    />
   );
   const [tall, setTall] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -207,7 +235,62 @@ export function Workspace({
     }
   }
   return (
-    <div className="mp-work" data-file={!!fileTitle} data-active={active}>
+    <div
+      ref={root}
+      className="mp-work"
+      data-file={!!fileTitle}
+      data-active={active}
+    >
+      <div className="mp-bar mp-command">
+        {fileTitle && active ? (
+          <fieldset className="mp-add" disabled={pendingEdit}>
+            {input}
+          </fieldset>
+        ) : (
+          <h2>
+            <Eye />
+            {fileTitle || "작업 미리보기"}
+          </h2>
+        )}
+
+        {pendingEdit && <strong className="mp-edit-title">{status}</strong>}
+        {!active ? (
+          <button disabled={loading} onClick={show}>
+            <Play />
+            {loading ? "준비 중…" : "예제로 미리보기"}
+          </button>
+        ) : (
+          <button
+            className="mp-reset"
+            title="비우기"
+            aria-label="비우기"
+            disabled={pendingEdit}
+            onClick={() => {
+              setError(false);
+              reset();
+            }}
+          >
+            <RotateCcw />
+            <span>비우기</span>
+          </button>
+        )}
+        {active && !loading && !pendingEdit && controls}
+        <div ref={mount} className="mp-primary" />
+        {notice && (
+          <div className="mp-tip" role="status">
+            {notice}
+          </div>
+        )}
+      </div>
+      {over && (
+        <div className="mp-drop-screen" role="status">
+          {pendingEdit
+            ? "편집을 먼저 마쳐 주세요"
+            : receive || !fill
+              ? "여기에 파일을 놓으세요"
+              : "사진이나 TXT 파일을 놓으세요"}
+        </div>
+      )}
       <div
         className="mp-source"
         role="region"
@@ -215,39 +298,12 @@ export function Workspace({
         tabIndex={-1}
         id="mp-stage"
       >
-        <div className="mp-bar">
-          {fileTitle && active ? (
-            <fieldset className="mp-add">{input}</fieldset>
-          ) : (
-            <h2>
-              <Eye />
-              {fileTitle || "작업 미리보기"}
-            </h2>
-          )}
-          {active && !loading && controls}
-          {!active ? (
-            <button disabled={loading} onClick={show}>
-              <Play />
-              {loading ? "준비 중…" : "예제로 미리보기"}
-            </button>
-          ) : (
-            <button
-              onClick={() => {
-                setError(false);
-                reset();
-              }}
-            >
-              <RotateCcw />
-              비우기
-            </button>
-          )}
-        </div>
-        <DeskActions
-          edits={edits}
-          sources={sources}
-          results={results}
-          locked={!!pendingEdit}
-        />
+        {!active && fileTitle && (
+          <p className="mp-input-hint">
+            파일을 끌어 놓거나 클립보드에서 붙여 넣으세요.
+          </p>
+        )}
+        {active && desk}
         {error && <p role="alert">예제를 열 수 없어요. 다시 시도해 주세요.</p>}
         {(!fileTitle || !active) && (
           <fieldset disabled={loading}>{input}</fieldset>
@@ -271,22 +327,27 @@ export function Workspace({
             </div>
             <div ref={inline} />
             {createPortal(
-              <panelTarget.Provider value={expanded ? null : target}>
-                {tools ? (
-                  <div className="mp-studio">
-                    <div className="mp-stage-main">{preview}</div>
-                    {tools}
-                  </div>
-                ) : (
-                  preview
-                )}
-              </panelTarget.Provider>,
+              <editTarget.Provider value={expanded ? null : destination}>
+                <panelTarget.Provider value={expanded ? null : target}>
+                  {tools ? (
+                    <div className="mp-studio">
+                      <div className="mp-stage-main">{preview}</div>
+                      {tools}
+                    </div>
+                  ) : (
+                    preview
+                  )}
+                </panelTarget.Provider>
+              </editTarget.Provider>,
               surface,
             )}
           </div>
         )}
-        {output}
+        <exportSlot.Provider value={{ slot: destination, name, rename }}>
+          {output}
+        </exportSlot.Provider>
         {!listInSettings && list}
+        {!active && desk}
         <dialog
           className="mp-expanded"
           ref={dialog}

@@ -31,7 +31,7 @@ import {
 } from "lucide-react";
 import type { Mark, Point } from "./photo";
 import type { Effects } from "./effects";
-import { Properties } from "./Workspace";
+import { EditActions, Properties } from "./Workspace";
 import { processPhoto, previewAsset } from "./processPhoto";
 import {
   layer,
@@ -979,28 +979,30 @@ export function LayerPanel({
         .mino에는 원본과 가린 부분도 들어가요. 공유할 때는 적용 후 이미지로
         저장하세요.
       </small>
-      <div className="mp-tone-row">
-        <button onClick={() => finish()}>취소</button>
-        <button
-          ref={save}
-          disabled={!base || loading}
-          onClick={() => {
-            try {
-              saveProject(project);
-              warn("");
-            } catch {
-              warn(
-                "프로젝트를 저장하지 못했어요. 크기와 편집 내용을 확인하세요.",
-              );
-            }
-          }}
-        >
-          <FolderDown /> 프로젝트 저장
-        </button>
-        <button disabled={!base || loading} onClick={() => finish(stack)}>
-          적용
-        </button>
-      </div>
+      <EditActions>
+        <div className="mp-tone-row">
+          <button onClick={() => finish()}>취소</button>
+          <button
+            ref={save}
+            disabled={!base || loading}
+            onClick={() => {
+              try {
+                saveProject(project);
+                warn("");
+              } catch {
+                warn(
+                  "프로젝트를 저장하지 못했어요. 크기와 편집 내용을 확인하세요.",
+                );
+              }
+            }}
+          >
+            <FolderDown /> 프로젝트 저장
+          </button>
+          <button disabled={!base || loading} onClick={() => finish(stack)}>
+            적용
+          </button>
+        </div>
+      </EditActions>
     </div>
   );
 }

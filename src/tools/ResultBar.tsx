@@ -1,3 +1,6 @@
+import { useContext } from "react";
+import { createPortal } from "react-dom";
+import { exportSlot } from "./workflow";
 import { useState, useEffect, type ReactNode } from "react";
 import { Download, ArrowRight, Copy } from "lucide-react";
 import { readable } from "./photo";
@@ -13,6 +16,17 @@ export function FileView({
   file: File;
   download?: boolean;
 }) {
+  const { name } = useContext(exportSlot);
+  const ext = file.name.slice(file.name.lastIndexOf("."));
+  const stem = name
+    .trim()
+    .replace(/[. ]+$/g, "")
+    .replace(/[\\/:*?"<>|]/g, "_");
+  const filename = stem
+    ? stem.toLowerCase().endsWith(ext.toLowerCase())
+      ? stem
+      : stem + ext
+    : file.name;
   const [url, set] = useState("");
   useEffect(() => {
     let live = true,
@@ -34,7 +48,7 @@ export function FileView({
         <img src={url} alt={file.name} />
       )}
       {url && download && (
-        <a href={url} download={file.name}>
+        <a href={url} download={filename} title={filename}>
           <Download aria-hidden="true" />{" "}
           {file.name.split(".").pop()?.toUpperCase()} 다운로드
         </a>
@@ -56,11 +70,33 @@ export function ResultBar({
   children: ReactNode;
   text?: string;
 }) {
+  const { slot, name, rename } = useContext(exportSlot);
   const [notice, say] = useState("");
   useEffect(() => say(""), [text]);
   return (
-    <div className="mp-result">
+    <div className="mp-output">
+      {slot &&
+        createPortal(
+          <div className="mp-result">
+            <div className="mp-downloads">
+              <FileView file={file} download />
+            </div>
+          </div>,
+          slot,
+        )}
       <div className="mp-export">
+        <label className="mp-filename">
+          <span>저장 이름</span>
+          <input
+            type="text"
+            aria-label="저장 파일 이름"
+            placeholder={file.name.replace(/\.[^.]+$/, "")}
+            maxLength={80}
+            value={name}
+            onChange={(e) => rename(e.target.value)}
+          />
+          <span>{file.name.slice(file.name.lastIndexOf("."))}</span>
+        </label>
         <small className="mp-summary">{summary}</small>
         <div className="mp-downloads">
           {text !== undefined && (
@@ -78,7 +114,6 @@ export function ResultBar({
               복사
             </button>
           )}
-          <FileView file={file} download />
           {alternate && <FileView file={alternate} download />}
         </div>
       </div>

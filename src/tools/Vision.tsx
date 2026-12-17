@@ -190,6 +190,9 @@ export function Vision({ mode, initial, continuing, send }: Props) {
     : png;
   return (
     <Workspace
+      receive={(items) =>
+        items.length === 1 ? open(items[0]) : warn("사진 한 장만 선택하세요.")
+      }
       sources={file ? [file] : []}
       results={result ? [result] : []}
       edits={edits}
@@ -200,16 +203,7 @@ export function Vision({ mode, initial, continuing, send }: Props) {
       reset={() => open()}
       status={demo ? "예제 · " + file?.name : file?.name}
       input={
-        <label
-          className="mp-drop"
-          data-full={!!file}
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => {
-            e.preventDefault();
-            const f = e.dataTransfer.files[0];
-            if (f) open(f);
-          }}
-        >
+        <label className="mp-drop" data-full={!!file}>
           <input
             type="file"
             accept=".jpg,.jpeg,.png,.webp,.heic,.heif"

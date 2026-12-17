@@ -76,7 +76,6 @@ export function Workbench({
   const prefs = useDefaults(mode);
   const [demo, isDemo] = useState(false);
   const [files, set] = useState(initial),
-    [over, drag] = useState(false),
     [message, warn] = useState("");
   useEffect(() => {
     if (files.length && !demo) paused.set(mode, files);
@@ -285,7 +284,7 @@ export function Workbench({
     mark((old) => new Map([...old].filter(([f]) => next.includes(f))));
     set(next);
     warn("");
-    focus(0);
+    focus(Math.max(0, next.indexOf(files[index])));
     if (split) {
       select("");
       rotate({});
@@ -334,7 +333,7 @@ export function Workbench({
       void restoreProject(items[0]);
       return;
     }
-    if (!items.length) return;
+    if (!items.length || opening) return;
     const next = multi && !demo ? [...files, ...items] : items;
     if (!multi && items.length > 1) return warn("파일 한 개만 선택해 주세요.");
     if (
@@ -582,6 +581,7 @@ export function Workbench({
     ) : null;
   return (
     <Workspace
+      receive={load}
       sources={files}
       results={
         result && !editing && !(excel && editPanel)
@@ -646,16 +646,23 @@ export function Workbench({
               : "PDF 열기"
       }
       toolbar={
-        (editPages || (excel && layout.sheet)) && (
-          <div className="mp-modes" role="group" aria-label="작업 화면">
-            <button aria-pressed={editPanel} onClick={() => showEditor(true)}>
-              {excel ? "셀로 범위 선택" : "페이지 편집"}
-            </button>
-            <button aria-pressed={!editPanel} onClick={() => showEditor(false)}>
-              출력 미리보기
-            </button>
-          </div>
-        )
+        <>
+          {" "}
+          {message && <p role="alert">{message}</p>}
+          {(editPages || (excel && layout.sheet)) && (
+            <div className="mp-modes" role="group" aria-label="작업 화면">
+              <button aria-pressed={editPanel} onClick={() => showEditor(true)}>
+                {excel ? "셀로 범위 선택" : "페이지 편집"}
+              </button>
+              <button
+                aria-pressed={!editPanel}
+                onClick={() => showEditor(false)}
+              >
+                출력 미리보기
+              </button>
+            </div>
+          )}
+        </>
       }
       output={output}
       edits={edits}
@@ -711,21 +718,7 @@ export function Workbench({
               </button>
             </div>
           )}
-          <label
-            className="mp-drop"
-            data-over={over}
-            data-full={!!files.length}
-            onDragOver={(e) => {
-              e.preventDefault();
-              drag(true);
-            }}
-            onDragLeave={() => drag(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              drag(false);
-              load(Array.from(e.dataTransfer.files));
-            }}
-          >
+          <label className="mp-drop" data-full={!!files.length}>
             <input
               type="file"
               multiple={multi}
@@ -802,7 +795,6 @@ export function Workbench({
               문서 촬영 또는 사진으로 스캔
             </button>
           )}
-          {message && <p role="alert">{message}</p>}
         </>
       }
       preview={preview}
@@ -834,7 +826,7 @@ export function Workbench({
               data-file-index={i}
               data-target={targetRow === i}
             >
-              {multi && !pic && files.length > 1 && (
+              {multi && !editing && files.length > 1 && (
                 <span
                   className="mp-grip"
                   aria-hidden="true"
@@ -851,12 +843,15 @@ export function Workbench({
                   }}
                   onLostPointerCapture={() => targetFile(undefined)}
                   onPointerUp={(e) => {
+                    const target = document
+                      .elementFromPoint(e.clientX, e.clientY)
+                      ?.closest<HTMLElement>("[data-file-index]");
                     if (
                       e.currentTarget.hasPointerCapture(e.pointerId) &&
-                      targetRow !== undefined &&
-                      targetRow !== i
+                      target &&
+                      Number(target.dataset.fileIndex) !== i
                     )
-                      move(i, targetRow - i);
+                      move(i, Number(target.dataset.fileIndex) - i);
                     targetFile(undefined);
                   }}
                 >
@@ -886,6 +881,7 @@ export function Workbench({
               )}
               {pic ? (
                 <button
+                  disabled={editing}
                   className="mp-name"
                   aria-pressed={i === index}
                   onClick={() => {
@@ -903,14 +899,14 @@ export function Workbench({
                 <>
                   <button
                     aria-label={f.name + " 위로"}
-                    disabled={!i}
+                    disabled={!i || editing}
                     onClick={() => move(i, -1)}
                   >
                     <ArrowUp />
                   </button>
                   <button
                     aria-label={f.name + " 아래로"}
-                    disabled={i === files.length - 1}
+                    disabled={editing || i === files.length - 1}
                     onClick={() => move(i, 1)}
                   >
                     <ArrowDown />
@@ -918,6 +914,7 @@ export function Workbench({
                 </>
               )}
               <button
+                disabled={editing}
                 aria-label={f.name + " 삭제"}
                 onClick={() => {
                   if (merge) setRanges(ranges.filter((_, j) => j !== i));

@@ -1,3 +1,4 @@
+import { EditActions } from "./Workspace";
 import { useEffect, useState, useRef, type PointerEvent } from "react";
 import {
   readable,
@@ -371,31 +372,33 @@ export function PhotoPanel({
           민감한 정보는 모자이크만으로 완전히 가려지지 않을 수 있어요.
         </small>
       )}
-      <div className="mp-confirm">
-        <button onClick={done}>취소</button>
-        {(scan ? mark.corners : mask ? mark.mask : mark.crop) && (
+      <EditActions>
+        <div className="mp-confirm">
+          <button onClick={done}>취소</button>
+          {(scan ? mark.corners : mask ? mark.mask : mark.crop) && (
+            <button
+              onClick={() => {
+                update({
+                  ...mark,
+                  [scan ? "corners" : mask ? "mask" : "crop"]: undefined,
+                });
+                done();
+              }}
+            >
+              이 영역 지우기
+            </button>
+          )}
           <button
+            disabled={!ok}
             onClick={() => {
-              update({
-                ...mark,
-                [scan ? "corners" : mask ? "mask" : "crop"]: undefined,
-              });
+              update(scan ? { ...draft, corners, crop: undefined } : draft);
               done();
             }}
           >
-            이 영역 지우기
+            적용
           </button>
-        )}
-        <button
-          disabled={!ok}
-          onClick={() => {
-            update(scan ? { ...draft, corners, crop: undefined } : draft);
-            done();
-          }}
-        >
-          적용
-        </button>
-      </div>
+        </div>
+      </EditActions>
     </div>
   );
 }

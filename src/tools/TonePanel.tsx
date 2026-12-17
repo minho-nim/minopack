@@ -1,4 +1,4 @@
-import { Properties } from "./Workspace";
+import { EditActions, Properties } from "./Workspace";
 import { looks, mixTone, readLooks, writeLooks, type Look } from "./filters";
 import { Trash2, Columns2 } from "lucide-react";
 import "./filters.css";
@@ -344,12 +344,14 @@ export function TonePanel({
           ))}
         </div>
       </Properties>
-      <div className="mp-tone-row">
-        <button onClick={() => finish()}>취소</button>
-        <button disabled={!base} onClick={() => finish(result)}>
-          {count > 1 ? count + "장에 적용" : "적용"}
-        </button>
-      </div>
+      <EditActions>
+        <div className="mp-tone-row">
+          <button onClick={() => finish()}>취소</button>
+          <button disabled={!base} onClick={() => finish(result)}>
+            {count > 1 ? count + "장에 적용" : "적용"}
+          </button>
+        </div>
+      </EditActions>
     </div>
   );
 }
