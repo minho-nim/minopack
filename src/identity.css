@@ -177,3 +177,33 @@
 [data-concept=river] #main .kit-panel .empty p{color:inherit;font-size:14px;line-height:1.55}
 [data-concept=river] #main .kit-panel .empty>.button{background:var(--surface-ink);color:rgb(var(--surface));min-height:44px}
 [data-concept=river] #main .kit-panel .empty>svg{display:none}
+
+/* Keep the built-in tools named, even in the icon-only river dock. */
+.topbar[data-page=kit] .navigation:has(.tools-enter) .desktop-nav {
+  width: auto;
+  flex: 0 0 16%;
+}
+.topbar[data-page=kit] .navigation:has(.tools-enter) :is(.icon-button,.desktop-nav a) {
+  min-width: 44px;
+}
+[data-concept=river] .topbar[data-page=kit] .navigation:has(.tools-enter) {
+  width: min(var(--home-width), 352px);
+}
+[data-concept=river] .topbar[data-page=kit] .navigation .tools-enter {
+  flex: 0 0 90px;
+  flex-direction: row;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 20px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+@media (max-width: 359px) {
+  [data-concept=river] .topbar[data-page=kit] .navigation .tools-enter {
+    flex-basis: 56px;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 11px;
+    border-radius: 12px;
+  }
+}

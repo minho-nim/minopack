@@ -13,6 +13,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   BriefcaseBusiness,
+  Wrench,
   LayoutGrid,
   Settings,
   Search,
@@ -513,6 +514,12 @@ function App() {
             />
             <kbd>{navigator.userAgent.includes("Mac") ? "⌘ K" : "Ctrl K"}</kbd>
           </form>
+          {page === "kit" && !editing && (
+            <a className="icon-button tools-enter" href="#/tools" title="간편 도구">
+              <Wrench aria-hidden="true" />
+              <span>간편 도구</span>
+            </a>
+          )}
           <a
             className="icon-button mobile-search"
             href="#/apps"
