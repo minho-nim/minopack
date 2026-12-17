@@ -1,5 +1,5 @@
 import type { HistoryControls } from "./history";
-import { Undo2, Redo2 } from "lucide-react";
+import { PanelRight, Plus, Minus, ArrowUp, Undo2, Redo2 } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useLayoutEffect, useState, useRef, type ReactNode } from "react";
 import {
@@ -11,7 +11,40 @@ import {
   RotateCcw,
 } from "lucide-react";
 
+import "./workspace.css";
+
+function jumpTo(id: string) {
+  const panel = document.getElementById(id);
+  panel?.focus({ preventScroll: true });
+  panel?.scrollIntoView({ block: "start" });
+}
+export function PanelSwitch() {
+  const [open, setOpen] = useState(true);
+  return (
+    <>
+      <button
+        className="mp-panel-button mp-wide-only"
+        aria-controls="mp-properties"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <PanelRight />
+        {open ? "설정 접기" : "설정 열기"}
+      </button>
+      <button
+        className="mp-panel-button mp-narrow-only"
+        aria-label="작업 설정으로 이동"
+        onClick={() => jumpTo("mp-properties")}
+      >
+        <SlidersHorizontal />
+      </button>
+    </>
+  );
+}
+
 type Props = {
+  pendingEdit?: boolean;
+  tools?: ReactNode;
   edits: HistoryControls;
   input: ReactNode;
   preview: ReactNode;
@@ -30,6 +63,8 @@ type Props = {
 
 export function Workspace({
   edits,
+  pendingEdit,
+  tools,
   input,
   preview,
   children,
@@ -48,23 +83,24 @@ export function Workspace({
     function shortcut(e: KeyboardEvent) {
       if (
         !(e.metaKey || e.ctrlKey) ||
-        e.key.toLowerCase() !== "z" ||
+        !["z", "y"].includes(e.key.toLowerCase()) ||
+        pendingEdit ||
         e.isComposing ||
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement
       )
         return;
       e.preventDefault();
-      if (e.shiftKey) edits.redo();
+      if (e.shiftKey || e.key.toLowerCase() === "y") edits.redo();
       else edits.undo();
     }
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
-  }, [edits]);
+  }, [edits, pendingEdit]);
   const controls = (
     <span className="mp-history">
       <button
-        disabled={!edits.canUndo}
+        disabled={pendingEdit || !edits.canUndo}
         title="되돌리기"
         aria-label="되돌리기"
         onClick={edits.undo}
@@ -72,7 +108,7 @@ export function Workspace({
         <Undo2 />
       </button>
       <button
-        disabled={!edits.canRedo}
+        disabled={pendingEdit || !edits.canRedo}
         title="다시 실행"
         aria-label="다시 실행"
         onClick={edits.redo}
@@ -83,6 +119,7 @@ export function Workspace({
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+  const [zoom, setZoom] = useState(100);
   const [expanded, expand] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -109,7 +146,13 @@ export function Workspace({
   }
   return (
     <div className="mp-work" data-file={!!fileTitle} data-active={active}>
-      <div className="mp-source">
+      <div
+        className="mp-source"
+        role="region"
+        aria-label="작업 영역"
+        tabIndex={-1}
+        id="mp-stage"
+      >
         <div className="mp-bar">
           {fileTitle && active ? (
             <fieldset className="mp-add">{input}</fieldset>
@@ -158,7 +201,17 @@ export function Workspace({
               </button>
             </div>
             <div ref={inline} />
-            {createPortal(preview, surface)}
+            {createPortal(
+              tools ? (
+                <div className="mp-studio">
+                  <div className="mp-stage-main">{preview}</div>
+                  {tools}
+                </div>
+              ) : (
+                preview
+              ),
+              surface,
+            )}
           </div>
         )}
         {output}
@@ -169,6 +222,7 @@ export function Workspace({
           aria-label="작업 미리보기"
           onClose={() => {
             expand(false);
+            setZoom(100);
             trigger.current?.focus();
           }}
         >
@@ -183,14 +237,59 @@ export function Workspace({
               닫기
             </button>
           </div>
-          <div ref={full} />
+          <div className="mp-magnify" role="group" aria-label="미리보기 배율">
+            <button
+              aria-label="축소"
+              disabled={zoom === 75}
+              onClick={() => setZoom(zoom - 25)}
+            >
+              <Minus />
+            </button>
+            <button aria-label="기본 배율로 복원" onClick={() => setZoom(100)}>
+              {zoom}%
+            </button>
+            <button
+              aria-label="확대"
+              disabled={zoom === 250}
+              onClick={() => setZoom(zoom + 25)}
+            >
+              <Plus />
+            </button>
+          </div>
+          <div
+            className="mp-viewport"
+            tabIndex={0}
+            aria-label="확대 미리보기"
+            role="region"
+          >
+            <div
+              ref={full}
+              style={{
+                zoom: zoom / 100,
+                width: zoom > 100 ? zoom + "%" : "100%",
+              }}
+            />
+          </div>
         </dialog>
       </div>
-      <div className="mp-settings">
+      <div
+        className="mp-settings"
+        role="region"
+        aria-label="작업 설정"
+        tabIndex={-1}
+        id="mp-properties"
+      >
         {listInSettings && list}
         <h2>
           <SlidersHorizontal />
           {settingsTitle || "내보내기 설정"}
+          <button
+            className="mp-panel-button mp-narrow-only"
+            onClick={() => jumpTo("mp-stage")}
+          >
+            <ArrowUp />
+            작업으로
+          </button>
         </h2>
         {children}
       </div>

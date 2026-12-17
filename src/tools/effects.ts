@@ -1,4 +1,11 @@
-export const original = { crop: "full", turn: 0, mosaic: "off", stamp: "" };
+import { grade, neutral } from "./tone";
+export const original = {
+  crop: "full",
+  turn: 0,
+  mosaic: "off",
+  stamp: "",
+  tone: neutral,
+};
 export type Effects = typeof original;
 export function paint(
   bitmap: ImageBitmap | HTMLCanvasElement,
@@ -59,4 +66,5 @@ export function paint(
     ctx.fillStyle = "#ffffffe6";
     ctx.fillText(e.stamp, x - size * 0.65, y - size * 0.65, x * 0.9);
   }
+  grade(ctx, e.tone);
 }

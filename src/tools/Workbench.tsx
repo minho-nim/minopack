@@ -1,6 +1,8 @@
 import { paused, forget } from "./drafts";
 import { ExcelArea } from "./ExcelArea";
-import { GripVertical } from "lucide-react";
+import { TonePanel } from "./TonePanel";
+import { neutral } from "./tone";
+import { Sun, GripVertical } from "lucide-react";
 import { PhotoPanel, Privacy } from "./PhotoPanel";
 import { ResultBar, FileView, NextStep, size } from "./ResultBar";
 import { type Mark } from "./photo";
@@ -320,7 +322,8 @@ export function Workbench({
     change(next);
   }
   const [view, changeView] = useState("결과");
-  const editing = pic && ["모자이크", "문서 스캔", "자르기"].includes(view);
+  const editing =
+    pic && ["색 보정", "모자이크", "문서 스캔", "자르기"].includes(view);
   const source = files[index],
     after = result?.items[index];
   const editPages = split && files[0];
@@ -471,7 +474,21 @@ export function Workbench({
             ))}
           </div>
         )}
-        {["원본", "결과", "나란히"].includes(view) ? (
+        {view === "색 보정" ? (
+          <TonePanel
+            key={index}
+            file={source}
+            mark={marks.get(source)}
+            effects={effects}
+            width={validWidth ? Number(width) : 0}
+            opaque={format === "jpeg"}
+            count={files.length}
+            finish={(tone) => {
+              if (tone) setEffects({ ...effects, tone });
+              changeView("결과");
+            }}
+          />
+        ) : ["원본", "결과", "나란히"].includes(view) ? (
           <div className="mp-compare" data-view={view}>
             <figure>
               <FileView file={source} />
@@ -499,8 +516,22 @@ export function Workbench({
             done={() => changeView("결과")}
           />
         )}
-        {!editing && (
+      </>
+    ) : result ? (
+      <PdfView file={result.items[0]} />
+    ) : null;
+  return (
+    <Workspace
+      pendingEdit={editing}
+      tools={
+        pic &&
+        source &&
+        !editing &&
+        !error && (
           <div className="mp-editbar" role="group" aria-label="사진 편집">
+            <button onClick={() => changeView("색 보정")}>
+              <Sun />색 보정
+            </button>
             <button onClick={() => changeView("자르기")}>
               <Crop />
               자르기
@@ -524,13 +555,8 @@ export function Workbench({
               문서 스캔
             </button>
           </div>
-        )}
-      </>
-    ) : result ? (
-      <PdfView file={result.items[0]} />
-    ) : null;
-  return (
-    <Workspace
+        )
+      }
       fileTitle={
         pic
           ? "사진 열기"
@@ -891,6 +917,7 @@ export function Workbench({
               width,
               quality,
               targetKB,
+              tone: effects.tone,
               crop: effects.crop,
               turn: effects.turn,
               mosaic: effects.mosaic,
@@ -904,6 +931,7 @@ export function Workbench({
               setTarget(r.targetKB);
               setEffects({
                 ...effects,
+                tone: r.tone ?? neutral,
                 crop: r.crop,
                 turn: r.turn ?? 0,
                 mosaic: r.mosaic ?? "off",

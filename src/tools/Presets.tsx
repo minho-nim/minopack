@@ -1,6 +1,8 @@
+import { cleanTone, type Tone } from "./tone";
 import { useState } from "react";
 import { original, type Effects } from "./effects";
 export type Recipe = {
+  tone?: Tone;
   turn?: number;
   mosaic?: string;
   asPdf?: boolean;
@@ -40,6 +42,7 @@ export function Presets({
           r.quality <= 100
           ? {
               width: r.width,
+              tone: cleanTone(r.tone),
               format: r.format,
               quality: r.quality,
               crop: r.crop,
@@ -82,8 +85,8 @@ export function Presets({
         ))}
       </div>
       <small>
-        출력 설정과 비율, 회전, 구역 모자이크, PDF 단계를 기억해요. 직접 그린
-        영역과 문구는 제외해요.
+        색 보정과 출력 설정, 비율, 회전, 구역 모자이크, PDF 단계를 기억해요.
+        직접 그린 영역과 문구는 제외해요.
       </small>
       {slots.map((slot, i) => (
         <div className="mp-slot" key={i}>

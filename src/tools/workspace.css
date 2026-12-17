@@ -1,0 +1,181 @@
+.mp-tools .mp-panel-button,
+.mp-tools .mp-magnify button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.mp-panel-button svg,
+.mp-magnify svg {
+  width: 17px;
+  height: 17px;
+}
+.mp-tools .mp-panel-button:hover,
+.mp-magnify button:hover {
+  background: var(--mat);
+}
+.mp-tools .mp-panel-button.mp-wide-only {
+  padding: 0 12px;
+  background: var(--mat);
+}
+.mp-settings h2 .mp-panel-button {
+  margin-left: auto;
+}
+.mp-tools .mp-magnify {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--mat);
+  margin: 4px 0 12px;
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.mp-tools .mp-viewport {
+  overflow: auto;
+  max-height: calc(90dvh - 140px);
+  overscroll-behavior: contain;
+}
+.mp-tools .mp-work :is(.mp-source, .mp-settings):focus {
+  outline: 2px solid var(--line);
+  outline-offset: 2px;
+}
+.mp-tools .mp-stage-main {
+  min-width: 0;
+}
+@media (min-width: 761px) {
+  .mp-tools .mp-narrow-only {
+    display: none;
+  }
+  .mp-tools section:has(.mp-wide-only[aria-expanded="false"]) .mp-work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mp-tools section:has(.mp-wide-only[aria-expanded="false"]) .mp-settings {
+    display: none;
+  }
+  .mp-tools
+    section:has(.mp-wide-only[aria-expanded="false"])
+    .mp-compare:not([data-view="나란히"])
+    img {
+    height: 54dvh;
+  }
+}
+@media (min-width: 1000px) {
+  .mp-tools .mp-studio {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .mp-studio .mp-stage-main {
+    grid-area: 1/2;
+  }
+  .mp-tools .mp-studio .mp-editbar {
+    grid-area: 1/1;
+    grid-template-columns: 1fr;
+    align-content: start;
+    padding: 4px;
+    background: var(--mat);
+    border: 0;
+    border-radius: 8px;
+  }
+  .mp-tools .mp-studio .mp-editbar button {
+    flex-direction: column;
+    font-size: 12px;
+    gap: 4px;
+    min-height: 56px;
+  }
+  .mp-tools .mp-studio .mp-editbar button:hover {
+    background: var(--paper);
+  }
+  .mp-tools .mp-work[data-file="true"] .mp-studio .mp-switch {
+    margin-top: 0;
+  }
+  .mp-studio .mp-compare:not([data-view="나란히"]) img {
+    width: 100%;
+    object-fit: contain;
+  }
+}
+@media (max-width: 999px) {
+  .mp-tools .mp-studio .mp-editbar {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .mp-tools .mp-panel-button.mp-wide-only {
+    display: none;
+  }
+  .mp-tools .mp-title:has(.mp-panel-button) {
+    gap: 4px;
+  }
+  .mp-tools .mp-title h1 {
+    margin-left: 4px;
+  }
+  .mp-tools .mp-studio .mp-editbar button {
+    padding: 0;
+    font-size: 12px;
+  }
+}
+.mp-tone canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 36dvh;
+  margin: auto;
+  border-radius: 6px;
+  object-fit: contain;
+}
+.mp-tone-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+}
+.mp-tone-row button {
+  border-radius: 8px;
+  padding: 0 14px;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.mp-tone-row button:hover,
+.mp-tone-row button[aria-pressed="true"] {
+  background: var(--mat);
+}
+.mp-tone-row:last-child button:last-child {
+  background: var(--action);
+  color: white;
+  padding: 0 26px;
+}
+.mp-sliders {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  column-gap: 24px;
+  background: var(--mat);
+  padding: 6px 14px;
+  border-radius: 8px;
+}
+.mp-tools .mp-sliders label {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 44px minmax(0, 1fr) 36px;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 44px;
+}
+.mp-sliders span {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.mp-tools .mp-sliders input[type="range"] {
+  margin: 0;
+  min-width: 0;
+  accent-color: var(--action);
+  height: 40px;
+}

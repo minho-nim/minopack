@@ -11,7 +11,7 @@ import { type AppInfo, apps } from "../data";
 import { RiverMark } from "../HomeIdentity";
 import { ToolIcon } from "./ToolIcon";
 import { ToolHome, ToolPin } from "./ToolHome";
-import { Workspace } from "./Workspace";
+import { Workspace, PanelSwitch } from "./Workspace";
 import { ResultBar, FileView, NextStep, size as fileSize } from "./ResultBar";
 import { Workbench } from "./Workbench";
 import { encode } from "./convert";
@@ -494,6 +494,7 @@ export default function Tools({
               </span>
               <h1>{app.name}</h1>
               <ToolPin key={app.id} app={app} getKit={getKit} pin={pin} />
+              <PanelSwitch key={mode} />
             </div>
             <p>{app.description}</p>
             {mode === "text" ? (
