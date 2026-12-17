@@ -36,7 +36,7 @@ with sync_playwright() as p,tempfile.TemporaryDirectory() as tmp:
         upload(f)
         assert Image.open(download('first.jpg')).format=='JPEG'
         print('HEIC OK')
-        click('비우기')
+        q.get_by_label('작업 메뉴').first.click();click('작업 비우기')
     photo=root/'private-45.jpg'
     im=Image.open('public/seoul.webp').convert('RGB').resize((1000,600))
     exif=Image.Exif();exif[271]='Test device'
@@ -74,7 +74,7 @@ with sync_playwright() as p,tempfile.TemporaryDirectory() as tmp:
     assert q.get_by_label('편집 후 A4 PDF로 묶기').is_checked()
     assert 'private-45' not in q.evaluate('JSON.stringify(localStorage)')
     print('EXIF, region, slider, recipe, resume OK')
-    click('비우기')
+    q.get_by_label('작업 메뉴').first.click();click('작업 비우기')
     paper=Image.new('RGB',(900,600),'#153749')
     draw=ImageDraw.Draw(paper)
     draw.polygon([(180,50),(775,110),(830,540),(60,520)],fill='white')

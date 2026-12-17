@@ -218,7 +218,10 @@ export function ToolHome({
                     <div className="mp-row" key={a.id}>
                       <a href={a.url}>
                         <ToolIcon name={a.symbol!} />
-                        {a.name}
+                        <span className="mp-row-text">
+                          {a.name}
+                          <small>{a.short}</small>
+                        </span>
                       </a>
                       <ToolPin app={a} getKit={getKit} pin={pin} />
                       <button

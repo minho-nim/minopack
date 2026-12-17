@@ -46,7 +46,7 @@ with sync_playwright() as p:
             if mode=="merge":assert "2 / 4" in q.locator(".mp-expanded").inner_text()
             q.keyboard.press("Escape")
             q.locator(".mp-expanded[open]").wait_for(state="hidden")
-            q.get_by_text("비우기",exact=True).click()
+            q.get_by_label("작업 메뉴").first.click();q.get_by_text("작업 비우기",exact=True).click()
             q.get_by_text("예제로 미리보기",exact=True).wait_for()
             q.locator(".mp-result a").first.wait_for(state="detached")
             print(width,mode,"OK")

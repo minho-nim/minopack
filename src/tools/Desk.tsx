@@ -10,6 +10,7 @@ import {
   Download,
   Check,
   MoreHorizontal,
+  RotateCcw,
 } from "lucide-react";
 import { checkpoint, copies, drafts, useDesk, toggleRecovery } from "./drafts";
 import { toolsByMode } from "./ToolIcon";
@@ -217,11 +218,13 @@ export function DeskActions({
   locked,
   sources = [],
   results = [],
+  onClear,
 }: {
   edits: HistoryControls;
   locked: boolean;
   sources?: File[];
   results?: File[];
+  onClear?: () => void;
 }) {
   const { on, problem, writing } = useDesk();
   const { others, open } = useOtherWork();
@@ -258,7 +261,7 @@ export function DeskActions({
           }
         }}
       >
-        <summary aria-label="작업 메뉴" title="변경 기록 · 파일 · 자동 복구">
+        <summary aria-label="작업 메뉴" title="변경 기록 · 파일 · 비우기">
           <MoreHorizontal aria-hidden="true" />
           {others.length > 0 && <span className="desk-badge">{others.length}</span>}
         </summary>
@@ -284,6 +287,20 @@ export function DeskActions({
               </button>
             ))}
           </div>
+          {onClear && (
+            <div className="desk-actions desk-clear">
+              <button
+                disabled={locked}
+                onClick={() => {
+                  if (menu.current) menu.current.open = false;
+                  onClear();
+                }}
+              >
+                <RotateCcw />
+                작업 비우기
+              </button>
+            </div>
+          )}
           {others.length > 0 && (
             <nav className="desk-tabs" aria-label="열어 둔 작업">
               <small>열어 둔 작업</small>
