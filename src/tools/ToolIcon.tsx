@@ -1,3 +1,4 @@
+import { apps } from "../data";
 import {
   ScanText,
   Scissors,
@@ -20,10 +21,16 @@ const icons = {
   qr: QrCode,
   text: Text,
 };
+export const toolsByMode = new Map(
+  apps.filter((a) => a.id.startsWith("tool-")).map((a) => [a.symbol!, a]),
+);
 export function ToolIcon({ name }: { name: string }) {
   const Icon = icons[name as keyof typeof icons];
   return (
-    <span style={{ background: "var(--app-color)", color: "white" }}>
+    <span
+      className="mp-symbol"
+      style={{ background: toolsByMode.get(name)?.color, color: "white" }}
+    >
       <Icon aria-hidden="true" />
     </span>
   );

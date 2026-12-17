@@ -10,14 +10,16 @@ import { LockKeyhole, ChevronLeft } from "lucide-react";
 import { type AppInfo, apps } from "../data";
 import { RiverMark } from "../HomeIdentity";
 import { ToolIcon } from "./ToolIcon";
-import { ToolHome } from "./ToolHome";
+import { ToolHome, ToolPin } from "./ToolHome";
 import { Workspace } from "./Workspace";
-import { Workbench, FileView } from "./Workbench";
+import { ResultBar, FileView, NextStep, size as fileSize } from "./ResultBar";
+import { Workbench } from "./Workbench";
 import { encode } from "./convert";
 import { cleanText } from "./pages.mjs";
 import "./tools.css";
 import "./editor.css";
 import "./otherEditors.css";
+import "./toolSystem.css";
 const collator = new Intl.Collator("ko", { numeric: true });
 
 function TextTool({
@@ -94,29 +96,13 @@ function TextTool({
       }}
       settingsTitle="텍스트 편집"
       output={
-        input && (
-          <div className="mp-text-save">
-            {" "}
-            <button
-              className="mp-cta"
-              disabled={!output}
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(output);
-                  say("복사했어요.");
-                } catch {
-                  say("결과를 직접 선택해 복사해 주세요.");
-                }
-              }}
-            >
-              결과 복사
-            </button>
-            {output && (
-              <div className="mp-result">
-                <FileView file={txt} download hide />
-              </div>
-            )}
-            <button
+        output && (
+          <ResultBar
+            file={txt}
+            text={output}
+            summary={[...output].length + "자 · " + fileSize(txt.size)}
+          >
+            <NextStep
               disabled={!output || input === output}
               onClick={() => {
                 edit(output);
@@ -127,14 +113,14 @@ function TextTool({
               }}
             >
               결과로 계속 편집
-            </button>
-            <button
+            </NextStep>
+            <NextStep
               disabled={!output.trim()}
               onClick={() => send("qr", [], output)}
             >
-              QR로 만들기 →
-            </button>
-          </div>
+              QR로 만들기
+            </NextStep>
+          </ResultBar>
         )
       }
       status="정리 결과"
@@ -326,24 +312,18 @@ function QR({
           {" "}
           {error && <p role="alert">{error}</p>}
           {output && (
-            <div className="mp-result">
-              <div className="mp-savepair">
-                <FileView file={output} download hide />
-                {vector && <FileView file={vector} download hide />}
-              </div>
-              <button
-                className="mp-cta"
-                onClick={() => send("photos", [output])}
-              >
-                PDF로 만들기 →
-              </button>
-              <button
-                className="mp-next"
-                onClick={() => send("text", [], text)}
-              >
-                내용을 텍스트로 정리 →
-              </button>
-            </div>
+            <ResultBar
+              file={output}
+              alternate={vector}
+              summary={fileSize(output.size)}
+            >
+              <NextStep onClick={() => send("photos", [output])}>
+                PDF로 만들기
+              </NextStep>
+              <NextStep onClick={() => send("text", [], text)}>
+                내용을 텍스트로 정리
+              </NextStep>
+            </ResultBar>
           )}
         </>
       }
@@ -512,10 +492,8 @@ export default function Tools({
               <span className="app-icon">
                 <ToolIcon name={app.symbol!} />
               </span>
-              <div>
-                <small>미노팩　/　간편 도구</small>
-                <h1>{app.name}</h1>
-              </div>
+              <h1>{app.name}</h1>
+              <ToolPin key={app.id} app={app} getKit={getKit} pin={pin} />
             </div>
             <p>{app.description}</p>
             {mode === "text" ? (

@@ -2,13 +2,13 @@
 export const demo = {id:"valumin", label:"샘플 둘러보기", suffix:"?mode=demo"};
 
 const keywords = new Map([
-  ["tool-xlsx-to-pdf","엑셀 PDF 변환 엑셀pdf xlsx 스프레드시트 여백 방향"],
+  ["tool-xlsx-to-pdf","Excel PDF 엑셀 PDF 변환 엑셀pdf xlsx 스프레드시트 여백 방향"],
   ["tool-image","사진 사진편집기 이미지편집기 문서스캐너 문서 스캔 HEIF HEIC exif 개인정보 메타데이터 압축 크기 조절 자르기 회전 모자이크 워터마크 증명사진 리사이즈 확장자 변환 jpeg 100kb 300kb 500kb"],
   ["tool-merge","pdf 병합 합치기 피디에프"],
   ["tool-split","pdf 분할 png jpg 페이지 이미지 변환 분리 자르기 나누기 회전 삭제 피디에프 압축 이미지 추출 쪽 번호"],
-  ["tool-photos","사진 pdf 압축 병합 이미지pdf jpg png"],
+  ["tool-photos","이미지 PDF 사진 pdf 압축 병합 이미지pdf jpg png"],
   ["tool-text","글자수 줄바꿈 띄어쓰기 찾기 바꾸기 치환 빈 줄 제거"],
-  ["tool-qr","qrcode 큐알코드 읽기 스캔 카메라"],
+  ["tool-qr","QR 코드 qrcode 큐알코드 읽기 스캔 카메라"],
   ["valumin","밸루민 발루민 가계부 지출 등록 소비 등록 구매 본전 구독료 샘플 둘러보기 데모"],
   ["nutrifit","뉴트리핏 뉴트리피트 칼로리 아침 점심 저녁 간식 식사 기록하기 오늘 뭐 먹었지 단백질"],
   ["musclemap","머슬맵 헬스 근력 루틴 만들기 근육 지도 운동 분석 헬스장"],

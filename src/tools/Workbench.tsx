@@ -2,7 +2,8 @@ import { paused, forget } from "./drafts";
 import { ExcelArea } from "./ExcelArea";
 import { GripVertical } from "lucide-react";
 import { PhotoPanel, Privacy } from "./PhotoPanel";
-import { readable, type Mark } from "./photo";
+import { ResultBar, FileView, NextStep, size } from "./ResultBar";
+import { type Mark } from "./photo";
 import { useRef } from "react";
 import { original } from "./effects";
 import { Presets, Editor } from "./Presets";
@@ -20,56 +21,11 @@ import {
   ArrowDown,
   X,
   UploadCloud,
-  Download,
-  ArrowRight,
 } from "lucide-react";
 import { prepare, type Layout } from "./convert";
 import { Workspace } from "./Workspace";
 import { PdfView } from "./PdfView";
 
-function size(n: number) {
-  return n >= 1048576
-    ? (n / 1048576).toFixed(2) + " MB"
-    : Math.ceil(n / 1024) + " KB";
-}
-export function FileView({
-  file,
-  download = false,
-  hide = false,
-}: {
-  file: File;
-  download?: boolean;
-  hide?: boolean;
-}) {
-  const [url, set] = useState("");
-  useEffect(() => {
-    let live = true,
-      u = "";
-    set("");
-    readable(file)
-      .then((blob) => {
-        if (live) set((u = URL.createObjectURL(blob)));
-      })
-      .catch(() => {});
-    return () => {
-      live = false;
-      if (u) URL.revokeObjectURL(u);
-    };
-  }, [file]);
-  return (
-    <>
-      {!hide && url && file.type.startsWith("image/") && (
-        <img src={url} alt={file.name} />
-      )}
-      {url && download && (
-        <a href={url} download={file.name}>
-          <Download /> {file.name.split(".").pop()?.toUpperCase()} 다운로드 ·{" "}
-          {size(file.size)}
-        </a>
-      )}
-    </>
-  );
-}
 type Props = {
   mode: string;
   initial: File[];
@@ -368,15 +324,6 @@ export function Workbench({
   const source = files[index],
     after = result?.items[index];
   const editPages = split && files[0];
-  function link(next: string, label: string) {
-    if (!result || next === mode) return;
-    return (
-      <button className="mp-next" onClick={() => send(next, result.items)}>
-        {label}
-        <ArrowRight />
-      </button>
-    );
-  }
   const output = (
     <>
       <div aria-live="polite" className="mp-feedback">
@@ -447,69 +394,51 @@ export function Workbench({
         )}
       </div>
       {result && !editing && !(excel && editPanel) && (
-        <div className="mp-result">
-          {!pic && (
-            <small className="mp-summary">
-              {files.length}개 파일 ·{" "}
+        <ResultBar
+          file={result.download}
+          summary={
+            <>
+              {files.length > 1 && files.length + "개 · "}
               {size(files.reduce((n, f) => n + f.size, 0))} →{" "}
               {size(result.download.size)}
-            </small>
-          )}
-          {pic && (
-            <small className="mp-summary">
-              {files.length > 1 ? files.length + "장 합계 · " : ""}
-              {size(files.reduce((n, f) => n + f.size, 0))} →{" "}
-              {size(
-                asPdf
-                  ? result.download.size
-                  : result.items.reduce((n, f) => n + f.size, 0),
+            </>
+          }
+        >
+          {pic && !asPdf ? (
+            <>
+              <NextStep onClick={() => send("photos", result.items)}>
+                변환한 사진을 PDF로
+              </NextStep>
+              {after && (
+                <>
+                  <NextStep onClick={() => send("cutout", [after])}>
+                    선택한 사진 배경 제거
+                  </NextStep>
+                  <NextStep onClick={() => send("ocr", [after])}>
+                    선택한 사진 글자 추출
+                  </NextStep>
+                </>
               )}
-            </small>
-          )}
-          <FileView
-            key={result.download.name}
-            file={result.download}
-            download
-            hide
-          />
-          {pic ? (
-            asPdf ? (
-              <button
-                className="mp-next"
-                onClick={() => send("split", [result.download])}
-              >
-                PDF 페이지 편집하기
-                <ArrowRight />
-              </button>
-            ) : (
-              <>
-                {link("photos", "변환한 사진을 PDF로")}
-                {after && (
-                  <>
-                    <button
-                      className="mp-next"
-                      onClick={() => send("cutout", [after])}
-                    >
-                      선택한 사진 배경 제거 <ArrowRight />
-                    </button>
-                    <button
-                      className="mp-next"
-                      onClick={() => send("ocr", [after])}
-                    >
-                      선택한 사진 글자 추출 <ArrowRight />
-                    </button>
-                  </>
-                )}
-              </>
-            )
+            </>
           ) : (
             <>
-              {" "}
-              {link("split", "페이지 편집하기")}{" "}
-              {link("merge", "다른 PDF와 합치기")}{" "}
+              {!split && (
+                <NextStep
+                  onClick={() =>
+                    send("split", pic ? [result.download] : result.items)
+                  }
+                >
+                  {pic ? "PDF 페이지 편집하기" : "페이지 편집하기"}
+                </NextStep>
+              )}
+              {!merge && !pic && (
+                <NextStep onClick={() => send("merge", result.items)}>
+                  다른 PDF와 합치기
+                </NextStep>
+              )}
             </>
           )}
-        </div>
+        </ResultBar>
       )}
     </>
   );

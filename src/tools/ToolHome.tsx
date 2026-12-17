@@ -3,24 +3,57 @@ import { useState, useRef, useEffect } from "react";
 import { Plus, Eye, Search, X, Star, History } from "lucide-react";
 import { apps } from "../data";
 import { matchesApp } from "../appSearch.mjs";
-import { ToolIcon } from "./ToolIcon";
+import { ToolIcon, toolsByMode } from "./ToolIcon";
 
 const sections = [
   ["사진과 문서", ["image", "cutout", "ocr", "photos", "xlsx-to-pdf"]],
   ["PDF", ["merge", "split"]],
   ["기타 도구", ["qr", "text"]],
 ] as const;
-const titles: Record<string, string> = {
-  cutout: "배경 제거",
-  ocr: "글자 추출 · OCR",
-  image: "이미지 편집·압축",
-  photos: "사진을 PDF로",
-  "xlsx-to-pdf": "엑셀을 PDF로",
-  merge: "PDF 합치기",
-  split: "PDF 페이지 편집",
-  qr: "QR 만들기·읽기",
-  text: "텍스트 정리",
+type KitActions = {
+  getKit: () => { recent: string[]; pinned: string[] };
+  pin: (id: string, active: boolean) => string[];
 };
+export function ToolPin({
+  app,
+  getKit,
+  pin,
+}: KitActions & { app: (typeof apps)[number] }) {
+  const [active, setActive] = useState(() => getKit().pinned.includes(app.id));
+  const [notice, say] = useState("");
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => say(""), 2400);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  const action = active ? "내 앱에서 빼기" : "내 앱에 담기";
+  return (
+    <>
+      <button
+        type="button"
+        className="mp-pin"
+        aria-label={app.name + " " + action}
+        title={action}
+        aria-pressed={active}
+        onClick={() => {
+          try {
+            setActive(pin(app.id, !active).includes(app.id));
+            say(active ? "내 앱에서 뺐어요." : "내 앱에 담았어요.");
+          } catch {
+            say("저장할 수 없어요. 미노팩 설정에서 저장 상태를 확인하세요.");
+          }
+        }}
+      >
+        <Star size={18} fill={active ? "currentColor" : "none"} />
+      </button>
+      {notice && (
+        <div className="mp-pin-notice" role="status">
+          {notice}
+        </div>
+      )}
+    </>
+  );
+}
 export function ToolHome({
   dark,
   getKit,
@@ -33,7 +66,7 @@ export function ToolHome({
   resume: (key: string) => void;
 }) {
   const [kit] = useState(getKit);
-  const [pinned, setPinned] = useState(kit.pinned);
+
   const [notice, say] = useState("");
   useEffect(() => {
     if (!notice) return;
@@ -46,22 +79,11 @@ export function ToolHome({
     .map((id) => id.slice(5))
     .filter((key) => !saved.includes(key))
     .slice(0, 3);
-  function toggle(id: string) {
-    const active = !pinned.includes(id);
-    try {
-      setPinned(pin(id, active));
-      say(active ? "내 앱에 담았어요." : "내 앱에서 뺐어요.");
-    } catch {
-      say("저장할 수 없어요. 미노팩 설정에서 저장 상태를 확인하세요.");
-    }
-  }
   const [query, edit] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
   const [preview, show] = useState<(typeof apps)[number]>();
   const tools = apps.filter(
-    (a) =>
-      a.id.startsWith("tool-") &&
-      (matchesApp(a, query) || titles[a.symbol!]?.includes(query.trim())),
+    (a) => a.id.startsWith("tool-") && matchesApp(a, query),
   );
   return (
     <>
@@ -108,7 +130,7 @@ export function ToolHome({
                 {saved.map((key) => (
                   <button key={key} onClick={() => resume(key)}>
                     <ToolIcon name={key} />
-                    {titles[key]}
+                    {toolsByMode.get(key)?.name}
                   </button>
                 ))}
               </div>
@@ -126,7 +148,7 @@ export function ToolHome({
               </strong>
               {recent.map((key) => (
                 <a key={key} href={"#/tools/" + key}>
-                  {titles[key]}
+                  {toolsByMode.get(key)?.name}
                 </a>
               ))}
             </div>
@@ -163,31 +185,12 @@ export function ToolHome({
                     <div className="mp-row" key={a.id}>
                       <a href={a.url}>
                         <ToolIcon name={a.symbol!} />
-                        {titles[a.symbol!]}
+                        {a.name}
                       </a>
-                      <button
-                        aria-label={
-                          titles[a.symbol!] +
-                          (pinned.includes(a.id)
-                            ? " 내 앱에서 빼기"
-                            : " 내 앱에 담기")
-                        }
-                        title={
-                          pinned.includes(a.id)
-                            ? "내 앱에서 빼기"
-                            : "내 앱에 담기"
-                        }
-                        aria-pressed={pinned.includes(a.id)}
-                        onClick={() => toggle(a.id)}
-                      >
-                        <Star
-                          size={18}
-                          fill={pinned.includes(a.id) ? "currentColor" : "none"}
-                        />
-                      </button>
+                      <ToolPin app={a} getKit={getKit} pin={pin} />
                       <button
                         title="작업 화면 미리보기"
-                        aria-label={titles[a.symbol!] + " 미리보기"}
+                        aria-label={a.name + " 미리보기"}
                         onClick={() => {
                           show(a);
                           dialog.current?.showModal();
@@ -220,7 +223,7 @@ export function ToolHome({
         {preview && (
           <>
             <div className="mp-bar">
-              <h2>{titles[preview.symbol!]}</h2>
+              <h2>{preview.name}</h2>
               <button aria-label="닫기" onClick={() => dialog.current?.close()}>
                 <X />
               </button>

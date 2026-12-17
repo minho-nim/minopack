@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { UploadCloud, ArrowRight } from "lucide-react";
+import { UploadCloud } from "lucide-react";
 import { Workspace } from "./Workspace";
-import { FileView } from "./Workbench";
+import { ResultBar, FileView, NextStep, size } from "./ResultBar";
 import { useEdits } from "./history";
 import { forget, type Send } from "./drafts";
 import { maskFor, recognize, transparent } from "./visionEngine";
@@ -88,8 +88,6 @@ export function Vision({ mode, initial, continuing, send }: Props) {
     [message, status] = useState(""),
     [error, fail] = useState(""),
     [attempt, retry] = useState(0);
-  const [copied, notify] = useState("");
-  useEffect(() => notify(""), [text]);
   const [warning, warn] = useState("");
   const edits = useEdits(
     { file, edge, lang, text, demo },
@@ -261,23 +259,7 @@ export function Vision({ mode, initial, continuing, send }: Props) {
           )}
           {ocr && file && !message && (
             <>
-              <div className="mp-sequence">
-                <label htmlFor="mp-transcript">추출한 글</label>
-                <span role="status">{copied}</span>
-                <button
-                  disabled={!text}
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(text);
-                      notify("복사했어요.");
-                    } catch {
-                      notify("글을 선택해 복사하세요.");
-                    }
-                  }}
-                >
-                  글 복사
-                </button>
-              </div>
+              <label htmlFor="mp-transcript">추출한 글</label>
               <textarea
                 id="mp-transcript"
                 value={text}
@@ -287,32 +269,35 @@ export function Vision({ mode, initial, continuing, send }: Props) {
             </>
           )}
           {result && (
-            <div className="mp-result">
-              <small className="mp-summary">
-                {ocr ? text.length + "자" : "투명 배경"}
-              </small>
-              <FileView file={result} download hide />
+            <ResultBar
+              file={result}
+              text={ocr ? text : undefined}
+              summary={
+                (ocr ? [...text].length + "자" : "투명 배경") +
+                " · " +
+                size(result.size)
+              }
+            >
               {ocr ? (
-                <button
-                  className="mp-next"
-                  onClick={() => send("text", [], text)}
-                >
-                  텍스트 정리로 보내기 <ArrowRight />
-                </button>
+                <NextStep onClick={() => send("text", [], text)}>
+                  텍스트 정리로 보내기
+                </NextStep>
               ) : (
-                <button
-                  className="mp-next"
-                  onClick={() => send("image", [result])}
-                >
-                  이미지 편집으로 보내기 <ArrowRight />
-                </button>
+                <NextStep onClick={() => send("image", [result])}>
+                  이미지 편집으로 보내기
+                </NextStep>
               )}
-            </div>
+              {file && ocr && (
+                <NextStep onClick={() => send("image", [file])}>
+                  원본 자르기 · 문서 보정
+                </NextStep>
+              )}
+            </ResultBar>
           )}
-          {file && ocr && (
-            <button className="mp-next" onClick={() => send("image", [file])}>
-              원본 자르기 · 문서 보정 <ArrowRight />
-            </button>
+          {file && ocr && !result && !message && (
+            <NextStep onClick={() => send("image", [file])}>
+              원본 자르기 · 문서 보정
+            </NextStep>
           )}
         </>
       }

@@ -53,7 +53,7 @@ with sync_playwright() as p:
     source = q.get_by_label("원문",exact=True)
     assert source.input_value()==recognized
     source.fill("private-work-135  Seoul")
-    btn("QR로 만들기 →").click()
+    btn("QR로 만들기").click()
     assert q.locator("textarea").input_value()=="private-work-135 Seoul"
     q.locator(".mp-result a").first.wait_for()
     home()

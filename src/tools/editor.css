@@ -16,21 +16,15 @@
 .mp-tools[data-mode] .mp-settings .mp-extra[open] summary {
   margin-bottom: 4px;
 }
-.mp-tools[data-mode="image"] .mp-title h1 {
-  font-size: clamp(20px, 2vw, 24px);
-}
-.mp-tools[data-mode="image"] section:has([data-active="true"]) > .mp-title + p {
-  display: none;
-}
-.mp-work[data-file="true"] {
+.mp-tools .mp-work {
   margin-top: 12px;
 }
-.mp-work[data-file="true"] .mp-source {
+.mp-work .mp-source {
   padding: 0;
   min-width: 0;
   position: static;
 }
-.mp-work[data-file="true"] .mp-source > .mp-bar {
+.mp-work .mp-source > .mp-bar {
   min-height: 50px;
   border-bottom: 1px solid var(--line);
 }
@@ -141,38 +135,6 @@
   background: var(--mat);
   color: var(--ink);
 }
-.mp-work[data-file="true"] .mp-result {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 0 10px;
-  margin-top: 12px;
-}
-.mp-work[data-file="true"] .mp-summary {
-  font-weight: 600;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-}
-.mp-work[data-file="true"] .mp-result a {
-  margin: 0;
-  min-height: 46px;
-  background: #175b60;
-  gap: 9px;
-  font-size: 15px;
-  padding: 0 24px;
-}
-.mp-work[data-file="true"] .mp-result a:hover {
-  background: #10474b;
-  text-decoration: none;
-}
-.mp-work[data-file="true"] .mp-next {
-  grid-column: 1/-1;
-  border: 0;
-  font-size: 13px;
-  color: var(--ink);
-  justify-content: flex-end;
-  gap: 6px;
-}
 .mp-work[data-file="true"] .mp-filelist {
   margin-top: 0;
 }
@@ -238,7 +200,7 @@
   border: 1px solid var(--line);
 }
 @media (min-width: 1000px) {
-  .mp-work[data-file="true"] .mp-source > .mp-bar {
+  .mp-work .mp-source > .mp-bar {
     border: 0;
   }
   .mp-work[data-file="true"] .mp-switch {
@@ -261,20 +223,6 @@
   }
 }
 @media (max-width: 760px) {
-  .mp-work[data-file="true"] .mp-result {
-    gap: 4px;
-  }
-  .mp-work[data-file="true"] .mp-result a {
-    font-size: 14px;
-    padding: 0 12px;
-    gap: 5px;
-  }
-  .mp-work[data-file="true"] .mp-result a svg {
-    width: 17px;
-  }
-  .mp-work[data-file="true"] .mp-summary {
-    font-size: 12px;
-  }
   .mp-tools[data-mode="image"] .mp-switch {
     gap: 4px;
   }
@@ -298,12 +246,6 @@
   }
 }
 @media (max-width: 370px) {
-  .mp-work[data-file="true"] .mp-result {
-    grid-template-columns: 1fr;
-  }
-  .mp-work[data-file="true"] .mp-summary {
-    text-align: center;
-  }
   .mp-tools .mp-add .mp-drop[data-full="true"] svg {
     display: none;
   }

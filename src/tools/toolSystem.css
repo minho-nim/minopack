@@ -1,0 +1,200 @@
+/* The same app mark, toolbar and output controls across all nine tools. */
+.mp-tools {
+  --action: #175b60;
+  --action-hover: #10474b;
+  --control-height: 44px;
+  --control-radius: 8px;
+}
+.mp-tools[data-dark="true"] {
+  --action: #20686a;
+  --action-hover: #27777a;
+}
+.mp-tools .mp-symbol {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  aspect-ratio: 1;
+  border-radius: 24%;
+}
+.mp-tools .mp-symbol svg {
+  height: 62%;
+  width: 62%;
+  stroke-width: 1.85;
+}
+.mp-tools .mp-return-items .mp-symbol {
+  width: 24px;
+}
+.mp-tools .mp-title {
+  gap: 12px;
+}
+.mp-title .app-icon,
+.mp-title .app-icon .mp-symbol {
+  width: 38px;
+  box-shadow: none;
+}
+.mp-tools :is(.mp-title, .mp-intro) h1 {
+  font-size: clamp(20px, 2vw, 24px);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.mp-tools .mp-pin {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--control-height);
+  height: var(--control-height);
+  color: var(--muted);
+  border-radius: 50%;
+}
+.mp-title .mp-pin {
+  margin-left: auto;
+}
+.mp-tools .mp-row a {
+  gap: 12px;
+}
+.mp-tools .mp-row button,
+.mp-tools .mp-bar button,
+.mp-tools .mp-extra button,
+.mp-tools .mp-action,
+.mp-tools .mp-scanner :is(button, label) {
+  min-height: var(--control-height);
+}
+.mp-tools .mp-bar button,
+.mp-tools :is(.mp-bar, .mp-settings) h2 svg,
+.mp-tools .mp-drop svg {
+  color: var(--ink);
+}
+.mp-tools .mp-preview .mp-bar {
+  padding-inline: 3px;
+}
+.mp-tools .mp-preview .mp-bar small {
+  font-weight: 600;
+}
+.mp-tools
+  .mp-work
+  :is(
+    select,
+    input[type="text"],
+    input[type="number"],
+    textarea,
+    .mp-code,
+    .mp-pdf,
+    .mp-vision,
+    .mp-compare figure,
+    .mp-action
+  ) {
+  border-radius: var(--control-radius);
+}
+.mp-tools .mp-work :is(.mp-vision, .mp-compare figure, .mp-pdf) {
+  background-color: var(--mat);
+}
+.mp-tools .mp-result {
+  margin-top: 12px;
+}
+.mp-export,
+.mp-downloads,
+.mp-follow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mp-export {
+  justify-content: space-between;
+}
+.mp-tools .mp-summary {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.mp-tools .mp-downloads :is(a, button),
+.mp-tools .mp-start .mp-import {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: var(--control-height);
+  padding: 0 16px;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: var(--control-radius);
+  background: var(--action);
+  color: white;
+  box-shadow: inset 0 0 0 1px #ffffff29;
+  white-space: nowrap;
+}
+.mp-tools .mp-downloads :is(button, a + a) {
+  background: var(--mat);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.mp-tools .mp-downloads svg {
+  height: 17px;
+  width: 17px;
+}
+.mp-tools .mp-downloads a:hover,
+.mp-tools .mp-start .mp-import:hover {
+  background: var(--action-hover);
+  color: white;
+}
+.mp-tools .mp-follow {
+  margin: 8px 0 0;
+  border-top: 1px solid var(--line);
+  gap: 0 14px;
+  justify-content: flex-end;
+}
+.mp-tools .mp-next {
+  display: inline-flex;
+  min-height: var(--control-height);
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: var(--control-radius);
+}
+.mp-next svg {
+  width: 15px;
+  height: 15px;
+}
+.mp-tools .mp-next:enabled:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.mp-tools .mp-pin:hover,
+.mp-tools .mp-downloads button:hover {
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+}
+.mp-tools
+  :is(.mp-pin, .mp-downloads a, .mp-downloads button, .mp-next):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.mp-tools .mp-preview p[role="status"] {
+  margin: 8px 0;
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .mp-tools .mp-title {
+    gap: 10px;
+  }
+  .mp-title .app-icon,
+  .mp-title .app-icon .mp-symbol {
+    width: 34px;
+  }
+  .mp-tools .mp-downloads :is(a, button) {
+    padding-inline: 12px;
+    font-size: 13px;
+  }
+  .mp-tools .mp-summary {
+    font-size: 12px;
+  }
+  .mp-downloads {
+    margin-left: auto;
+  }
+  .mp-follow:has(> :nth-child(3)) {
+    justify-content: flex-start;
+  }
+}
