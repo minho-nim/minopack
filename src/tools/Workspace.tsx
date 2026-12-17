@@ -1,3 +1,5 @@
+import type { HistoryControls } from "./history";
+import { Undo2, Redo2 } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useLayoutEffect, useState, useRef, type ReactNode } from "react";
 import {
@@ -10,6 +12,7 @@ import {
 } from "lucide-react";
 
 type Props = {
+  edits: HistoryControls;
   input: ReactNode;
   preview: ReactNode;
   children: ReactNode;
@@ -21,6 +24,7 @@ type Props = {
 };
 
 export function Workspace({
+  edits,
   input,
   preview,
   children,
@@ -30,6 +34,43 @@ export function Workspace({
   active,
   status,
 }: Props) {
+  useLayoutEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if (
+        !(e.metaKey || e.ctrlKey) ||
+        e.key.toLowerCase() !== "z" ||
+        e.isComposing ||
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement
+      )
+        return;
+      e.preventDefault();
+      if (e.shiftKey) edits.redo();
+      else edits.undo();
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, [edits]);
+  const controls = (
+    <span className="mp-history">
+      <button
+        disabled={!edits.canUndo}
+        title="되돌리기"
+        aria-label="되돌리기"
+        onClick={edits.undo}
+      >
+        <Undo2 />
+      </button>
+      <button
+        disabled={!edits.canRedo}
+        title="다시 실행"
+        aria-label="다시 실행"
+        onClick={edits.redo}
+      >
+        <Redo2 />
+      </button>
+    </span>
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [expanded, expand] = useState(false);
@@ -64,6 +105,7 @@ export function Workspace({
             <Eye />
             작업 미리보기
           </h2>
+          {active && !loading && controls}
           {!active ? (
             <button disabled={loading} onClick={show}>
               <Play />
@@ -117,6 +159,7 @@ export function Workspace({
               <Eye />
               작업 미리보기
             </h2>
+            {expanded && controls}
             <button onClick={() => dialog.current?.close()}>
               <Minimize2 />
               닫기

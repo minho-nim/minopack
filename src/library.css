@@ -47,3 +47,6 @@
  .mp-mobile-tabs button[aria-pressed=true]{background:#eff7ff;color:#17334b;font-weight:600}
  .tools.expanded .filters button:last-child{flex:1.7}
 }
+.mp-gallery-link{display:flex;align-items:center;gap:10px;padding:10px 15px;background:#163950e8;color:white;border-radius:12px;margin-bottom:12px;min-height:46px;font-weight:600}
+.mp-gallery-link svg{width:18px}
+.mp-gallery-link svg:last-child{margin-left:auto}

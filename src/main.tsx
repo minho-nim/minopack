@@ -933,6 +933,7 @@ function App() {
                 )}
               </div>
             </div>
+            {filter==="간편 도구" && <a className="mp-gallery-link" href="#/tools"><LayoutGrid/> 도구 홈에서 미리보기 <ArrowRight/></a>}
             {visible.length ? (
               <div className={"catalog view-" + view}>
                 {visible.map(a => (
@@ -1129,9 +1130,10 @@ function Root(){
     window.addEventListener("hashchange",update);
     return ()=>window.removeEventListener("hashchange",update);
   },[]);
-  if(!hash.startsWith("#/tools/"))return <App/>;
+  const home=hash==="#/tools"||hash==="#/tools/";
+  if(!home&&!hash.startsWith("#/tools/"))return <App/>;
 
-  return app?<React.Suspense fallback={<p>도구 여는 중…</p>}><Tools app={app}/></React.Suspense>
+  return home||app?<React.Suspense fallback={<p>도구 여는 중…</p>}><Tools app={app}/></React.Suspense>
     :<a href="#/apps">도구를 찾지 못했어요. 전체 앱 보기</a>
 }
 createRoot(document.getElementById("root")!).render(<Root />);

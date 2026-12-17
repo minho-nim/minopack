@@ -1,8 +1,12 @@
+import { useDefaults, useRemember, useToolTheme } from "./preferences";
+import { Moon, Sun, Monitor } from "lucide-react";
+import { useEdits } from "./history";
 import { useEffect, useState, useMemo, type CSSProperties } from "react";
 import { LockKeyhole, ChevronLeft } from "lucide-react";
 import { type AppInfo, apps } from "../data";
 import { RiverMark } from "../HomeIdentity";
 import { ToolIcon } from "./ToolIcon";
+import { ToolHome } from "./ToolHome";
 import { Workspace } from "./Workspace";
 import { Workbench, FileView } from "./Workbench";
 import { encode } from "./convert";
@@ -10,13 +14,28 @@ import { cleanText } from "./pages.mjs";
 import "./tools.css";
 
 function TextTool() {
+  const prefs = useDefaults("text");
   const [input, edit] = useState(""),
-    [spaces, trim] = useState(true),
-    [unique, dedupe] = useState(false),
+    [spaces, trim] = useState(prefs.spaces !== false),
+    [unique, dedupe] = useState(!!prefs.unique),
     [notice, say] = useState("");
   const [find, search] = useState(""),
     [replacement, replace] = useState(""),
-    [skipBlank, skip] = useState(false);
+    [skipBlank, skip] = useState(!!prefs.skipBlank);
+  useRemember("text", { spaces, unique, skipBlank });
+  const edits = useEdits(
+    { input, find, replacement, spaces, unique, skipBlank },
+    (s) => {
+      edit(s.input);
+      search(s.find);
+      replace(s.replacement);
+      trim(s.spaces);
+      dedupe(s.unique);
+      skip(s.skipBlank);
+      say("");
+    },
+    !input && !find && !replacement,
+  );
   const output = cleanText(input, spaces, unique, {
     find,
     replacement,
@@ -29,11 +48,11 @@ function TextTool() {
   );
   return (
     <Workspace
+      edits={edits}
       active={!!input}
       example={() => {
         edit("한강   작업실\n미노팩\n\n미노팩");
-        dedupe(true);
-        skip(true);
+
         say("");
       }}
       reset={() => {
@@ -150,12 +169,25 @@ function TextTool() {
 }
 
 function QR({ send }: { send: (mode: string, files: File[]) => void }) {
-  const [pixels, size] = useState(1024),
-    [level, correct] = useState<"L" | "M" | "Q" | "H">("M");
+  const prefs = useDefaults("qr");
+  const [pixels, size] = useState(Number(prefs.pixels ?? 1024)),
+    [level, correct] = useState<"L" | "M" | "Q" | "H">(
+      (prefs.level ?? "M") as "L" | "M" | "Q" | "H",
+    );
   const [vector, setVector] = useState<File>();
   const [text, edit] = useState(""),
     [output, save] = useState<File>(),
     [error, warn] = useState("");
+  const edits = useEdits(
+    { text, pixels, level },
+    (s) => {
+      edit(s.text);
+      size(s.pixels);
+      correct(s.level);
+    },
+    !text,
+  );
+  useRemember("qr", { pixels, level });
   useEffect(() => {
     let current = true;
     save(undefined);
@@ -189,6 +221,7 @@ function QR({ send }: { send: (mode: string, files: File[]) => void }) {
   }, [text, pixels, level]);
   return (
     <Workspace
+      edits={edits}
       active={!!text}
       example={() => edit("https://minho-nim.github.io/minopack/")}
       reset={() => {
@@ -254,9 +287,10 @@ function QR({ send }: { send: (mode: string, files: File[]) => void }) {
     </Workspace>
   );
 }
-export default function Tools({ app }: { app: AppInfo }) {
+export default function Tools({ app }: { app?: AppInfo }) {
+  const { theme, dark, chooseTheme } = useToolTheme();
   const [transfer, carry] = useState<{ mode: string; files: File[] }>();
-  const mode = app.symbol!;
+  const mode = app?.symbol;
   function send(mode: string, files: File[]) {
     carry({ mode, files });
     location.hash = "#/tools/" + mode;
@@ -266,7 +300,8 @@ export default function Tools({ app }: { app: AppInfo }) {
   }, [mode]);
   useEffect(() => {
     const old = document.title;
-    document.title = app.name + " · 미노팩";
+    window.scrollTo(0, 0);
+    document.title = (app?.name ?? "간편 도구") + " · 미노팩";
     return () => {
       document.title = old;
     };
@@ -275,58 +310,84 @@ export default function Tools({ app }: { app: AppInfo }) {
     <div
       className="mp-tools"
       data-wide="true"
-      style={{ "--app-color": app.color } as CSSProperties}
+      data-dark={dark}
+      style={{ "--app-color": app?.color ?? "#19667b" } as CSSProperties}
     >
       <header>
         <a href="#/kit">
           <RiverMark />
           미노팩
         </a>
+        {app && (
+          <a className="mp-home-link" href="#/tools">
+            도구 홈
+          </a>
+        )}
         <a href="#/apps">
           <ChevronLeft />
           전체 앱
         </a>
+        <label className="mp-theme" title="도구 화면 테마">
+          {theme === "system" ? <Monitor /> : dark ? <Moon /> : <Sun />}
+          <select
+            aria-label="도구 화면 테마"
+            value={theme}
+            onChange={(e) => chooseTheme(e.target.value)}
+          >
+            <option value="system">기기 설정</option>
+            <option value="light">라이트</option>
+            <option value="dark">다크</option>
+          </select>
+        </label>
       </header>
       <section aria-label="간편 도구">
-        <div className="mp-title">
-          <span className="app-icon">
-            <ToolIcon name={app.symbol!} />
-          </span>
-          <div>
-            <small>미노팩　/　간편 도구</small>
-            <h1>{app.name}</h1>
-          </div>
-        </div>
-        <p>{app.description}</p>
-        {mode === "text" ? (
-          <TextTool />
-        ) : mode === "qr" ? (
-          <QR send={send} />
+        {!app || !mode ? (
+          <ToolHome dark={dark} />
         ) : (
-          <Workbench
-            key={mode}
-            mode={mode}
-            initial={transfer?.mode === mode ? transfer.files : []}
-            send={send}
-          />
+          <>
+            <div className="mp-title">
+              <span className="app-icon">
+                <ToolIcon name={app.symbol!} />
+              </span>
+              <div>
+                <small>미노팩　/　간편 도구</small>
+                <h1>{app.name}</h1>
+              </div>
+            </div>
+            <p>{app.description}</p>
+            {mode === "text" ? (
+              <TextTool />
+            ) : mode === "qr" ? (
+              <QR send={send} />
+            ) : (
+              <Workbench
+                key={mode}
+                mode={mode}
+                initial={transfer?.mode === mode ? transfer.files : []}
+                send={send}
+              />
+            )}
+          </>
         )}
         <footer>
           <LockKeyhole /> 입력한 내용과 파일은 이 기기에서만 처리해요.
         </footer>
       </section>
-      <nav aria-label="다른 간편 도구">
-        {apps
-          .filter((a) => a.id.startsWith("tool-"))
-          .map((a) => (
-            <a
-              key={a.id}
-              href={a.url}
-              aria-current={a === app ? "page" : undefined}
-            >
-              {a.name}
-            </a>
-          ))}
-      </nav>
+      {app && (
+        <nav aria-label="다른 간편 도구">
+          {apps
+            .filter((a) => a.id.startsWith("tool-"))
+            .map((a) => (
+              <a
+                key={a.id}
+                href={a.url}
+                aria-current={a === app ? "page" : undefined}
+              >
+                {a.name}
+              </a>
+            ))}
+        </nav>
+      )}
     </div>
   );
 }

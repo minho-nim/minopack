@@ -1,3 +1,5 @@
+import { useDefaults, useRemember } from "./preferences";
+import { useEdits } from "./history";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   ArrowUp,
@@ -61,6 +63,7 @@ export function Workbench({ mode, initial, send }: Props) {
     : merge || split
       ? ".pdf"
       : ".jpg,.jpeg,.png,.webp";
+  const prefs = useDefaults(mode);
   const [demo, isDemo] = useState(false);
   const [files, set] = useState(initial),
     [over, drag] = useState(false),
@@ -68,23 +71,64 @@ export function Workbench({ mode, initial, send }: Props) {
   const [layout, configure] = useState<Layout>({
     sheet: "",
     area: "",
-    direction: "auto",
-    margin: 10,
-    repeat: false,
+    direction: String(prefs.direction ?? "auto"),
+    margin: Number(prefs.margin ?? 10),
+    repeat: !!prefs.repeat,
   });
   const [sheets, options] = useState<string[]>([]);
   const [range, select] = useState(""),
     [angles, rotate] = useState<Record<number, number>>({});
-  const [targetKB, setTarget] = useState(0);
-  const [separate, setSeparate] = useState(false);
+  const [targetKB, setTarget] = useState(Number(prefs.targetKB ?? 0));
+  const [separate, setSeparate] = useState(!!prefs.separate);
   const [ranges, setRanges] = useState<string[]>([]);
-  const [format, choose] = useState("jpeg"),
-    [quality, tune] = useState(82),
+  const [format, choose] = useState(String(prefs.format ?? "jpeg")),
+    [quality, tune] = useState(Number(prefs.quality ?? 82)),
     [width, resize] = useState("");
   const [result, save] = useState<Awaited<ReturnType<typeof prepare>>>();
   const [error, fail] = useState(""),
     [busy, wait] = useState(false),
     [index, focus] = useState(0);
+  useRemember(mode, {
+    format,
+    quality,
+    targetKB,
+    separate,
+    margin: layout.margin,
+    direction: layout.direction,
+    repeat: layout.repeat,
+  });
+  const edits = useEdits(
+    {
+      files,
+      demo,
+      range,
+      ranges,
+      angles,
+      layout,
+      format,
+      targetKB,
+      quality,
+      width,
+      separate,
+    },
+    (s) => {
+      set(s.files);
+      isDemo(s.demo);
+      select(s.range);
+      setRanges(s.ranges);
+      rotate(s.angles);
+      configure(s.layout);
+      choose(s.format);
+      setTarget(s.targetKB);
+      tune(s.quality);
+      resize(s.width);
+      setSeparate(s.separate);
+      focus(0);
+      warn("");
+      save(undefined);
+    },
+    files.length === 0 || !!(excel && !layout.sheet),
+  );
   const target = format === "png" ? 0 : targetKB;
   const validWidth =
     !width || (+width > 0 && +width <= 16000 && Number.isInteger(+width));
@@ -99,7 +143,9 @@ export function Workbench({ mode, initial, send }: Props) {
         if (!active) return;
         if (!names.length) throw Error();
         options(names);
-        configure((o) => ({ ...o, sheet: names[0] }));
+        configure((o) =>
+          names.includes(o.sheet) ? o : { ...o, sheet: names[0] },
+        );
       })
       .catch(() => {
         if (active) warn("표시할 시트가 없거나 읽을 수 없는 엑셀 파일이에요.");
@@ -242,6 +288,7 @@ export function Workbench({ mode, initial, send }: Props) {
   ) : null;
   return (
     <Workspace
+      edits={edits}
       active={!!files.length}
       example={async () => {
         const sample = await (await import("./examples")).examples(mode);

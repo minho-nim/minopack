@@ -1,6 +1,6 @@
 import { encode } from "./convert";
 
-async function scenery() {
+async function scenery(jpeg: boolean) {
   const img = new Image();
   img.src = import.meta.env.BASE_URL + "seoul.webp";
   await img.decode();
@@ -8,6 +8,7 @@ async function scenery() {
   canvas.width = 1080;
   canvas.height = 608;
   canvas.getContext("2d")!.drawImage(img, 0, 0, 1080, 608);
+  if (jpeg) return new File([await encode(canvas)], "한강 풍경.jpg", {type:"image/jpeg"});
   return new File([await encode(canvas, "image/png")], "한강 풍경.png", {
     type: "image/png",
   });
@@ -37,12 +38,12 @@ export async function examples(mode: string) {
     });
     return [new File([await book.xlsx.writeBuffer()], "작업실 예산.xlsx")];
   }
-  const photo = await scenery();
+  const photo = await scenery(mode==="split" || mode==="merge");
   if (mode === "image" || mode === "photos") return [photo];
   const { PDFDocument, rgb } = await import("pdf-lib");
   async function booklet(offset: number, count: number) {
     const doc = await PDFDocument.create();
-    const sky = await doc.embedPng(await photo.arrayBuffer());
+    const sky = await doc.embedJpg(await photo.arrayBuffer());
     for (let i = 0; i < count; i++) {
       const page = doc.addPage([595, 842]);
       const n = offset + i;
