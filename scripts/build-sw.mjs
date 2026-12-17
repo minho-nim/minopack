@@ -1,6 +1,8 @@
 import {readdir,readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 async function list(dir){const result=[];for(const e of await readdir(dir,{withFileTypes:true})){const p=dir+'/'+e.name;if(e.isDirectory())result.push(...await list(p));else if(e.name!=='sw.js')result.push(p);}return result;}
+const { version: appVersion } = JSON.parse(await readFile('package.json','utf8'));
+await writeFile('dist/version.json', JSON.stringify({ version: appVersion }));
 const base=process.env.APP_BASE||'/';
 const files=await list('dist');const hash=createHash('sha256');for(const p of files)hash.update(await readFile(p));const version=hash.digest('hex').slice(0,12);const assets=files.map(p=>base+p.slice(5));
 await writeFile('dist/sw.js',`const CACHE='minopack-${version}';const ASSETS=${JSON.stringify(assets)};
