@@ -1,7 +1,7 @@
 import "./polish.css";
 import { Extra } from "./Extra";
 import { shortcut } from "./shortcuts";
-import { useDesk, recovered, type Send } from "./drafts";
+import { useDesk, recovered, drafts, type Send } from "./drafts";
 import { WorkTabs } from "./Desk";
 import { Vision } from "./Vision";
 import type { Parcel } from "./Intake";
@@ -17,7 +17,7 @@ import {
   type CSSProperties,
 } from "react";
 import { LockKeyhole, ChevronLeft } from "lucide-react";
-import { type AppInfo, apps } from "../data";
+import { type AppInfo, apps, catalogTool, pdfModes } from "../data";
 import { RiverMark } from "../HomeIdentity";
 import { ToolIcon } from "./ToolIcon";
 import { ToolHome, ToolPin } from "./ToolHome";
@@ -479,6 +479,7 @@ export default function Tools({
     Parcel & { resume?: boolean; transparent: boolean }
   >();
   const quick = shortcut(location.hash);
+  const entry = app && catalogTool(app);
   const mode = app?.symbol;
   const incoming =
     mode === parcel?.mode
@@ -503,7 +504,7 @@ export default function Tools({
   useEffect(() => {
     const old = document.title;
     window.scrollTo(0, 0);
-    document.title = (app?.name ?? "간편 도구") + " · 미노팩";
+    document.title = (entry?.name ?? "간편 도구") + " · 미노팩";
     return () => {
       document.title = old;
     };
@@ -515,14 +516,14 @@ export default function Tools({
       data-wide="true"
       data-mode={mode || "home"}
       data-dark={dark}
-      style={{ "--app-color": app?.color ?? "#19667b" } as CSSProperties}
+      style={{ "--app-color": entry?.color ?? "#19667b" } as CSSProperties}
     >
       <header>
         <a href="#/kit">
           <RiverMark />
           미노팩
         </a>
-        {app && (
+        {entry && (
           <a className="mp-home-link" href="#/tools">
             도구 홈
           </a>
@@ -559,13 +560,30 @@ export default function Tools({
           <>
             <div className="mp-title">
               <span className="app-icon">
-                <ToolIcon name={quick?.path ?? app.symbol!} />
+                <ToolIcon name={quick?.path ?? entry!.symbol!} />
               </span>
-              <h1>{quick?.title ?? app.name}</h1>
-              {apps.includes(app) && <ToolPin key={app.id} app={app} getKit={getKit} pin={pin} />}
+              <h1>{quick?.title ?? entry!.name}</h1>
+              {entry && apps.includes(entry) && (
+                <ToolPin key={entry.id} app={entry} getKit={getKit} pin={pin} />
+              )}
               <PanelSwitch key={mode} />
             </div>
             <p>{quick?.hint ?? app.description}</p>
+            {!quick && pdfModes.includes(mode) && (
+              <div className="pdf-modes" role="group" aria-label="PDF 작업">
+                {pdfModes.map((key, i) => (
+                  <button
+                    key={key}
+                    aria-pressed={mode === key}
+                    onClick={() => {
+                      if (mode !== key) send(key, [], "", drafts.has(key));
+                    }}
+                  >
+                    {["쪽 편집", "PDF 합치기", "사진을 PDF로"][i]}
+                  </button>
+                ))}
+              </div>
+            )}
             <WorkTabs mode={mode} open={(key) => send(key, [], "", true)} />
             {["scan", "zip", "csv", "json"].includes(mode) ? (
               <Extra
@@ -615,7 +633,7 @@ export default function Tools({
               <a
                 key={a.id}
                 href={a.url}
-                aria-current={a === app ? "page" : undefined}
+                aria-current={a === entry ? "page" : undefined}
               >
                 {a.name}
               </a>

@@ -18,12 +18,12 @@ with sync_playwright() as p:
             return locator.evaluate("""el=>{const s=getComputedStyle(el);
                 return [s.backgroundColor,s.color,s.borderRadius,s.fontSize,s.height]}""")
         marks = {row.get_attribute('href').split('/')[-1]:(row.inner_text(), style(row.locator(".mp-symbol"))[:2]) for row in q.locator(".mp-gallery a").all()}
-        assert len(marks)==11
+        assert len(marks)==9
         primary = None
         for mode in ["image","merge","split","photos","xlsx-to-pdf","qr","text","ocr","cutout","zip","scan"]:
             q.goto(base+"#/tools/"+mode)
             q.locator(".mp-title .mp-symbol").wait_for()
-            assert (q.locator(".mp-title h1").inner_text(),style(q.locator(".mp-title .mp-symbol"))[:2])==marks[mode]
+            assert (q.locator(".mp-title h1").inner_text(),style(q.locator(".mp-title .mp-symbol"))[:2])==marks["split" if mode in ("merge","photos") else mode]
             assert q.locator(".mp-title .mp-pin").bounding_box()["width"]>=44
             q.get_by_text("예제로 미리보기",exact=True).click()
             q.locator(".mp-result a").first.wait_for()

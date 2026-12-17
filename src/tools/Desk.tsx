@@ -1,3 +1,4 @@
+import { pdfModes } from "../data";
 import { SaveItem } from "./Archive";
 import { useState, useRef, useEffect } from "react";
 import {
@@ -24,7 +25,12 @@ export function WorkTabs({
   useDesk();
   const others = [...drafts.keys()]
     .reverse()
-    .filter((k) => k !== mode && toolsByMode.has(k));
+    .filter(
+      (k) =>
+        k !== mode &&
+        toolsByMode.has(k) &&
+        !(pdfModes.includes(mode) && pdfModes.includes(k)),
+    );
   if (!others.length) return null;
   return (
     <div

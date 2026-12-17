@@ -347,3 +347,29 @@
 .mp-tools .fine-tools input[aria-label="서명 이름"] {
   width: 110px;
 }
+.mp-tools .pdf-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--mat);
+  padding: 4px;
+  margin: 10px 0;
+  border-radius: 10px;
+}
+.mp-tools .pdf-modes button {
+  font-size: 14px;
+  min-height: 44px;
+  color: var(--ink);
+  border-radius: 7px;
+  padding: 0 3px;
+  font-weight: 550;
+}
+.mp-tools .pdf-modes button[aria-pressed="true"] {
+  background: var(--paper);
+  box-shadow: 0 1px 4px #15293822;
+  font-weight: 750;
+}
+@media (max-width: 380px) {
+  .mp-tools .pdf-modes button {
+    font-size: 12px;
+  }
+}

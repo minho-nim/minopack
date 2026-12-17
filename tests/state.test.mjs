@@ -17,3 +17,8 @@ test('그룹별 설정이 없는 카드는 전체 설정을 따르고 잘못된 
  assert.deepEqual(cardStyle(board,'게임'),{size:'작게',info:'설명',hidden:false});
  assert.deepEqual(cardStyle(boardLayout(), '생활'),{size:'기본',info:'요약',hidden:false});
 });
+test('이전 PDF 도구를 고정한 순서와 폴더를 유지하며 중복을 합친다',()=>{
+ const old=['tool-photos','valumin','tool-merge','tool-split'];
+ const result=normalize({...defaults(),recent:old,pinned:old,folders:[{name:'업무',ids:old}]},[...ids,'tool-split']);
+ for(const list of [result.pinned,result.recent,result.folders[0].ids])assert.deepEqual(list,['tool-split','valumin']);
+});

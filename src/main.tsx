@@ -44,7 +44,7 @@ import {
   List,
   Pin,
 } from "lucide-react";
-import { apps, toolEditors, type AppInfo } from "./data";
+import { apps, toolEditors, catalogTool, type AppInfo } from "./data";
 import { KEY, defaults, normalize, move, opened } from "./state.mjs";
 import "./style.css";
 import { BoardDim, Panel, usePanel } from "./Panel";
@@ -1142,10 +1142,10 @@ function Root(){
   useEffect(()=>{
     if(!app)return;
     window.scrollTo(0,0);
-    if(!apps.includes(app))return;
+    const entry=catalogTool(app);if(!apps.includes(entry))return;
     const k=read();
-    if(k.recent[0]===app.id||loadError||recoveryRaw)return;
-    try{localStorage.setItem(KEY,JSON.stringify({...k,recent:opened(k.recent,app.id),lastDemo:false}))}catch{}
+    if(k.recent[0]===entry.id||loadError||recoveryRaw)return;
+    try{localStorage.setItem(KEY,JSON.stringify({...k,recent:opened(k.recent,entry.id),lastDemo:false}))}catch{}
   },[app]);
   useEffect(()=>{
     const update=()=>change(location.hash);

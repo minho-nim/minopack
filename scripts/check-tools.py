@@ -109,12 +109,12 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     if path:=os.getenv("CAPTURE_DIR"):doc[0].get_pixmap().save(str(Path(path)/"sheet.png"))
     q.get_by_text("전체 앱",exact=True).click()
     q.get_by_role("button",name="간편 도구",exact=True).click()
-    assert q.locator(".catalog-row").count()==11
+    assert q.locator(".catalog-row").count()==9
     shot("catalog")
     q.set_viewport_size({"width":400,"height":844})
     q.locator(".mp-mobile-tabs button").last.click()
     q.wait_for_timeout(500)
     shot("catalog-mobile")
-    assert q.locator(".catalog-row").count()==11
+    assert q.locator(".catalog-row").count()==9
     assert not errors,errors
     b.close()

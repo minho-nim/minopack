@@ -1,13 +1,14 @@
 import {homeOptions} from "./home.mjs";
 export const KEY='minopack:kit:v1';
 export const defaults=()=>({version:1,pinned:['valumin','nutrifit','musclemap','choicepilot'],recent:[],theme:'system'});
+const catalogId=id=>id==="tool-merge"||id==="tool-photos"?"tool-split":id;
 export function readFolders(raw,ids){
  const names=new Set();
  if(!Array.isArray(raw))return [];
  return raw.flatMap(f=>{
   if(typeof f?.name!=="string"||!Array.isArray(f.ids))return [];
   const name=f.name.trim();
-  const items=[...new Set(f.ids.filter(id=>ids.includes(id)))];
+  const items=[...new Set(f.ids.map(catalogId).filter(id=>ids.includes(id)))];
   if(!name||name.length>24||!items.length||names.has(name))return [];
   names.add(name);
   return [{name,ids:items}];
@@ -15,7 +16,7 @@ export function readFolders(raw,ids){
 }
 export function normalize(value,ids){
  if(!value||value.version!==1||!Array.isArray(value.pinned)||!Array.isArray(value.recent)||!['system','light','dark'].includes(value.theme))throw Error('미노팩 백업 파일을 확인해 주세요.');
- const unique=a=>[...new Set(a.filter(x=>typeof x==='string'&&ids.includes(x)))];
+ const unique=a=>[...new Set(a.map(catalogId).filter(x=>typeof x==='string'&&ids.includes(x)))];
  const recent=unique(value.recent).slice(0,6);
  return {...(value.lastDemo===true && recent[0]==="valumin"?{lastDemo:true}:{}),version:1,pinned:unique(value.pinned),recent,theme:value.theme,...(value.folders?{folders:readFolders(value.folders,ids)}:{}),...(value.home?{home:homeOptions(value.home)}:{}),...(value.board ? {board:boardLayout(value.board)} : {})};
 }

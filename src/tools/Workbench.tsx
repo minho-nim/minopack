@@ -1,10 +1,11 @@
+import { heic } from "./photo";
 import { ColorSample } from "./ColorSample";
 import type { JoinOptions } from "./Join";
 import { shortcut } from "./shortcuts";
 import type { Notes } from "./pdfInk";
 import { Shelf } from "./Shelf";
 import { openProject } from "./project";
-import { paused, forget } from "./drafts";
+import { drafts, paused, forget } from "./drafts";
 import { ExcelArea } from "./ExcelArea";
 import { LayerPanel } from "./LayerPanel";
 import { Layers } from "lucide-react";
@@ -88,6 +89,7 @@ export function Workbench({
   useEffect(() => {
     if (files.length && !demo) paused.set(mode, files);
   }, [mode, files, demo]);
+  const pdfStart = split && !quick && (!files.length || demo);
   const [layout, configure] = useState<Layout>({
     sheet: "",
     area: "",
@@ -109,7 +111,8 @@ export function Workbench({
   const [format, choose] = useState(
       quick === "stitch"
         ? "png"
-        : quick === "heic-jpg"
+        : quick === "heic-jpg" ||
+            (pic && !quick && initial.length > 0 && initial.every(heic))
           ? "jpeg"
           : transparent
             ? "png"
@@ -389,6 +392,30 @@ export function Workbench({
       return;
     }
     if (!items.length || opening) return;
+    if (
+      pdfStart &&
+      (items.length > 1 || !items[0].name.toLowerCase().endsWith(".pdf"))
+    ) {
+      if (
+        items.length > 30 ||
+        items.reduce((sum, f) => sum + f.size, 0) > 50 * 1024 * 1024
+      )
+        return warn("파일 30개, 합계 50MB까지 선택하세요.");
+      if (!items.every((f) => /\.(pdf|jpe?g|png|webp|hei[cf])$/i.test(f.name)))
+        return warn("PDF 또는 사진 파일을 선택하세요.");
+      const target = items.every((f) => /\.pdf$/i.test(f.name))
+        ? "merge"
+        : "photos";
+      if (
+        drafts.has(target) &&
+        !confirm("진행 중인 작업을 새 파일로 바꿀까요?")
+      )
+        return;
+      send(target, items);
+      return;
+    }
+    if (pic && !quick && (!files.length || demo) && items.every(heic))
+      choose("jpeg");
     const next = multi && !demo ? [...files, ...items] : items;
     if (!multi && items.length > 1) return warn("파일 한 개만 선택해 주세요.");
     if (
@@ -913,9 +940,15 @@ export function Workbench({
           <label className="mp-drop" data-full={!!files.length}>
             <input
               type="file"
-              multiple={multi}
+              multiple={multi || pdfStart}
               disabled={opening}
-              accept={pic && !colors ? accept + ",.mino" : accept}
+              accept={
+                pdfStart
+                  ? ".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif"
+                  : pic && !colors
+                    ? accept + ",.mino"
+                    : accept
+              }
               onChange={(e) => {
                 load(Array.from(e.target.files ?? []));
                 e.target.value = "";
@@ -934,13 +967,15 @@ export function Workbench({
             <small>
               {excel
                 ? "XLSX"
-                : split || merge
-                  ? "PDF"
-                  : pic
-                    ? "JPG · PNG · WebP · HEIC"
-                    : "JPG · PNG · WebP · HEIC · PDF"}
+                : pdfStart
+                  ? "PDF 또는 사진"
+                  : split || merge
+                    ? "PDF"
+                    : pic
+                      ? "JPG · PNG · WebP · HEIC"
+                      : "JPG · PNG · WebP · HEIC · PDF"}
               　{" · "}
-              {multi ? "30개 · 합계 " : ""}최대 50MB
+              {multi || pdfStart ? "30개 · 합계 " : ""}최대 50MB
             </small>
           </label>
           {pic && !colors && !files.length && (

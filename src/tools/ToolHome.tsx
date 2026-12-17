@@ -8,8 +8,8 @@ import { matchesApp } from "../appSearch.mjs";
 import { ActionIcon, ToolIcon, toolsByMode } from "./ToolIcon";
 
 const sections = [
-  ["사진과 문서", ["image", "cutout", "ocr", "photos", "xlsx-to-pdf"]],
-  ["PDF", ["merge", "split", "scan"]],
+  ["이미지", ["image", "cutout", "ocr"]],
+  ["문서", ["split", "scan", "xlsx-to-pdf"]],
   ["기타 도구", ["zip", "qr", "text"]],
 ] as const;
 type KitActions = {
@@ -85,11 +85,13 @@ export function ToolHome({
   const [query, edit] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
   const [preview, show] = useState<(typeof apps)[number]>();
-  const quick = shortcuts.filter((item) =>
-    (item.title + item.hint)
-      .replace(/\s/g, "")
-      .toLowerCase()
-      .includes(query.replace(/\s/g, "").toLowerCase()),
+  const quick = shortcuts.filter(
+    (item) =>
+      (!!query.trim() || !["heic-jpg", "watermark"].includes(item.path)) &&
+      (item.title + item.hint)
+        .replace(/\s/g, "")
+        .toLowerCase()
+        .includes(query.replace(/\s/g, "").toLowerCase()),
   );
   const tools = apps.filter(
     (a) => a.id.startsWith("tool-") && matchesApp(a, query),
