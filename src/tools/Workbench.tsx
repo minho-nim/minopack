@@ -1,3 +1,4 @@
+import { Shelf } from "./Shelf";
 import { openProject } from "./project";
 import { paused, forget } from "./drafts";
 import { ExcelArea } from "./ExcelArea";
@@ -596,6 +597,7 @@ export function Workbench({
           : []
       }
       pendingEdit={editing}
+      layerEditor={view === "레이어"}
       tools={
         pic &&
         source &&
@@ -758,6 +760,7 @@ export function Workbench({
           </label>
           {pic && !files.length && (
             <>
+              <Shelf restore={restoreProject} />
               <input
                 hidden
                 ref={projectPick}

@@ -1,3 +1,5 @@
+import { Shelf } from "./Shelf";
+import { useCanvasView } from "./useCanvasView";
 import {
   toLocal,
   linked,
@@ -329,7 +331,13 @@ export function LayerPanel({
     );
     select("move");
   }
+  const viewport = useCanvasView(() => {
+    drag.current = undefined;
+    guide.current = [false, false];
+    schedule(stack);
+  });
   function start(e: PointerEvent<HTMLCanvasElement>) {
+    if (viewport.down(e)) return;
     if (!canDraw || drag.current || e.button !== 0) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     const p = pos(e);
@@ -414,15 +422,80 @@ export function LayerPanel({
       commit(replace(l));
     } else schedule(replace(l));
   }
+  const project = {
+    file,
+    mark: { ...mark, layers: stack },
+    effects,
+    width,
+    ...output,
+  };
+  const save = useRef<HTMLButtonElement>(null),
+    copy = useRef<HTMLButtonElement>(null),
+    remove = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (
+        e.defaultPrevented ||
+        e.altKey ||
+        drag.current ||
+        document.querySelector(".ly-shelf[open]") ||
+        e.target instanceof HTMLSelectElement ||
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement ||
         e.isComposing
       )
         return;
       const shortcut = e.ctrlKey || e.metaKey;
+      if (shortcut && (e.code === "KeyS" || e.code === "KeyD")) {
+        e.preventDefault();
+        if (!e.repeat) (e.code === "KeyS" ? save : copy).current?.click();
+        return;
+      }
+      if (!shortcut) {
+        if (e.key === "Delete") {
+          e.preventDefault();
+          if (!e.repeat) remove.current?.click();
+        }
+        if (e.code === "Digit0") viewport.reset();
+        if (e.code === "KeyF" && !e.repeat) {
+          e.preventDefault();
+          const screen = canvas.current?.closest("dialog");
+          if (screen) screen.close();
+          else
+            canvas.current
+              ?.closest(".mp-preview")
+              ?.querySelector<HTMLButtonElement>(".mp-bar button")
+              ?.click();
+        }
+        if (
+          index &&
+          !locked &&
+          !linkedLock &&
+          base &&
+          ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)
+        ) {
+          e.preventDefault();
+          const step = e.shiftKey ? 10 : 1;
+          const shift = (n: number, delta: number) =>
+            Math.max(-0.5, Math.min(0.5, n + delta * step));
+          patch(
+            {
+              x: shift(
+                selected.x,
+                (Number(e.key === "ArrowRight") -
+                  Number(e.key === "ArrowLeft")) /
+                  base.width,
+              ),
+              y: shift(
+                selected.y,
+                (Number(e.key === "ArrowDown") - Number(e.key === "ArrowUp")) /
+                  base.height,
+              ),
+            },
+            "nudge",
+          );
+        }
+      }
       if (shortcut && ["z", "y"].includes(e.key.toLowerCase())) {
         e.preventDefault();
         if (e.shiftKey || e.key.toLowerCase() === "y")
@@ -470,7 +543,8 @@ export function LayerPanel({
           aria-label="레이어 미리보기"
           hidden={!base}
           style={{
-            touchAction: canDraw ? "none" : "auto",
+            touchAction: "none",
+            transform: viewport.transform,
             cursor: !canDraw
               ? "default"
               : mode === "move"
@@ -478,10 +552,17 @@ export function LayerPanel({
                 : "crosshair",
           }}
           onPointerDown={start}
-          onPointerMove={(e) => move(e)}
-          onPointerUp={(e) => move(e, true)}
-          onLostPointerCapture={() => {
-            if (drag.current) {
+          onPointerMove={(e) => {
+            if (!viewport.move(e)) move(e);
+          }}
+          onPointerUp={(e) => {
+            viewport.end(e);
+            move(e, true);
+          }}
+          onPointerCancel={viewport.end}
+          onLostPointerCapture={(e) => {
+            viewport.end(e);
+            if (drag.current?.id === e.pointerId) {
               guide.current = [false, false];
               drag.current = undefined;
               schedule(stack);
@@ -520,6 +601,11 @@ export function LayerPanel({
           <Eraser />
           마스크
         </button>
+        {viewport.percent !== 100 && (
+          <button aria-label="화면 배율 초기화" onClick={viewport.reset}>
+            {viewport.percent}%
+          </button>
+        )}
         <button
           aria-label="레이어 실행 취소"
           disabled={!past.current.length}
@@ -689,6 +775,7 @@ export function LayerPanel({
             <div className="ly-heading">
               <strong>레이어 · {stack.length}</strong>
               <button
+                ref={copy}
                 aria-label="레이어 복제"
                 title="복제"
                 disabled={full || !index || selected.locked}
@@ -723,6 +810,7 @@ export function LayerPanel({
                 <ArrowDown />
               </button>
               <button
+                ref={remove}
                 aria-label="레이어 삭제"
                 disabled={!index || selected.locked}
                 onClick={() => {
@@ -869,6 +957,24 @@ export function LayerPanel({
           </div>
         </div>
       </Properties>
+      <div className="ly-access">
+        <Shelf project={project} />
+        <details>
+          <summary>조작법 · 단축키</summary>
+          <p>
+            두 손가락을 벌려 최대 5배까지 확대하고, 함께 움직여 화면을 옮겨요.
+            배율을 누르면 원래 크기로 돌아가요.
+          </p>
+          <p>
+            Ctrl 또는 ⌘와 함께 S 파일 저장 · D 복제 · Z 실행 취소 · Shift+Z 다시
+            실행
+          </p>
+          <p>
+            방향키 이동 · Shift로 10배 이동 · Delete 삭제 · F 전체 화면 · 0 배율
+            초기화
+          </p>
+        </details>
+      </div>
       <small className="ly-warning">
         .mino에는 원본과 가린 부분도 들어가요. 공유할 때는 적용 후 이미지로
         저장하세요.
@@ -876,16 +982,11 @@ export function LayerPanel({
       <div className="mp-tone-row">
         <button onClick={() => finish()}>취소</button>
         <button
+          ref={save}
           disabled={!base || loading}
           onClick={() => {
             try {
-              saveProject({
-                file,
-                mark: { ...mark, layers: stack },
-                effects,
-                width,
-                ...output,
-              });
+              saveProject(project);
               warn("");
             } catch {
               warn(

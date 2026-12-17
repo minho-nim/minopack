@@ -76,6 +76,7 @@ export function PanelSwitch() {
 type Props = {
   sources?: File[];
   results?: File[];
+  layerEditor?: boolean;
   pendingEdit?: boolean;
   tools?: ReactNode;
   edits: HistoryControls;
@@ -97,6 +98,7 @@ type Props = {
 export function Workspace({
   edits,
   pendingEdit,
+  layerEditor,
   sources,
   results,
   tools,
@@ -185,6 +187,14 @@ export function Workspace({
     parent?.appendChild(surface);
     return () => surface.remove();
   }, [expanded, surface, hasPreview]);
+  useLayoutEffect(() => {
+    if (
+      expanded &&
+      dialog.current?.classList.contains("ly-screen") &&
+      !layerEditor
+    )
+      dialog.current.close();
+  }, [layerEditor, expanded]);
   async function show() {
     setError(false);
     setLoading(true);
@@ -250,12 +260,13 @@ export function Workspace({
               <button
                 ref={trigger}
                 onClick={() => {
+                  dialog.current?.classList.toggle("ly-screen", !!layerEditor);
                   expand(true);
                   dialog.current?.showModal();
                 }}
               >
                 <Maximize2 />
-                크게 보기
+                {layerEditor ? "전체 화면" : "크게 보기"}
               </button>
             </div>
             <div ref={inline} />
@@ -279,7 +290,7 @@ export function Workspace({
         <dialog
           className="mp-expanded"
           ref={dialog}
-          aria-label="작업 미리보기"
+          aria-label={layerEditor ? "전체 화면 편집" : "작업 미리보기"}
           onClose={() => {
             expand(false);
             setZoom(100);
@@ -289,9 +300,9 @@ export function Workspace({
           <div className="mp-bar">
             <h2>
               <Eye />
-              작업 미리보기
+              {layerEditor ? "레이어 편집" : "작업 미리보기"}
             </h2>
-            {expanded && controls}
+            {expanded && !layerEditor && controls}
             <button onClick={() => dialog.current?.close()}>
               <Minimize2 />
               닫기

@@ -106,7 +106,7 @@ function validate({
     l.mask.forEach(stroke);
   }
 }
-export function saveProject({ file, ...project }: Project) {
+export function projectFile({ file, ...project }: Project) {
   validate(project);
   const files = [file];
   const layers = project.mark.layers!.map(({ file, ...rest }) => {
@@ -125,9 +125,15 @@ export function saveProject({ file, ...project }: Project) {
     throw Error("프로젝트가 너무 커요. 브러시 획을 줄여 주세요.");
   const head = new DataView(new ArrayBuffer(4));
   head.setUint32(0, bytes.length);
+  return new File(
+    ["MINO01", head, bytes, ...files],
+    file.name.replace(/\.[^.]+$/, "") + ".mino",
+  );
+}
+export function saveProject(project: Project) {
   const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob(["MINO01", head, bytes, ...files]));
-  link.download = file.name.replace(/\.[^.]+$/, "") + ".mino";
+  link.href = URL.createObjectURL(projectFile(project));
+  link.download = project.file.name.replace(/\.[^.]+$/, "") + ".mino";
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
