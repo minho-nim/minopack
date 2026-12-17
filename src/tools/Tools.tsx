@@ -15,9 +15,12 @@ import { encode } from "./convert";
 import { cleanText } from "./pages.mjs";
 import "./tools.css";
 import "./editor.css";
+import "./otherEditors.css";
+const collator = new Intl.Collator("ko", { numeric: true });
 
 function TextTool({ value }: { value: string }) {
   const prefs = useDefaults("text");
+  const [sort, order] = useState("");
   const [input, edit] = useState(value),
     [spaces, trim] = useState(prefs.spaces !== false),
     [unique, dedupe] = useState(!!prefs.unique),
@@ -27,8 +30,9 @@ function TextTool({ value }: { value: string }) {
     [skipBlank, skip] = useState(!!prefs.skipBlank);
   useRemember("text", { spaces, unique, skipBlank });
   const edits = useEdits(
-    { input, find, replacement, spaces, unique, skipBlank },
+    { sort, input, find, replacement, spaces, unique, skipBlank },
     (s) => {
+      order(s.sort);
       edit(s.input);
       search(s.find);
       replace(s.replacement);
@@ -39,11 +43,23 @@ function TextTool({ value }: { value: string }) {
     },
     !input && !find && !replacement,
   );
-  const output = cleanText(input, spaces, unique, {
+  const cleaned: string = cleanText(input, spaces, unique, {
     find,
     replacement,
     skipBlank,
   });
+  const output = useMemo(
+    () =>
+      sort
+        ? cleaned
+            .split("\n")
+            .sort((a, b) =>
+              sort === "asc" ? collator.compare(a, b) : collator.compare(b, a),
+            )
+            .join("\n")
+        : cleaned,
+    [cleaned, sort],
+  );
   const txt = useMemo(
     () =>
       new File([output], "minopack.txt", { type: "text/plain;charset=utf-8" }),
@@ -59,23 +75,91 @@ function TextTool({ value }: { value: string }) {
         say("");
       }}
       reset={() => {
+        order("");
         edit("");
         search("");
         replace("");
         say("");
       }}
+      settingsTitle="텍스트 편집"
+      output={
+        input && (
+          <div className="mp-text-save">
+            {" "}
+            <button
+              className="mp-cta"
+              disabled={!output}
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(output);
+                  say("복사했어요.");
+                } catch {
+                  say("결과를 직접 선택해 복사해 주세요.");
+                }
+              }}
+            >
+              결과 복사
+            </button>
+            {output && (
+              <div className="mp-result">
+                <FileView file={txt} download hide />
+              </div>
+            )}
+            <button
+              disabled={!output || input === output}
+              onClick={() => {
+                edit(output);
+                search("");
+                replace("");
+                order("");
+                say("정리 결과를 원문에 적용했어요.");
+              }}
+            >
+              결과로 계속 편집
+            </button>
+          </div>
+        )
+      }
       status="정리 결과"
       input={
-        <textarea
-          aria-label="원문"
-          spellCheck={false}
-          placeholder="정리할 텍스트를 붙여넣으세요"
-          value={input}
-          onChange={(e) => {
-            edit(e.target.value);
-            say("");
-          }}
-        />
+        <div onChange={() => say("")}>
+          <textarea
+            aria-label="원문"
+            spellCheck={false}
+            placeholder="정리할 텍스트를 붙여넣으세요"
+            value={input}
+            onChange={(e) => {
+              edit(e.target.value);
+              say("");
+            }}
+          />{" "}
+          <div className="mp-flags">
+            <label>
+              <input
+                type="checkbox"
+                checked={skipBlank}
+                onChange={(e) => skip(e.target.checked)}
+              />{" "}
+              빈 줄 제거
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={spaces}
+                onChange={(e) => trim(e.target.checked)}
+              />{" "}
+              공백 정리
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={unique}
+                onChange={(e) => dedupe(e.target.checked)}
+              />{" "}
+              중복 줄 제거
+            </label>
+          </div>
+        </div>
       }
       preview={
         input ? (
@@ -89,7 +173,7 @@ function TextTool({ value }: { value: string }) {
               placeholder="정리한 글이 여기에 보여요"
             />
             <p role="status">
-              {[...output].length}자 · 공백 제외{" "}
+              원문 {[...input].length}자 → {[...output].length}자 · 공백 제외{" "}
               {[...output.replace(/\s/g, "")].length}자　{notice}
             </p>
           </>
@@ -126,52 +210,21 @@ function TextTool({ value }: { value: string }) {
             <small>일치하는 부분 {input.split(find).length - 1}곳</small>
           )}
         </details>
-        <div className="mp-flags">
-          <label>
-            <input
-              type="checkbox"
-              checked={skipBlank}
-              onChange={(e) => skip(e.target.checked)}
-            />{" "}
-            빈 줄 제거
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={spaces}
-              onChange={(e) => trim(e.target.checked)}
-            />{" "}
-            공백 정리
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={unique}
-              onChange={(e) => dedupe(e.target.checked)}
-            />{" "}
-            중복 줄 제거
-          </label>
-        </div>
       </div>{" "}
-      <button
-        className="mp-cta"
-        disabled={!output}
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(output);
-            say("복사했어요.");
-          } catch {
-            say("결과를 직접 선택해 복사해 주세요.");
-          }
-        }}
-      >
-        결과 복사
-      </button>
-      {output && (
-        <div className="mp-result">
-          <FileView file={txt} download hide />
-        </div>
-      )}
+      <label>
+        줄 정렬
+        <select
+          value={sort}
+          onChange={(e) => {
+            order(e.target.value);
+            say("");
+          }}
+        >
+          <option value="">입력 순서</option>
+          <option value="asc">가나다순</option>
+          <option value="desc">가나다 역순</option>
+        </select>
+      </label>
     </Workspace>
   );
 }
@@ -188,13 +241,15 @@ function QR({
     [level, correct] = useState<"L" | "M" | "Q" | "H">(
       (prefs.level ?? "M") as "L" | "M" | "Q" | "H",
     );
+  const [ink, color] = useState("#000000");
   const [vector, setVector] = useState<File>();
   const [text, edit] = useState(initial?.text ?? ""),
     [output, save] = useState<File>(),
     [error, warn] = useState("");
   const edits = useEdits(
-    { text, pixels, level },
+    { text, pixels, level, ink },
     (s) => {
+      color(s.ink);
       edit(s.text);
       size(s.pixels);
       correct(s.level);
@@ -215,6 +270,7 @@ function QR({
         const options = {
           width: pixels,
           margin: 4,
+          color: { dark: ink, light: "#ffffff" },
           errorCorrectionLevel: level,
         };
         await qr.toCanvas(canvas, text, options);
@@ -232,7 +288,7 @@ function QR({
       current = false;
       clearTimeout(id);
     };
-  }, [text, pixels, level]);
+  }, [text, pixels, level, ink]);
   return (
     <Workspace
       edits={edits}
@@ -241,8 +297,51 @@ function QR({
       reset={() => {
         save(undefined);
         setVector(undefined);
+        color("#000000");
         edit("");
       }}
+      settingsTitle="QR 설정"
+      output={
+        <>
+          {" "}
+          {error && <p role="alert">{error}</p>}
+          {output && (
+            <div className="mp-result">
+              <div className="mp-savepair">
+                <FileView file={output} download hide />
+                {vector && <FileView file={vector} download hide />}
+              </div>
+              <button
+                className="mp-cta"
+                onClick={() => send("photos", [output])}
+              >
+                PDF로 만들기 →
+              </button>
+            </div>
+          )}
+        </>
+      }
+      toolbar={
+        <div className="mp-inks" role="group" aria-label="QR 색상">
+          <strong>코드 색상</strong>
+          {[
+            ["검정", "#000000"],
+            ["남색", "#173654"],
+            ["청록", "#125658"],
+            ["자주", "#653553"],
+          ].map(([name, hex]) => (
+            <button
+              key={hex}
+              aria-label={name}
+              title={name}
+              aria-pressed={ink === hex}
+              onClick={() => color(hex)}
+            >
+              <span style={{ background: hex }}>{ink === hex ? "✓" : ""}</span>
+            </button>
+          ))}
+        </div>
+      }
       status={"QR 코드 · " + pixels + " px"}
       input={
         <>
@@ -292,18 +391,6 @@ function QR({
         </label>
       </details>
       <small>화면용은 PNG, 크게 인쇄할 때는 SVG를 추천해요.</small>
-      {error && <p role="alert">{error}</p>}
-      {output && (
-        <div className="mp-result">
-          <div className="mp-savepair">
-            <FileView file={output} download hide />
-            {vector && <FileView file={vector} download hide />}
-          </div>
-          <button className="mp-cta" onClick={() => send("photos", [output])}>
-            PDF로 만들기 →
-          </button>
-        </div>
-      )}
     </Workspace>
   );
 }

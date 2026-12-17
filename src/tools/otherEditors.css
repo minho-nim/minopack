@@ -1,0 +1,211 @@
+.mp-tools section:has([data-active="true"]) > .mp-title + p {
+  display: none;
+}
+.mp-tools :is(.mp-modes, .mp-sequence, .mp-inks, .mp-text-save) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-block: 8px;
+}
+.mp-tools :is(.mp-modes, .mp-sequence, .mp-inks, .mp-text-save) button {
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 14px;
+  border-radius: 7px;
+}
+.mp-tools .mp-modes button {
+  flex: 1;
+  border-bottom: 2px solid var(--line);
+  border-radius: 0;
+}
+.mp-tools .mp-modes button[aria-pressed="true"],
+.mp-tools .mp-sequence button:hover {
+  background: var(--mat);
+  color: var(--ink);
+  border-color: currentColor;
+  font-weight: 700;
+}
+.mp-tools .mp-sequence {
+  justify-content: space-between;
+  font-size: 14px;
+}
+.mp-tools .mp-sequence button {
+  padding: 0 7px;
+}
+.mp-tools .mp-grid .mp-sequence button:last-child,
+.mp-tools .mp-text-save .mp-cta {
+  background: #175b60;
+  color: white;
+}
+.mp-tools .mp-inks strong,
+.mp-tools .mp-grid strong {
+  margin-right: auto;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.mp-tools .mp-inks button {
+  width: 44px;
+  padding: 5px;
+}
+.mp-inks span {
+  display: grid;
+  place-items: center;
+  color: white;
+  border-radius: 50%;
+  height: 32px;
+  width: 32px;
+  font-weight: bold;
+}
+.mp-tools .mp-text-save > * {
+  flex: 1 0 auto;
+  margin: 0;
+  width: auto;
+}
+.mp-tools .mp-text-save .mp-result a {
+  min-height: 44px;
+  font-size: 14px;
+  margin: 0;
+  padding: 0 10px;
+}
+.mp-tools .mp-source .mp-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.mp-tools .mp-source .mp-flags label {
+  min-height: 44px;
+  font-size: 13px;
+  margin: 0;
+}
+.mp-tools .mp-cells {
+  overflow: auto;
+  max-height: 42vh;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.mp-cells table {
+  border-spacing: 0;
+  width: 100%;
+  font-size: 13px;
+}
+.mp-cells :is(th, td) {
+  padding: 0;
+  border: solid var(--line);
+  border-width: 0 1px 1px 0;
+}
+.mp-cells th {
+  padding: 7px;
+  background: var(--mat);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.mp-cells tbody th {
+  left: 0;
+  top: auto;
+}
+.mp-tools .mp-cells button {
+  width: 100%;
+  min-width: 82px;
+  max-width: 180px;
+  white-space: nowrap;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  text-align: left;
+  min-height: 44px;
+  padding: 6px;
+}
+.mp-tools .mp-cells button[aria-pressed="true"] {
+  background: #175b60;
+  color: white;
+}
+.mp-tools .mp-file[data-target="true"] {
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+.mp-tools .mp-file .mp-grip {
+  display: flex;
+  align-items: center;
+  flex: none;
+  min-height: 44px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.mp-tools .mp-file .mp-turn {
+  position: relative;
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+.mp-turn span,
+.mp-turn img {
+  display: block;
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+.mp-turn svg {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  border-radius: 50%;
+  background: var(--paper);
+}
+.mp-tools .mp-file:has(.mp-grip) {
+  gap: 4px;
+}
+.mp-tools .mp-file:has(.mp-grip) > span:not(.mp-grip) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .mp-tools[data-mode="text"] .mp-source textarea,
+  .mp-tools[data-mode="text"] .mp-preview textarea {
+    min-height: 110px;
+    height: 15vh;
+  }
+  .mp-tools[data-mode="qr"] .mp-code img {
+    width: min(100%, 210px);
+  }
+  .mp-tools .mp-sequence button {
+    font-size: 13px;
+    padding: 0 5px;
+  }
+}
+.mp-work .mp-settings .mp-filelist {
+  margin-bottom: 20px;
+  max-height: min(46vh, 410px);
+}
+.mp-tools .mp-settings .mp-file small {
+  display: none;
+}
+.mp-tools .mp-settings .mp-file button {
+  flex-shrink: 0;
+}
+.mp-tools .mp-settings .mp-file > span:not(.mp-grip) {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mp-tools .mp-settings .mp-range {
+  color: var(--ink);
+}
+.mp-tools .mp-settings .mp-filelist .mp-range input {
+  min-width: 0;
+}
+.mp-tools .mp-file .mp-turn span {
+  flex: none;
+}
+.mp-work[data-file="true"] .mp-preview .mp-bar small {
+  max-width: 72%;
+}
+@media (max-width: 760px) {
+  .mp-tools:not([data-mode="image"]) .mp-work .mp-result .mp-summary {
+    text-wrap: balance;
+  }
+}

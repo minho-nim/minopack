@@ -141,3 +141,26 @@ export async function table(
   if (y === 54) throw Error("보이는 행이 없어요.");
   await addPage(doc, await encode(canvas), wide, inset);
 }
+
+// Keep the interactive sheet small. The address field supports the entire sheet.
+export async function grid(file: File, name: string) {
+  const sheet = (await read(file)).find((s) => s.name === name);
+  if (!sheet?.actualRowCount) throw Error("비어 있는 시트예요.");
+  const columns = Array.from(
+    { length: Math.min(sheet.columnCount, 24) },
+    (_, i) => sheet.getColumn(i + 1),
+  ).filter((c) => !c.hidden);
+  const rows = Array.from({ length: Math.min(sheet.rowCount, 50) }, (_, i) =>
+    sheet.getRow(i + 1),
+  ).filter((r) => !r.hidden);
+  if (!columns.length || !rows.length)
+    throw Error("보이는 셀이 없어요. 설정에서 인쇄 영역을 입력해 주세요.");
+  return {
+    columns: columns.map((c) => c.letter),
+    rows: rows.map((row) => ({
+      n: row.number,
+      cells: columns.map((c) => value(row.getCell(c.number)).slice(0, 150)),
+    })),
+    limited: sheet.rowCount > 50 || sheet.columnCount > 24,
+  };
+}

@@ -17,11 +17,14 @@ type Props = {
   preview: ReactNode;
   children: ReactNode;
   list?: ReactNode;
+  listInSettings?: boolean;
   example: () => Promise<void> | void;
   reset: () => void;
   active: boolean;
   status?: string;
-  photo?: boolean;
+  fileTitle?: string;
+  toolbar?: ReactNode;
+  settingsTitle?: string;
   output?: ReactNode;
 };
 
@@ -31,11 +34,14 @@ export function Workspace({
   preview,
   children,
   list,
+  listInSettings,
   example,
   reset,
   active,
   status,
-  photo,
+  fileTitle,
+  toolbar,
+  settingsTitle,
   output,
 }: Props) {
   useLayoutEffect(() => {
@@ -102,15 +108,15 @@ export function Workspace({
     }
   }
   return (
-    <div className="mp-work" data-photo={photo} data-active={active}>
+    <div className="mp-work" data-file={!!fileTitle} data-active={active}>
       <div className="mp-source">
         <div className="mp-bar">
-          {photo && active ? (
+          {fileTitle && active ? (
             <fieldset className="mp-add">{input}</fieldset>
           ) : (
             <h2>
               <Eye />
-              {photo ? "사진 열기" : "작업 미리보기"}
+              {fileTitle || "작업 미리보기"}
             </h2>
           )}
           {active && !loading && controls}
@@ -132,7 +138,10 @@ export function Workspace({
           )}
         </div>
         {error && <p role="alert">예제를 열 수 없어요. 다시 시도해 주세요.</p>}
-        {(!photo || !active) && <fieldset disabled={loading}>{input}</fieldset>}
+        {(!fileTitle || !active) && (
+          <fieldset disabled={loading}>{input}</fieldset>
+        )}
+        {toolbar}
         {preview && (
           <div className="mp-preview">
             <div className="mp-bar">
@@ -153,7 +162,7 @@ export function Workspace({
           </div>
         )}
         {output}
-        {list}
+        {!listInSettings && list}
         <dialog
           className="mp-expanded"
           ref={dialog}
@@ -178,9 +187,10 @@ export function Workspace({
         </dialog>
       </div>
       <div className="mp-settings">
+        {listInSettings && list}
         <h2>
           <SlidersHorizontal />
-          {photo ? "내보내기 설정" : "설정 및 저장"}
+          {settingsTitle || "내보내기 설정"}
         </h2>
         {children}
       </div>

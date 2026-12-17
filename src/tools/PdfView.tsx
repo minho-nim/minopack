@@ -231,16 +231,49 @@ export function PdfView({ file, edit }: { file: File; edit?: Edit }) {
               삭제
             </button>
           </div>
-          <button
-            className="mp-reset"
-            onClick={() => {
-              edit.select("");
-              edit.rotate({});
-              focus(0);
-            }}
-          >
-            원래대로
-          </button>
+          <div className="mp-sequence">
+            <button
+              disabled={order.length < 2}
+              onClick={() => {
+                edit.select(
+                  [...order]
+                    .reverse()
+                    .map((i) => i + 1)
+                    .join(", "),
+                );
+                focus(order.length - 1 - cursor);
+              }}
+            >
+              역순으로
+            </button>
+            {[1, 0].map((k) => (
+              <button
+                key={k}
+                disabled={!order.some((i) => (i + 1) % 2 === k)}
+                onClick={() => {
+                  edit.select(
+                    order
+                      .map((i) => i + 1)
+                      .filter((i) => i % 2 === k)
+                      .join(", "),
+                  );
+                  focus(0);
+                }}
+              >
+                {k ? "홀수 쪽" : "짝수 쪽"}
+              </button>
+            ))}
+            <button
+              className="mp-reset"
+              onClick={() => {
+                edit.select("");
+                edit.rotate({});
+                focus(0);
+              }}
+            >
+              원래대로
+            </button>
+          </div>
         </>
       ) : (
         <>

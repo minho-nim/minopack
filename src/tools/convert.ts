@@ -105,6 +105,7 @@ type Settings = {
   quality: number;
   layout: Layout;
   range: string;
+  turns: Map<File, number>;
   angles: Record<number, number>;
 };
 export async function prepare(
@@ -178,7 +179,10 @@ export async function prepare(
       if (mode === "photos" && !/\.pdf$/i.test(file.name)) {
         await addPage(
           doc,
-          await image(file, "image/jpeg", 2400, quality / 100, 0, signal),
+          await image(file, "image/jpeg", 2400, quality / 100, 0, signal, {
+            ...defaults,
+            turn: settings.turns.get(file) ?? 0,
+          }),
           layout.direction === "auto"
             ? "auto"
             : layout.direction === "landscape",

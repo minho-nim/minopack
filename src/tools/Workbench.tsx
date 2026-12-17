@@ -1,3 +1,5 @@
+import { ExcelArea } from "./ExcelArea";
+import { GripVertical } from "lucide-react";
 import { PhotoPanel, Privacy } from "./PhotoPanel";
 import { readable, type Mark } from "./photo";
 import { useRef } from "react";
@@ -120,6 +122,9 @@ export function Workbench({ mode, initial, send }: Props) {
     [angles, rotate] = useState<Record<number, number>>({});
   const [targetKB, setTarget] = useState(Number(prefs.targetKB ?? 0));
   const [separate, setSeparate] = useState(!!prefs.separate);
+  const [turns, setTurns] = useState(new Map<File, number>());
+  const [editPanel, showEditor] = useState(split);
+  const [targetRow, targetFile] = useState<number>();
   const [ranges, setRanges] = useState<string[]>([]);
   const [format, choose] = useState(String(prefs.format ?? "jpeg")),
     [quality, tune] = useState(Number(prefs.quality ?? 82)),
@@ -150,6 +155,7 @@ export function Workbench({ mode, initial, send }: Props) {
       demo,
       range,
       ranges,
+      turns,
       angles,
       layout,
       format,
@@ -171,6 +177,7 @@ export function Workbench({ mode, initial, send }: Props) {
       select(s.range);
       setRanges(s.ranges);
       rotate(s.angles);
+      setTurns(s.turns);
       configure(s.layout);
       choose(s.format);
       setTarget(s.targetKB);
@@ -238,6 +245,7 @@ export function Workbench({ mode, initial, send }: Props) {
             quality,
             layout,
             range,
+            turns,
             angles,
           },
           abort.signal,
@@ -281,6 +289,7 @@ export function Workbench({ mode, initial, send }: Props) {
     quality,
     layout,
     range,
+    turns,
     angles,
   ]);
   function change(next: File[]) {
@@ -296,6 +305,9 @@ export function Workbench({ mode, initial, send }: Props) {
       setCompress(false);
       setNumbered(false);
     }
+    if (mode === "photos")
+      setTurns((old) => new Map([...old].filter(([f]) => next.includes(f))));
+    if (split || excel) showEditor(split);
     mark((old) => new Map([...old].filter(([f]) => next.includes(f))));
     set(next);
     warn("");
@@ -331,7 +343,7 @@ export function Workbench({ mode, initial, send }: Props) {
   }
   function move(i: number, delta: number) {
     if (merge) {
-      const copy = ranges.slice();
+      const copy = files.map((_, j) => ranges[j] ?? "");
       copy.splice(i + delta, 0, ...copy.splice(i, 1));
       setRanges(copy);
     }
@@ -422,8 +434,15 @@ export function Workbench({ mode, initial, send }: Props) {
           </div>
         )}
       </div>
-      {result && !editing && (
+      {result && !editing && !(excel && editPanel) && (
         <div className="mp-result">
+          {!pic && (
+            <small className="mp-summary">
+              {files.length}개 파일 ·{" "}
+              {size(files.reduce((n, f) => n + f.size, 0))} →{" "}
+              {size(result.download.size)}
+            </small>
+          )}
           {pic && (
             <small className="mp-summary">
               {files.length > 1 ? files.length + "장 합계 · " : ""}
@@ -465,7 +484,18 @@ export function Workbench({ mode, initial, send }: Props) {
     </>
   );
   const preview: ReactNode =
-    pic && error ? null : editPages ? (
+    excel && editPanel && layout.sheet ? (
+      <ExcelArea
+        key={layout.sheet}
+        file={files[0]}
+        sheet={layout.sheet}
+        area={layout.area}
+        apply={(area) => {
+          configure({ ...layout, area });
+          showEditor(false);
+        }}
+      />
+    ) : pic && error ? null : editPages && editPanel ? (
       <PdfView file={files[0]} edit={{ range, select, angles, rotate }} />
     ) : pic && source ? (
       <>
@@ -538,12 +568,32 @@ export function Workbench({ mode, initial, send }: Props) {
         )}
       </>
     ) : result ? (
-      <PdfView file={result.download} />
+      <PdfView file={result.items[0]} />
     ) : null;
   return (
     <Workspace
-      photo={pic}
-      output={pic ? output : null}
+      fileTitle={
+        pic
+          ? "사진 열기"
+          : excel
+            ? "엑셀 열기"
+            : mode === "photos"
+              ? "사진 · PDF 열기"
+              : "PDF 열기"
+      }
+      toolbar={
+        (editPages || (excel && layout.sheet)) && (
+          <div className="mp-modes" role="group" aria-label="작업 화면">
+            <button aria-pressed={editPanel} onClick={() => showEditor(true)}>
+              {excel ? "셀로 범위 선택" : "페이지 편집"}
+            </button>
+            <button aria-pressed={!editPanel} onClick={() => showEditor(false)}>
+              출력 미리보기
+            </button>
+          </div>
+        )
+      }
+      output={output}
       edits={edits}
       active={!!files.length}
       example={async () => {
@@ -563,8 +613,10 @@ export function Workbench({ mode, initial, send }: Props) {
           ? editing
             ? view
             : source?.name || "사진"
-          : split
-            ? "페이지 편집"
+          : (split || excel) && editPanel
+            ? excel
+              ? layout.sheet
+              : files[0]?.name
             : "PDF 미리보기")
       }
       input={
@@ -667,10 +719,84 @@ export function Workbench({ mode, initial, send }: Props) {
         </>
       }
       preview={preview}
+      listInSettings={multi && !pic && !!files.length}
       list={
         <div className="mp-filelist">
+          {mode === "photos" &&
+            files.some((f) => !f.name.toLowerCase().endsWith(".pdf")) && (
+              <small>사진을 누르면 90°씩 돌아가요.</small>
+            )}
+          {multi && !pic && files.length > 1 && (
+            <div className="mp-sequence">
+              <strong>파일 순서 · {files.length}개</strong>
+              <button
+                onClick={() => {
+                  if (merge)
+                    setRanges(files.map((_, j) => ranges[j] ?? "").reverse());
+                  change([...files].reverse());
+                }}
+              >
+                순서 뒤집기
+              </button>
+            </div>
+          )}
           {files.map((f, i) => (
-            <div className="mp-file" key={i}>
+            <div
+              className="mp-file"
+              key={i}
+              data-file-index={i}
+              data-target={targetRow === i}
+            >
+              {multi && !pic && files.length > 1 && (
+                <span
+                  className="mp-grip"
+                  aria-hidden="true"
+                  onPointerDown={(e) => {
+                    if (e.button === 0)
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                  }}
+                  onPointerMove={(e) => {
+                    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+                    const row = document
+                      .elementFromPoint(e.clientX, e.clientY)
+                      ?.closest<HTMLElement>("[data-file-index]");
+                    targetFile(row ? Number(row.dataset.fileIndex) : undefined);
+                  }}
+                  onLostPointerCapture={() => targetFile(undefined)}
+                  onPointerUp={(e) => {
+                    if (
+                      e.currentTarget.hasPointerCapture(e.pointerId) &&
+                      targetRow !== undefined &&
+                      targetRow !== i
+                    )
+                      move(i, targetRow - i);
+                    targetFile(undefined);
+                  }}
+                >
+                  <GripVertical />
+                  {i + 1}
+                </span>
+              )}
+              {mode === "photos" && !/\.pdf$/i.test(f.name) && (
+                <button
+                  className="mp-turn"
+                  aria-label={f.name + " 회전"}
+                  onClick={() =>
+                    setTurns(
+                      new Map(turns).set(f, ((turns.get(f) ?? 0) + 90) % 360),
+                    )
+                  }
+                >
+                  <span
+                    style={{
+                      transform: "rotate(" + (turns.get(f) ?? 0) + "deg)",
+                    }}
+                  >
+                    <FileView file={f} />
+                  </span>
+                  <RotateCw />
+                </button>
+              )}
               {pic ? (
                 <button
                   className="mp-name"
@@ -686,7 +812,7 @@ export function Workbench({ mode, initial, send }: Props) {
                 <span>{f.name}</span>
               )}
               <small>{size(f.size)}</small>
-              {multi && (
+              {multi && (pic || files.length > 1) && (
                 <>
                   <button
                     aria-label={f.name + " 위로"}
@@ -989,7 +1115,7 @@ export function Workbench({ mode, initial, send }: Props) {
       {pic && asPdf && result && (
         <details className="mp-extra">
           <summary>최종 PDF 미리보기</summary>
-          <PdfView file={result.download} />
+          <PdfView file={result.items[0]} />
         </details>
       )}
       {(!pic || asPdf) && (
@@ -1021,15 +1147,6 @@ export function Workbench({ mode, initial, send }: Props) {
               <Extract file={files[0]} />
             </details>
           )}
-          {result && (compress || numbered) && (
-            <details className="mp-extra">
-              <summary>
-                출력 미리보기 · {size(files[0].size)} →{" "}
-                {size(result.items[0].size)}
-              </summary>
-              <PdfView file={result.items[0]} />
-            </details>
-          )}
         </>
       )}
       {excel && (
@@ -1050,7 +1167,6 @@ export function Workbench({ mode, initial, send }: Props) {
           </small>
         </>
       )}
-      {!pic && output}
     </Workspace>
   );
 }
