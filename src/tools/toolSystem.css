@@ -198,3 +198,33 @@
     justify-content: flex-start;
   }
 }
+.mp-tools .mp-convert {
+  background: var(--mat);
+  border-radius: 8px;
+  padding: 0 8px;
+  align-items: center;
+  display: flex;
+  gap: 0 clamp(10px, 4vw, 24px);
+  flex-wrap: wrap;
+  margin: 12px 0 18px;
+  grid-column: 1/-1;
+}
+.mp-tools .mp-convert a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  text-underline-offset: 5px;
+  text-decoration-color: var(--line);
+  padding: 9px 0;
+}
+.mp-tools .mp-convert a:hover {
+  text-decoration-color: currentColor;
+}
+.mp-tools .mp-source select[aria-label="필기 선택"] {
+  width: auto;
+  max-width: 140px;
+  margin: 0;
+}

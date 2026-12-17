@@ -85,6 +85,8 @@ export function Vision({ mode, initial, continuing, send }: Props) {
   const [file, setFile] = useState(initial),
     [lang, language] = useState("kor+eng"),
     [demo, example] = useState(false);
+  const [soft, soften] = useState(0),
+    [detail, refine] = useState(false);
   const [edge, adjust] = useState(0),
     [original, compare] = useState(false);
   const [mask, setMask] = useState<Float32Array>(),
@@ -98,10 +100,12 @@ export function Vision({ mode, initial, continuing, send }: Props) {
     [bg, background] = useState("");
   const [area, region] = useState<Box>();
   const edits = useEdits(
-    { file, edge, lang, area, text, demo, lines, bg },
+    { file, edge, soft, detail, lang, area, text, demo, lines, bg },
     (s) => {
       setFile(s.file);
       adjust(s.edge);
+      soften(s.soft ?? 0);
+      refine(s.detail ?? false);
       region(s.area);
       change(s.lines ?? []);
       background(s.bg ?? "");
@@ -132,6 +136,8 @@ export function Vision({ mode, initial, continuing, send }: Props) {
     setMask(undefined);
     setPng(undefined);
     adjust(0);
+    soften(0);
+    refine(false);
     change([]);
     background("");
     region(undefined);
@@ -248,6 +254,8 @@ export function Vision({ mode, initial, continuing, send }: Props) {
               file={file}
               mask={mask}
               edge={edge}
+              soft={soft}
+              detail={detail}
               lines={lines}
               change={change}
               bg={bg}
@@ -368,6 +376,32 @@ export function Vision({ mode, initial, continuing, send }: Props) {
               }}
             />
           </div>
+          <label>
+            <input
+              type="checkbox"
+              checked={detail}
+              disabled={!mask}
+              onChange={(e) => {
+                refine(e.target.checked);
+                compare(false);
+              }}
+            />{" "}
+            머리카락·잔털 보정
+          </label>
+          <label>
+            경계 부드럽게　{soft}px
+            <input
+              type="range"
+              min={0}
+              max={8}
+              value={soft}
+              disabled={!mask}
+              onChange={(e) => {
+                soften(+e.target.value);
+                compare(false);
+              }}
+            />
+          </label>
           <label>
             가장자리 조절　{edge}
             <input

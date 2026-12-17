@@ -1,3 +1,4 @@
+import {shortcut} from "./tools/shortcuts";
 import { version as appVersion } from "../package.json";
 import {Intake,type Parcel} from "./tools/Intake";
 import {RiverMark} from "./HomeIdentity";
@@ -1137,7 +1138,7 @@ function Root(){
   },[]);
   const [parcel,send]=useState<Parcel>();
   const [hash,change]=useState(location.hash);
-  const app=apps.find(a=>a.id==="tool-"+hash.slice(8) && hash.startsWith("#/tools/"));
+  const app=apps.find(a=>a.id==="tool-"+(shortcut(hash)?.mode??hash.slice(8)) && hash.startsWith("#/tools/"));
   useEffect(()=>{
     if(!app)return;
     window.scrollTo(0,0);

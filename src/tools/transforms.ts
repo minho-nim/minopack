@@ -55,7 +55,7 @@ export function handles(
   c: HTMLCanvasElement,
   l: Layer,
   images: Map<File, ImageBitmap>,
-  guides: boolean[],
+  guides: (number | null)[],
 ) {
   const ctx = c.getContext("2d")!,
     w = c.width,
@@ -65,8 +65,8 @@ export function handles(
   ctx.save();
   ctx.strokeStyle = "#10cdd3";
   ctx.lineWidth = px * 1.6;
-  if (guides[0]) ctx.strokeRect(w / 2, 0, 0, h);
-  if (guides[1]) ctx.strokeRect(0, h / 2, w, 0);
+  if (guides[0] != null) ctx.strokeRect(w * (0.5 + guides[0]), 0, 0, h);
+  if (guides[1] != null) ctx.strokeRect(0, h * (0.5 + guides[1]), w, 0);
   const a = radians(l),
     s = l.scale / 100;
   let x = 0,

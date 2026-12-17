@@ -56,6 +56,8 @@ export async function addPage(
 }
 export type Layout = {
   sheet: string;
+  widths?: Record<string, number>;
+  breaks?: number[];
   area: string;
   direction: string;
   margin: number;

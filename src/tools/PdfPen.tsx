@@ -3,6 +3,51 @@ import type { PDFDocumentProxy } from "pdfjs-dist";
 import { paintNotes, type Note } from "./pdfInk";
 import { point } from "./ink";
 import { PenLine, Highlighter, Type, StickyNote } from "lucide-react";
+// A signature stays in memory only for the lifetime of this file.
+const signatures = new WeakMap<File, Note[]>();
+function orient(n: Note, rotation: number) {
+  const turns = ((rotation - n.angle + 360) % 360) / 90;
+  return {
+    ...n,
+    angle: rotation,
+    points: n.points.map((p) =>
+      turns === 1
+        ? { x: 1 - p.y, y: p.x }
+        : turns === 2
+          ? { x: 1 - p.x, y: 1 - p.y }
+          : turns === 3
+            ? { x: p.y, y: 1 - p.x }
+            : p,
+    ),
+  };
+}
+function transformNotes(items: Note[], scale: number, dx = 0, dy = 0) {
+  let left = 1,
+    right = 0,
+    top = 1,
+    bottom = 0;
+  for (const n of items)
+    for (const p of n.points) {
+      left = Math.min(left, p.x);
+      right = Math.max(right, p.x);
+      top = Math.min(top, p.y);
+      bottom = Math.max(bottom, p.y);
+    }
+  const x = (left + right) / 2,
+    y = (top + bottom) / 2;
+  const k = Math.min(scale, 1 / (right - left), 1 / (bottom - top));
+  const clamp = (v: number, r: number) => Math.min(1 - r, Math.max(r, v));
+  const cx = clamp(x + dx, ((right - left) * k) / 2),
+    cy = clamp(y + dy, ((bottom - top) * k) / 2);
+  return items.map((n) => ({
+    ...n,
+    width: Math.min(0.18, Math.max(0.0005, n.width * k)),
+    points: n.points.map((p) => ({
+      x: cx + (p.x - x) * k,
+      y: cy + (p.y - y) * k,
+    })),
+  }));
+}
 const modes = [
   ["서명", PenLine],
   ["형광펜", Highlighter],
@@ -16,12 +61,14 @@ const defaults = {
   메모: { size: 28, color: "#263143" },
 };
 export function PdfPen({
+  file,
   doc,
   index,
   angle,
   notes,
   update,
 }: {
+  file: File;
   doc: PDFDocumentProxy;
   index: number;
   angle: number;
@@ -42,6 +89,35 @@ export function PdfPen({
   const sheet = useRef<HTMLCanvasElement>(null),
     overlay = useRef<HTMLCanvasElement>(null);
   const drag = useRef<{ id: number; line: Note } | null>(null);
+  const [chosen, pick] = useState(-1);
+  useEffect(() => {
+    pick(-1);
+  }, [file, index]);
+  const [saved, remember] = useState(() => signatures.get(file));
+  useEffect(() => remember(signatures.get(file)), [file]);
+  const moving = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    items: Note[];
+  } | null>(null);
+  const selected = notes[chosen];
+  const rotation = page?.rotation ?? 0;
+  const group = selected?.stamp;
+  const members = notes.flatMap((n, i) =>
+    i === chosen || (group && n.stamp === group) ? [i] : [],
+  );
+  function changeSelection(scale: number, dx = 0, dy = 0) {
+    const result = transformNotes(
+      members.map((i) => orient(notes[i], rotation)),
+      scale,
+      dx,
+      dy,
+    );
+    const next = notes.slice();
+    members.forEach((i, j) => (next[i] = result[j]));
+    return next;
+  }
   const { color, size } = styles[kind];
   const typing = kind === "텍스트" || kind === "메모";
   const input = useRef<HTMLInputElement>(null);
@@ -75,6 +151,7 @@ export function PdfPen({
       active = false;
       cancel();
       drag.current = null;
+      moving.current = null;
     };
   }, [doc, index, angle]);
   useEffect(() => {
@@ -91,9 +168,10 @@ export function PdfPen({
         {modes.map(([name, Icon]) => (
           <button
             key={name}
-            aria-pressed={!pan && name === kind}
+            aria-pressed={!selected && !pan && name === kind}
             onClick={() => {
               toggle(false);
+              pick(-1);
               choose(name);
             }}
           >
@@ -102,7 +180,53 @@ export function PdfPen({
           </button>
         ))}
       </div>
-      {typing && (
+      {!!notes.length && (
+        <div className="fine-tools">
+          <select
+            aria-label="필기 선택"
+            value={selected ? chosen : -1}
+            onChange={(e) => {
+              pick(+e.target.value);
+              toggle(false);
+            }}
+          >
+            <option value={-1}>새 필기</option>
+            {notes.map((n, i) => (
+              <option key={i} value={i}>
+                {i + 1}. {n.kind} {n.text.slice(0, 10)}
+              </option>
+            ))}
+          </select>
+          {selected && (
+            <>
+              <button
+                aria-label="필기 축소"
+                onClick={() => update(changeSelection(1 / 1.15))}
+              >
+                −
+              </button>
+              <button
+                aria-label="필기 확대"
+                onClick={() => update(changeSelection(1.15))}
+              >
+                ＋
+              </button>
+              <button
+                onClick={() => {
+                  update(notes.filter((_, i) => !members.includes(i)));
+                  pick(-1);
+                }}
+              >
+                선택 삭제
+              </button>
+            </>
+          )}
+        </div>
+      )}
+      {selected && (
+        <small>페이지 위를 드래그하면 선택한 필기가 이동해요.</small>
+      )}
+      {!selected && typing && (
         <input
           ref={input}
           aria-label="넣을 내용"
@@ -113,27 +237,31 @@ export function PdfPen({
         />
       )}
       <div className="fine-tools">
-        <input
-          type="color"
-          aria-label="필기 색"
-          value={color}
-          onChange={(e) =>
-            style({ ...styles, [kind]: { size, color: e.target.value } })
-          }
-        />
-        <label>
-          {typing ? "글자 크기" : "굵기"}
-          <input
-            type="range"
-            aria-label="필기 크기"
-            min={typing ? 12 : 1}
-            max={typing ? 75 : 60}
-            value={size}
-            onChange={(e) =>
-              style({ ...styles, [kind]: { color, size: +e.target.value } })
-            }
-          />
-        </label>
+        {!selected && (
+          <>
+            <input
+              type="color"
+              aria-label="필기 색"
+              value={color}
+              onChange={(e) =>
+                style({ ...styles, [kind]: { size, color: e.target.value } })
+              }
+            />
+            <label>
+              {typing ? "글자 크기" : "굵기"}
+              <input
+                type="range"
+                aria-label="필기 크기"
+                min={typing ? 12 : 1}
+                max={typing ? 75 : 60}
+                value={size}
+                onChange={(e) =>
+                  style({ ...styles, [kind]: { color, size: +e.target.value } })
+                }
+              />
+            </label>
+          </>
+        )}
         <button aria-pressed={pan} onClick={() => toggle(!pan)}>
           화면 이동
         </button>
@@ -194,7 +322,16 @@ export function PdfPen({
               aria-label="PDF 필기"
               style={{ pointerEvents: pan ? "none" : "auto" }}
               onPointerDown={(e) => {
-                if (e.button !== 0 || drag.current) return;
+                if (e.button !== 0 || drag.current || moving.current) return;
+                if (selected) {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  moving.current = {
+                    id: e.pointerId,
+                    ...point(e),
+                    items: notes,
+                  };
+                  return;
+                }
                 if (typing && !text.trim()) {
                   input.current?.focus();
                   return;
@@ -212,6 +349,13 @@ export function PdfPen({
                 paintNotes(e.currentTarget, [...notes, line], page.rotation);
               }}
               onPointerMove={(e) => {
+                if (moving.current?.id === e.pointerId) {
+                  const p = point(e),
+                    m = moving.current;
+                  m.items = changeSelection(1, p.x - m.x, p.y - m.y);
+                  paintNotes(e.currentTarget, m.items, rotation);
+                  return;
+                }
                 const g = drag.current;
                 if (!g || g.id !== e.pointerId) return;
                 if (typing) g.line.points = [point(e)];
@@ -219,12 +363,21 @@ export function PdfPen({
                 paintNotes(e.currentTarget, [...notes, g.line], page.rotation);
               }}
               onPointerUp={(e) => {
+                if (moving.current?.id === e.pointerId) {
+                  update(moving.current.items);
+                  moving.current = null;
+                  return;
+                }
                 const g = drag.current;
                 if (!g || g.id !== e.pointerId) return;
                 drag.current = null;
                 update([...notes, g.line]);
               }}
               onLostPointerCapture={(e) => {
+                if (moving.current?.id === e.pointerId) {
+                  moving.current = null;
+                  paintNotes(e.currentTarget, notes, rotation);
+                }
                 if (drag.current?.id === e.pointerId) {
                   drag.current = null;
                   paintNotes(e.currentTarget, notes, page.rotation);
@@ -235,13 +388,59 @@ export function PdfPen({
         </div>
       )}
       <div className="fine-tools">
+        {notes.some((n) => n.kind === "서명") && (
+          <button
+            onClick={() => {
+              const items = notes.filter((n) => n.kind === "서명");
+              signatures.set(file, items);
+              remember(items);
+            }}
+          >
+            이 쪽 서명 보관
+          </button>
+        )}
+        {saved && (
+          <>
+            <button
+              disabled={!page}
+              onClick={() => {
+                const stamp = crypto.randomUUID();
+                update([
+                  ...notes,
+                  ...saved.map((n) => ({ ...orient(n, rotation), stamp })),
+                ]);
+                pick(notes.length);
+                toggle(false);
+              }}
+            >
+              서명 붙여넣기
+            </button>
+            <button
+              onClick={() => {
+                signatures.delete(file);
+                remember(undefined);
+              }}
+            >
+              보관 해제
+            </button>
+          </>
+        )}
+      </div>
+      {saved && <small>이 파일에서만 서명을 다시 쓸 수 있어요.</small>}
+      <div className="fine-tools">
         <button
           disabled={!notes.length}
           onClick={() => update(notes.slice(0, -1))}
         >
           마지막 필기 삭제
         </button>
-        <button disabled={!notes.length} onClick={() => update([])}>
+        <button
+          disabled={!notes.length}
+          onClick={() => {
+            pick(-1);
+            update([]);
+          }}
+        >
           이 쪽 필기 지우기
         </button>
       </div>

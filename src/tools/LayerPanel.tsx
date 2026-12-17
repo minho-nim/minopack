@@ -99,7 +99,7 @@ export function LayerPanel({
   const last = useRef({ field: "", time: 0 });
   const [snap, snapTo] = useState(true);
   const [checked, check] = useState<number[]>([]);
-  const guide = useRef([false, false]),
+  const guide = useRef<(number | null)[]>([null, null]),
     handlesRef = useRef<Handle[]>([]);
   const [drop, setDrop] = useState(-1);
   const linkedLock = stack.some((l) => linked(l, selected) && l.locked);
@@ -192,6 +192,10 @@ export function LayerPanel({
     ctx.clearRect(0, 0, target.width, target.height);
     ctx.drawImage(base, 0, 0);
     composite(target, layers, assets.current, opaque, scratch);
+    if (mode === "move")
+      for (const i of checked)
+        if (i !== index && layers[i]?.visible)
+          handles(target, layers[i], assets.current, []);
     handlesRef.current =
       mode === "move" && index > 0 && !locked
         ? handles(target, layers[index], assets.current, guide.current)
@@ -210,7 +214,7 @@ export function LayerPanel({
       observer.disconnect();
       cancelAnimationFrame(frame.current);
     };
-  }, [stack, base, loading, opaque, index, mode]);
+  }, [stack, base, loading, opaque, index, mode, checked]);
   function commit(next: Layer[], i = index, field = "") {
     const now = performance.now();
     if (
@@ -235,6 +239,33 @@ export function LayerPanel({
     select("move");
     last.current.field = "";
   }
+  function transformSelection(target: number, l: Layer) {
+    const next = transform(
+      stack,
+      target,
+      l,
+      base?.width ?? 1,
+      base?.height ?? 1,
+    );
+    if (
+      target !== index ||
+      !checked.length ||
+      stack[target].group ||
+      l.scale !== selected.scale ||
+      l.angle !== selected.angle
+    )
+      return next;
+    return next.map((v, i) =>
+      i !== target &&
+      i > 0 &&
+      checked.includes(i) &&
+      v.visible &&
+      !v.locked &&
+      !v.group
+        ? { ...v, x: v.x + l.x - selected.x, y: v.y + l.y - selected.y }
+        : v,
+    );
+  }
   function replace(l: Layer) {
     if (
       l.angle !== selected.angle ||
@@ -242,7 +273,7 @@ export function LayerPanel({
       l.x !== selected.x ||
       l.y !== selected.y
     )
-      return transform(stack, index, l, base?.width ?? 1, base?.height ?? 1);
+      return transformSelection(index, l);
     return stack.map((item, i) => (i === index ? l : item));
   }
   function patch(change: Partial<Layer>, field = "") {
@@ -251,6 +282,7 @@ export function LayerPanel({
       index,
       field ? index + field : "",
     );
+    if (change.x !== undefined || change.y !== undefined) check(checked);
   }
   function add(kind: Kind, photo?: File, pixels?: number) {
     const item = {
@@ -338,7 +370,7 @@ export function LayerPanel({
     if (mode === "move") set({ stack, index: touchSelection.current });
 
     drag.current = undefined;
-    guide.current = [false, false];
+    guide.current = [null, null];
     schedule(stack);
   });
   const textBox = useRef<HTMLTextAreaElement>(null);
@@ -374,9 +406,30 @@ export function LayerPanel({
             e.pointerType === "touch",
           )
         : index;
+    if (
+      mode === "move" &&
+      e.shiftKey &&
+      index &&
+      target &&
+      target !== index &&
+      !selected.group &&
+      !stack[target].group &&
+      !locked
+    ) {
+      check(
+        checked.includes(target)
+          ? checked.filter((i) => i !== target)
+          : [...checked, target],
+      );
+      return;
+    }
     if (target !== index) {
       set({ stack, index: target });
-      check([]);
+      check(
+        checked.includes(target) && index > 0
+          ? [...checked.filter((i) => i !== target), index]
+          : [],
+      );
       last.current.field = "";
     }
     if (
@@ -406,7 +459,7 @@ export function LayerPanel({
     const p = pos(e);
     if (!g.path && Math.hypot(p.x - g.start.x, p.y - g.start.y) < 0.002) {
       if (done) {
-        guide.current = [false, false];
+        guide.current = [null, null];
         drag.current = undefined;
       }
       schedule(stack);
@@ -453,8 +506,27 @@ export function LayerPanel({
     } else {
       const rect = e.currentTarget.getBoundingClientRect();
       const align = (n: number, px: number, j: number) => {
-        guide.current[j] = snap && Math.abs(n * px) < 7;
-        return guide.current[j] ? 0 : Math.max(-0.5, Math.min(0.5, n));
+        const candidates = [
+          0,
+          ...stack.flatMap((v, i) =>
+            !i ||
+            !v.visible ||
+            i === g.target ||
+            linked(v, g.initial) ||
+            checked.includes(i) ||
+            v.kind === "brush"
+              ? []
+              : [j ? v.y : v.x],
+          ),
+        ];
+        const nearest = candidates.reduce((a, b) =>
+          Math.abs(n - a) <= Math.abs(n - b) ? a : b,
+        );
+        guide.current[j] =
+          snap && !e.altKey && Math.abs((n - nearest) * px) < 7
+            ? nearest
+            : null;
+        return guide.current[j] ?? Math.max(-0.5, Math.min(0.5, n));
       };
       l = {
         ...l,
@@ -462,13 +534,12 @@ export function LayerPanel({
         y: align(l.y + p.y - g.start.y, rect.height, 1),
       };
     }
-    const next = g.path
-      ? replace(l)
-      : transform(stack, g.target, l, base!.width, base!.height);
+    const next = g.path ? replace(l) : transformSelection(g.target, l);
     if (done) {
-      guide.current = [false, false];
+      guide.current = [null, null];
       drag.current = undefined;
       commit(next, g.target);
+      if (g.target === index && !g.handle && !g.path) check(checked);
     } else schedule(next);
   }
   const project = {
@@ -621,7 +692,7 @@ export function LayerPanel({
           onLostPointerCapture={(e) => {
             viewport.end(e);
             if (drag.current?.id === e.pointerId) {
-              guide.current = [false, false];
+              guide.current = [null, null];
               drag.current = undefined;
               schedule(stack);
             }
@@ -820,7 +891,7 @@ export function LayerPanel({
                   {Math.round(selected.angle ?? 0)}°
                 </label>
                 <button aria-pressed={snap} onClick={() => snapTo(!snap)}>
-                  중앙 맞춤 {snap ? "켬" : "끔"}
+                  자동 맞춤 {snap ? "켬" : "끔"}
                 </button>
               </>
             )}
@@ -889,7 +960,7 @@ export function LayerPanel({
                 <small>
                   {selected.group
                     ? "그룹 " + selected.group + " · 함께 이동·회전"
-                    : "묶을 레이어를 선택하세요"}
+                    : "Shift+클릭 또는 체크로 함께 이동"}
                 </small>
                 <button
                   disabled={
@@ -954,9 +1025,22 @@ export function LayerPanel({
                           <input
                             type="checkbox"
                             aria-label={name + " 그룹 선택"}
-                            disabled={!!l.group || l.locked}
-                            checked={checked.includes(i) || linked(l, selected)}
+                            disabled={
+                              !!l.group ||
+                              l.locked ||
+                              !l.visible ||
+                              !!selected.group
+                            }
+                            checked={
+                              checked.includes(i) ||
+                              linked(l, selected) ||
+                              (index === i && checked.length > 0)
+                            }
                             onChange={(e) => {
+                              if (!e.target.checked && i === index) {
+                                check([]);
+                                return;
+                              }
                               check(
                                 e.target.checked
                                   ? [...checked, i]

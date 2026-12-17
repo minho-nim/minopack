@@ -1,3 +1,4 @@
+import { QuickMenu } from "./QuickMenu";
 import { exportSlot, useWorkflow } from "./workflow";
 import "./workflow.css";
 import type { HistoryControls } from "./history";
@@ -241,6 +242,13 @@ export function Workspace({
       data-file={!!fileTitle}
       data-active={active}
     >
+      {!pendingEdit && (
+        <QuickMenu
+          work={root}
+          edits={edits}
+          preview={() => trigger.current?.click()}
+        />
+      )}
       <div className="mp-bar mp-command">
         {fileTitle && active ? (
           <fieldset className="mp-add" disabled={pendingEdit}>

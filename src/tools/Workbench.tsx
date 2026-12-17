@@ -1,3 +1,4 @@
+import { shortcut } from "./shortcuts";
 import type { Notes } from "./pdfInk";
 import { Shelf } from "./Shelf";
 import { openProject } from "./project";
@@ -49,6 +50,8 @@ export function Workbench({
   continuing,
   transparent,
 }: Props) {
+  const quick = shortcut(location.hash)?.path;
+  const outputType = quick === "pdf-images" ? "png" : "";
   const [resume, offer] = useState(() =>
     initial.length || continuing ? undefined : paused.get(mode),
   );
@@ -70,11 +73,11 @@ export function Workbench({
     [numbered, setNumbered] = useState(false);
   const [marks, mark] = useState(new Map<File, Mark>()),
     [dpi, resolution] = useState(150),
-    [pageFormat, exportAs] = useState("");
+    [pageFormat, exportAs] = useState(outputType as string);
   const job = useRef<AbortController | null>(null);
   const [attempt, retry] = useState(0),
     [progress, report] = useState([0, 0]);
-  const prefs = useDefaults(mode);
+  const prefs = useDefaults(quick ?? mode);
   const [demo, isDemo] = useState(false);
   const [files, set] = useState(initial),
     [message, warn] = useState("");
@@ -100,7 +103,11 @@ export function Workbench({
   const [targetRow, targetFile] = useState<number>();
   const [ranges, setRanges] = useState<string[]>([]);
   const [format, choose] = useState(
-      transparent ? "png" : String(prefs.format ?? "jpeg"),
+      quick === "heic-jpg"
+        ? "jpeg"
+        : transparent
+          ? "png"
+          : String(prefs.format ?? "jpeg"),
     ),
     [quality, tune] = useState(Number(prefs.quality ?? 82)),
     [width, resize] = useState("");
@@ -108,7 +115,7 @@ export function Workbench({
   const [error, fail] = useState(""),
     [busy, wait] = useState(false),
     [index, focus] = useState(0);
-  useRemember(mode, {
+  useRemember(quick ?? mode, {
     format,
     quality,
     targetKB,
@@ -279,7 +286,7 @@ export function Workbench({
       forget(mode);
       offer(undefined);
       bundle(false);
-      exportAs("");
+      exportAs(outputType);
       isDemo(false);
       setEffects(original);
       setCompress(false);
@@ -300,7 +307,7 @@ export function Workbench({
     }
     if (excel) {
       options([]);
-      configure((o) => ({ ...o, sheet: "", area: "" }));
+      configure((o) => ({ ...o, sheet: "", area: "", widths: {}, breaks: [] }));
     }
   }
   const projectPick = useRef<HTMLInputElement>(null);
@@ -503,6 +510,8 @@ export function Workbench({
         file={files[0]}
         sheet={layout.sheet}
         area={layout.area}
+        layout={layout}
+        configure={configure}
         apply={(area) => {
           configure({ ...layout, area });
           showEditor(false);
@@ -1165,7 +1174,13 @@ export function Workbench({
               <select
                 value={layout.sheet}
                 onChange={(e) =>
-                  configure({ ...layout, sheet: e.target.value, area: "" })
+                  configure({
+                    ...layout,
+                    sheet: e.target.value,
+                    area: "",
+                    widths: {},
+                    breaks: [],
+                  })
                 }
               >
                 {sheets.map((s) => (

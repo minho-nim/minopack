@@ -1,3 +1,4 @@
+import { shortcut } from "./shortcuts";
 import { useDesk, recovered, type Send } from "./drafts";
 import { WorkTabs } from "./Desk";
 import { Vision } from "./Vision";
@@ -475,6 +476,7 @@ export default function Tools({
   const [transfer, carry] = useState<
     Parcel & { resume?: boolean; transparent: boolean }
   >();
+  const quick = shortcut(location.hash);
   const mode = app?.symbol;
   const incoming =
     mode === parcel?.mode
@@ -554,11 +556,11 @@ export default function Tools({
               <span className="app-icon">
                 <ToolIcon name={app.symbol!} />
               </span>
-              <h1>{app.name}</h1>
+              <h1>{quick?.title ?? app.name}</h1>
               <ToolPin key={app.id} app={app} getKit={getKit} pin={pin} />
               <PanelSwitch key={mode} />
             </div>
-            <p>{app.description}</p>
+            <p>{quick?.hint ?? app.description}</p>
             <WorkTabs mode={mode} open={(key) => send(key, [], "", true)} />
             {mode === "text" ? (
               <TextTool
@@ -578,7 +580,7 @@ export default function Tools({
               />
             ) : (
               <Workbench
-                key={mode}
+                key={quick?.path ?? mode}
                 mode={mode}
                 continuing={continuing}
                 transparent={!!transfer?.transparent}

@@ -1,3 +1,4 @@
+import { shortcuts } from "./shortcuts";
 import { drafts, forget, useDesk } from "./drafts";
 import { useState, useRef, useEffect } from "react";
 import { Plus, Eye, Search, X, Star, History } from "lucide-react";
@@ -83,6 +84,12 @@ export function ToolHome({
   const [query, edit] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
   const [preview, show] = useState<(typeof apps)[number]>();
+  const quick = shortcuts.filter((item) =>
+    (item.title + item.hint)
+      .replace(/\s/g, "")
+      .toLowerCase()
+      .includes(query.replace(/\s/g, "").toLowerCase()),
+  );
   const tools = apps.filter(
     (a) => a.id.startsWith("tool-") && matchesApp(a, query),
   );
@@ -160,6 +167,15 @@ export function ToolHome({
       <div className="mp-pin-notice" role="status">
         {notice}
       </div>
+      {!!quick.length && (
+        <nav className="mp-convert" aria-label="변환 바로가기">
+          {quick.map((item) => (
+            <a key={item.path} href={"#/tools/" + item.path}>
+              {item.title}
+            </a>
+          ))}
+        </nav>
+      )}
       <div className="mp-shelf">
         <div className="mp-start">
           <div className="mp-print" aria-hidden="true" />
@@ -206,7 +222,7 @@ export function ToolHome({
               )
             );
           })}
-          {!tools.length && (
+          {!tools.length && !quick.length && (
             <p role="status">
               일치하는 도구가 없어요.{" "}
               <button className="mp-clear" onClick={() => edit("")}>

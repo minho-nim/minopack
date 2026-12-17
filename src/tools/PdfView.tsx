@@ -209,6 +209,7 @@ export function PdfView({
       </div>
       {edit?.writing ? (
         <PdfPen
+          file={file}
           key={n}
           doc={doc}
           index={n}

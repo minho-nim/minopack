@@ -1,3 +1,4 @@
+import type { Layout } from "./convert";
 import { useRef, useEffect, useState } from "react";
 import type { grid } from "./table";
 import { bounds } from "./pages.mjs";
@@ -6,13 +7,18 @@ export function ExcelArea({
   file,
   sheet,
   area,
+  layout,
+  configure,
   apply,
 }: {
   file: File;
   sheet: string;
   area: string;
+  layout: Layout;
+  configure: (v: Layout) => void;
   apply: (range: string) => void;
 }) {
+  const [column, choose] = useState("");
   const [data, set] = useState<Awaited<ReturnType<typeof grid>>>();
   const [error, fail] = useState("");
   const drag = useRef<{ id: number; from: Cell } | null>(null);
@@ -39,6 +45,9 @@ export function ExcelArea({
   }, [file, sheet]);
   if (error) return <p role="alert">{error}</p>;
   if (!data) return <p role="status">시트 불러오는 중…</p>;
+  const col = column || data.columns[0];
+  const size = layout.widths?.[col] ?? data.widths[col];
+  const breaks = layout.breaks ?? [];
   const last = end ?? start;
   const letter = (x: number) => String.fromCharCode(64 + x);
   const selection =
@@ -63,6 +72,44 @@ export function ExcelArea({
           ? "끝 셀을 선택하세요."
           : "첫 셀과 끝 셀을 누르거나 마우스로 드래그하세요."}
       </p>
+      <div className="fine-tools">
+        <select
+          aria-label="인쇄 열"
+          value={col}
+          onChange={(e) => choose(e.target.value)}
+        >
+          {data.columns.map((c) => (
+            <option key={c} value={c}>
+              {c}열
+            </option>
+          ))}
+        </select>
+        <label>
+          열 너비 {size}
+          <input
+            type="range"
+            aria-label="열 너비"
+            min={8}
+            max={55}
+            value={size}
+            onChange={(e) =>
+              configure({
+                ...layout,
+                widths: { ...layout.widths, [col]: +e.target.value },
+              })
+            }
+          />
+        </label>
+        <button
+          disabled={!breaks.length && !Object.keys(layout.widths ?? {}).length}
+          onClick={() => configure({ ...layout, widths: {}, breaks: [] })}
+        >
+          너비·나눔 초기화
+        </button>
+      </div>
+      <small>
+        행 번호를 누르면 그 행부터 새 페이지가 시작돼요. 다시 누르면 해제돼요.
+      </small>
       <div className="mp-cells">
         <table aria-label={sheet}>
           <thead>
@@ -75,14 +122,40 @@ export function ExcelArea({
           </thead>
           <tbody>
             {data.rows.map(({ n, cells }) => (
-              <tr key={n}>
-                <th scope="row">{n}</th>
+              <tr key={n} className={breaks.includes(n) ? "page-break" : ""}>
+                <th scope="row">
+                  <button
+                    aria-label={n + "행 앞 페이지 나누기"}
+                    disabled={n === data.rows[0].n}
+                    aria-pressed={breaks.includes(n)}
+                    onClick={() =>
+                      configure({
+                        ...layout,
+                        breaks: breaks.includes(n)
+                          ? breaks.filter((i) => i !== n)
+                          : [...breaks, n],
+                      })
+                    }
+                  >
+                    {n}
+                  </button>
+                </th>
                 {cells.map((text, i) => {
                   const col = data.columns[i],
                     x = col.charCodeAt(0) - 64;
                   return (
                     <td key={col}>
                       <button
+                        style={{
+                          minWidth: Math.max(
+                            55,
+                            (layout.widths?.[col] ?? data.widths[col]) * 5,
+                          ),
+                          maxWidth: Math.max(
+                            55,
+                            (layout.widths?.[col] ?? data.widths[col]) * 5,
+                          ),
+                        }}
                         aria-label={col + n}
                         aria-description={text}
                         title={text}

@@ -261,3 +261,37 @@
     word-break: keep-all;
   }
 }
+.mp-work .mp-quick {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 5px;
+  width: 206px;
+  border: 1px solid #81949760;
+  border-radius: 12px;
+  box-shadow: 0 9px 30px #10253230;
+  background: Canvas;
+  color: CanvasText;
+}
+.mp-work .mp-quick:not(:popover-open) {
+  display: none;
+}
+.mp-tools .mp-work .mp-quick button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: transparent;
+  color: inherit;
+  width: 100%;
+  min-height: 40px;
+  border: 0;
+  padding: 6px 11px;
+}
+.mp-tools .mp-work .mp-quick button:is(:hover, :focus-visible) {
+  background: #65b5ad30;
+}
+.mp-quick kbd {
+  font: inherit;
+  font-size: 12px;
+  opacity: 0.65;
+}

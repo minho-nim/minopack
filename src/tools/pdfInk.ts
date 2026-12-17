@@ -1,6 +1,7 @@
 import type { PDFDocument, PDFPage } from "pdf-lib";
 import { stroke, type Path } from "./ink";
 export type Note = Path & {
+  stamp?: string;
   kind: "서명" | "형광펜" | "텍스트" | "메모";
   angle: number;
   color: string;

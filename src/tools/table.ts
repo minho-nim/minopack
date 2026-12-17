@@ -53,7 +53,10 @@ export async function table(
     sheet.getColumn(i + left),
   ).filter((c) => !c.hidden);
   if (!cols.length) throw Error("보이는 열이 없어요.");
-  const widths = cols.map((c) => Math.min(45, Math.max(10, c.width || 14)));
+  const widths = cols.map(
+    (c) =>
+      layout.widths?.[c.letter] ?? Math.min(45, Math.max(10, c.width || 14)),
+  );
   const sum = widths.reduce((a, b) => a + b, 0);
   const wide =
     layout.direction === "auto" ? sum > 95 : layout.direction === "landscape";
@@ -100,7 +103,7 @@ export async function table(
     const h = Math.max(36, ...cells.map((c) => c.lines.length * 25 + 12));
     if (h > canvas.height - 54 - (header?.height ?? 0))
       throw Error("한 페이지보다 긴 셀이 있어요. 내용을 나눠 주세요.");
-    if (y + h > canvas.height) {
+    if (y + h > canvas.height || (y > 54 && layout.breaks?.includes(i))) {
       await addPage(doc, await encode(canvas), wide, inset);
       start();
       if (header) {
@@ -156,6 +159,12 @@ export async function grid(file: File, name: string) {
   if (!columns.length || !rows.length)
     throw Error("보이는 셀이 없어요. 설정에서 인쇄 영역을 입력해 주세요.");
   return {
+    widths: Object.fromEntries(
+      columns.map((c) => [
+        c.letter,
+        Math.round(Math.min(45, Math.max(10, c.width || 14))),
+      ]),
+    ),
     columns: columns.map((c) => c.letter),
     rows: rows.map((row) => ({
       n: row.number,

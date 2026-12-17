@@ -338,3 +338,24 @@
   border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
+.mp-tools .mp-cells tbody th button {
+  min-width: 42px;
+  text-align: center;
+  padding: 0;
+}
+.mp-tools .mp-cells .page-break > * {
+  border-top: 2px dashed var(--action);
+}
+.mp-tools .mp-grid .fine-tools label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+}
+.mp-tools .mp-grid .fine-tools input {
+  width: 100px;
+  margin: 0;
+}
+.mp-tools .mp-grid .fine-tools select {
+  margin-left: 0;
+}

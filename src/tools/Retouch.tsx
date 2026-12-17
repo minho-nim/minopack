@@ -4,7 +4,13 @@ import { scaled } from "./visionEngine";
 import { encode } from "./convert";
 import { Eraser, Brush, Hand } from "lucide-react";
 
-function matte(img: HTMLCanvasElement, mask: Float32Array, edge: number) {
+function matte(
+  img: HTMLCanvasElement,
+  mask: Float32Array,
+  edge: number,
+  soft: number,
+  detail: boolean,
+) {
   const small = document.createElement("canvas");
   small.width = small.height = 320;
   const brush = small.getContext("2d")!,
@@ -16,12 +22,58 @@ function matte(img: HTMLCanvasElement, mask: Float32Array, edge: number) {
   full.width = img.width;
   full.height = img.height;
   full.getContext("2d")!.drawImage(small, 0, 0, img.width, img.height);
-  return full;
+  const w = full.width,
+    h = full.height;
+  if (detail) {
+    // Fit partial coverage to local foreground and background colors at uncertain edges.
+    const ctx = full.getContext("2d")!,
+      result = ctx.getImageData(0, 0, w, h);
+    const src = img.getContext("2d")!.getImageData(0, 0, w, h).data;
+    const a = result.data.slice();
+    const r = Math.max(3, Math.round(Math.max(w, h) / 110));
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const i = 4 * (y * w + x);
+        if (a[i + 3] < 2 || a[i + 3] > 253) continue;
+        let lo = i,
+          hi = i;
+        for (let dy = -r; dy <= r; dy += r)
+          for (let dx = -r; dx <= r; dx += r) {
+            if (x + dx < 0 || x + dx >= w || y + dy < 0 || y + dy >= h)
+              continue;
+            const j = i + 4 * (dy * w + dx);
+            if (a[j + 3] < a[lo + 3]) lo = j;
+            if (a[j + 3] > a[hi + 3]) hi = j;
+          }
+        if (a[hi + 3] - a[lo + 3] < 155) continue;
+        let dot = 0,
+          norm = 0;
+        for (let c = 0; c < 3; c++) {
+          const d = src[hi + c] - src[lo + c];
+          dot += d * (src[i + c] - src[lo + c]);
+          norm += d * d;
+        }
+        if (norm > 1200)
+          result.data[i + 3] =
+            a[i + 3] * 0.4 + 153 * Math.min(1, Math.max(0, dot / norm));
+      }
+    ctx.putImageData(result, 0, 0);
+  }
+  if (!soft) return full;
+  const blurred = document.createElement("canvas");
+  blurred.width = w;
+  blurred.height = h;
+  const ctx = blurred.getContext("2d")!;
+  ctx.filter = "blur(" + soft + "px)";
+  ctx.drawImage(full, 0, 0);
+  return blurred;
 }
 export function Cutout({
   file,
   mask,
   edge,
+  soft,
+  detail,
   lines,
   change,
   bg,
@@ -32,6 +84,8 @@ export function Cutout({
   file: File;
   mask: Float32Array;
   edge: number;
+  soft: number;
+  detail: boolean;
   lines: Retouch[];
   change: (v: Retouch[]) => void;
   bg: string;
@@ -91,6 +145,10 @@ export function Cutout({
       : "destination-out";
     stroke(ctx, line, m.width, m.height);
   }
+  const baseline = useRef<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    baseline.current = image ? matte(image, mask, edge, soft, detail) : null;
+  }, [image, mask, edge, soft, detail]);
   const [reset, refresh] = useState(0);
   useEffect(() => {
     output(undefined);
@@ -99,7 +157,11 @@ export function Cutout({
     gesture.current = null;
     c.width = image.width;
     c.height = image.height;
-    layer.current = matte(image, mask, edge);
+    const m = layer.current ?? document.createElement("canvas");
+    m.width = c.width;
+    m.height = c.height;
+    m.getContext("2d")!.drawImage(baseline.current!, 0, 0);
+    layer.current = m;
     lines.forEach(apply);
     paint();
     let live = true;
@@ -115,7 +177,7 @@ export function Cutout({
       live = false;
       clearTimeout(timer);
     };
-  }, [image, mask, edge, lines, bg, reset]);
+  }, [image, mask, edge, soft, detail, lines, bg, reset]);
   const mode = original ? "이동" : tool;
   useEffect(() => {
     if (zoom === 1) viewport.current?.scrollTo(0, 0);
