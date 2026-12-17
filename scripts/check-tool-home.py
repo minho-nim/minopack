@@ -17,7 +17,7 @@ with sync_playwright() as p:
         q.get_by_role("button",name=label,exact=True).click()
     q.goto(base+'#/tools')
     q.locator('.mp-gallery a').first.wait_for()
-    assert q.locator('.mp-gallery a').count()==7
+    assert q.locator('.mp-gallery a').count()==9
     q.evaluate('document.fonts.ready')
     shot('home')
     q.set_viewport_size({'width':400,'height':844})
@@ -26,7 +26,7 @@ with sync_playwright() as p:
     click('전체 보기')
     q.get_by_label('도구 화면 테마').select_option('dark')
     q.set_viewport_size({'width':400,'height':844})
-    for btn in q.locator('.mp-row button').all():
+    for btn in q.locator('.mp-row button:not([aria-pressed])').all():
         btn.click()
         q.wait_for_function("document.querySelector('.mp-sample img')?.naturalWidth && document.querySelector('.mp-sample img').src.endsWith('-dark.jpg')")
         q.keyboard.press('Escape')

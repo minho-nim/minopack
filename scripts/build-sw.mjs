@@ -4,10 +4,16 @@ async function list(dir){const result=[];for(const e of await readdir(dir,{withF
 const { version: appVersion } = JSON.parse(await readFile('package.json','utf8'));
 await writeFile('dist/version.json', JSON.stringify({ version: appVersion }));
 const base=process.env.APP_BASE||'/';
-const files=await list('dist');const hash=createHash('sha256');for(const p of files)hash.update(await readFile(p));const version=hash.digest('hex').slice(0,12);const assets=files.map(p=>base+p.slice(5));
+const files=await list('dist');const hash=createHash('sha256');for(const p of files)hash.update(await readFile(p));const version=hash.digest('hex').slice(0,12);const engines=files.filter(p=>p.startsWith('dist/engines/')).map(p=>base+p.slice(5));
+const assets=files.filter(p=>!p.startsWith('dist/engines/')).map(p=>base+p.slice(5));
 await writeFile('dist/sw.js',`const CACHE='minopack-${version}';const ASSETS=${JSON.stringify(assets)};
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS))));
 self.addEventListener('message',e=>{if(e.data==='SKIP_WAITING')self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('minopack-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin||!new URL(e.request.url).pathname.startsWith('${base}'))return;e.respondWith(caches.open(CACHE).then(async c=>{const key=e.request.mode==='navigate'?'${base}index.html':e.request;const cached=await c.match(key,{ignoreVary:true});return cached||fetch(e.request)}))});`);
+const ENGINES=new Set(${JSON.stringify(engines)});
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin||!new URL(e.request.url).pathname.startsWith('${base}'))return;e.respondWith(caches.open(CACHE).then(async c=>{const key=e.request.mode==='navigate'?'${base}index.html':e.request;const cached=await c.match(key,{ignoreVary:true});if(cached)return cached;
+if(!ENGINES.has(new URL(e.request.url).pathname))return fetch(e.request);
+const response=await fetch(e.request);
+if(response.status===200)await c.put(key,response.clone()).catch(()=>{});
+return response}))});`);
 console.log('오프라인 앱 셸 생성:',version);

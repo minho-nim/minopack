@@ -23,7 +23,13 @@ function choices({ files, text }: Input) {
     return [
       ["image", "이미지 편집·압축"],
       ["photos", "압축 후 PDF로 묶기"],
-      ...(files.length === 1 ? [["qr", "QR 코드 읽기"]] : []),
+      ...(files.length === 1
+        ? [
+            ["cutout", "배경 제거"],
+            ["ocr", "글자 추출 · OCR"],
+            ["qr", "QR 코드 읽기"],
+          ]
+        : []),
     ];
   if (pdfs.length === files.length && files.length)
     return files.length === 1

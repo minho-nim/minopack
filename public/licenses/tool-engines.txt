@@ -1,0 +1,7 @@
+U²-Net small (u2netp.onnx), Xuebin Qin et al. Apache License 2.0 (u2net.txt).
+https://github.com/xuebinqin/U-2-Net
+ONNX weights distributed by rembg https://github.com/danielgatis/rembg/releases/tag/v0.0.0
+ONNX Runtime Web, Microsoft, MIT (onnxruntime.txt).
+Tesseract.js and core (tesseract-js.txt, tesseract-core.txt).
+English and Korean Tesseract 4 fast language data via @tesseract.js-data.
+https://github.com/tesseract-ocr/tessdata_fast Apache License 2.0 (see u2net.txt for license text).

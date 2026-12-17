@@ -1,3 +1,5 @@
+import type { Send } from "./drafts";
+import { Vision } from "./Vision";
 import type { Parcel } from "./Intake";
 import { Scanner } from "./Scanner";
 import { useDefaults, useRemember, useToolTheme } from "./preferences";
@@ -18,7 +20,15 @@ import "./editor.css";
 import "./otherEditors.css";
 const collator = new Intl.Collator("ko", { numeric: true });
 
-function TextTool({ value }: { value: string }) {
+function TextTool({
+  value,
+  send,
+  continuing,
+}: {
+  value: string;
+  send: Send;
+  continuing: boolean;
+}) {
   const prefs = useDefaults("text");
   const [sort, order] = useState("");
   const [input, edit] = useState(value),
@@ -42,6 +52,7 @@ function TextTool({ value }: { value: string }) {
       say("");
     },
     !input && !find && !replacement,
+    { mode: "text", resume: continuing, active: !!input },
   );
   const cleaned: string = cleanText(input, spaces, unique, {
     find,
@@ -116,6 +127,12 @@ function TextTool({ value }: { value: string }) {
               }}
             >
               결과로 계속 편집
+            </button>
+            <button
+              disabled={!output.trim()}
+              onClick={() => send("qr", [], output)}
+            >
+              QR로 만들기 →
             </button>
           </div>
         )
@@ -232,9 +249,11 @@ function TextTool({ value }: { value: string }) {
 function QR({
   send,
   initial,
+  continuing,
 }: {
+  continuing: boolean;
   initial?: Parcel;
-  send: (mode: string, files: File[]) => void;
+  send: Send;
 }) {
   const prefs = useDefaults("qr");
   const [pixels, size] = useState(Number(prefs.pixels ?? 1024)),
@@ -255,6 +274,7 @@ function QR({
       correct(s.level);
     },
     !text,
+    { mode: "qr", resume: continuing, active: !!text },
   );
   useRemember("qr", { pixels, level });
   useEffect(() => {
@@ -316,6 +336,12 @@ function QR({
                 onClick={() => send("photos", [output])}
               >
                 PDF로 만들기 →
+              </button>
+              <button
+                className="mp-next"
+                onClick={() => send("text", [], text)}
+              >
+                내용을 텍스트로 정리 →
               </button>
             </div>
           )}
@@ -398,20 +424,32 @@ export default function Tools({
   app,
   parcel,
   consumed,
+  getKit,
+  pin,
 }: {
+  getKit: () => { recent: string[]; pinned: string[] };
+  pin: (id: string, active: boolean) => string[];
   app?: AppInfo;
   parcel?: Parcel;
   consumed: () => void;
 }) {
   const { theme, dark, chooseTheme } = useToolTheme();
-  const [transfer, carry] = useState<{ mode: string; files: File[] }>();
+  const [transfer, carry] = useState<
+    Parcel & { resume?: boolean; transparent: boolean }
+  >();
   const mode = app?.symbol;
-  const incoming = mode === parcel?.mode ? parcel : undefined;
+  const incoming =
+    mode === parcel?.mode
+      ? parcel
+      : mode === transfer?.mode
+        ? transfer
+        : undefined;
+  const continuing = !!(transfer?.resume && transfer.mode === mode);
   useEffect(() => {
-    if (incoming) consumed();
-  }, [incoming]);
-  function send(mode: string, files: File[]) {
-    carry({ mode, files });
+    if (parcel && parcel.mode === mode) consumed();
+  }, [parcel, mode]);
+  function send(mode: string, files: File[], text = "", resume = false) {
+    carry({ mode, files, text, resume, transparent: app?.symbol === "cutout" });
     location.hash = "#/tools/" + mode;
   }
   useEffect(() => {
@@ -462,7 +500,12 @@ export default function Tools({
       </header>
       <section aria-label="간편 도구">
         {!app || !mode ? (
-          <ToolHome dark={dark} />
+          <ToolHome
+            dark={dark}
+            getKit={getKit}
+            pin={pin}
+            resume={(key) => send(key, [], "", true)}
+          />
         ) : (
           <>
             <div className="mp-title">
@@ -476,17 +519,28 @@ export default function Tools({
             </div>
             <p>{app.description}</p>
             {mode === "text" ? (
-              <TextTool value={incoming?.text ?? ""} />
+              <TextTool
+                send={send}
+                continuing={continuing}
+                value={incoming?.text ?? ""}
+              />
             ) : mode === "qr" ? (
-              <QR send={send} initial={incoming} />
+              <QR continuing={continuing} send={send} initial={incoming} />
+            ) : mode === "cutout" || mode === "ocr" ? (
+              <Vision
+                key={mode}
+                mode={mode}
+                initial={incoming?.files[0]}
+                continuing={continuing}
+                send={send}
+              />
             ) : (
               <Workbench
                 key={mode}
                 mode={mode}
-                initial={
-                  incoming?.files ??
-                  (transfer?.mode === mode ? transfer.files : [])
-                }
+                continuing={continuing}
+                transparent={!!transfer?.transparent}
+                initial={incoming?.files ?? []}
                 send={send}
               />
             )}

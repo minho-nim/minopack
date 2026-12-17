@@ -1,3 +1,4 @@
+import { paused, forget } from "./drafts";
 import { ExcelArea } from "./ExcelArea";
 import { GripVertical } from "lucide-react";
 import { PhotoPanel, Privacy } from "./PhotoPanel";
@@ -72,13 +73,21 @@ export function FileView({
 type Props = {
   mode: string;
   initial: File[];
+  continuing: boolean;
+  transparent: boolean;
   send: (mode: string, files: File[]) => void;
 };
 // Only file references in this tab. Never serialize or expose names in the URL.
-const paused = new Map<string, File[]>();
-export function Workbench({ mode, initial, send }: Props) {
+
+export function Workbench({
+  mode,
+  initial,
+  send,
+  continuing,
+  transparent,
+}: Props) {
   const [resume, offer] = useState(() =>
-    initial.length ? undefined : paused.get(mode),
+    initial.length || continuing ? undefined : paused.get(mode),
   );
   const [asPdf, bundle] = useState(false);
   const pic = mode === "image",
@@ -126,7 +135,9 @@ export function Workbench({ mode, initial, send }: Props) {
   const [editPanel, showEditor] = useState(split);
   const [targetRow, targetFile] = useState<number>();
   const [ranges, setRanges] = useState<string[]>([]);
-  const [format, choose] = useState(String(prefs.format ?? "jpeg")),
+  const [format, choose] = useState(
+      transparent ? "png" : String(prefs.format ?? "jpeg"),
+    ),
     [quality, tune] = useState(Number(prefs.quality ?? 82)),
     [width, resize] = useState("");
   const [result, save] = useState<Awaited<ReturnType<typeof prepare>>>();
@@ -189,6 +200,7 @@ export function Workbench({ mode, initial, send }: Props) {
       save(undefined);
     },
     files.length === 0 || !!(excel && !layout.sheet),
+    { mode, resume: continuing, active: !!files.length && !demo },
   );
   const target = format === "png" ? 0 : targetKB;
   const validWidth =
@@ -296,7 +308,7 @@ export function Workbench({ mode, initial, send }: Props) {
     save(undefined);
     changeView("결과");
     if (!next.length) {
-      paused.delete(mode);
+      forget(mode);
       offer(undefined);
       bundle(false);
       exportAs("");
@@ -470,7 +482,25 @@ export function Workbench({ mode, initial, send }: Props) {
                 <ArrowRight />
               </button>
             ) : (
-              link("photos", "변환한 사진을 PDF로")
+              <>
+                {link("photos", "변환한 사진을 PDF로")}
+                {after && (
+                  <>
+                    <button
+                      className="mp-next"
+                      onClick={() => send("cutout", [after])}
+                    >
+                      선택한 사진 배경 제거 <ArrowRight />
+                    </button>
+                    <button
+                      className="mp-next"
+                      onClick={() => send("ocr", [after])}
+                    >
+                      선택한 사진 글자 추출 <ArrowRight />
+                    </button>
+                  </>
+                )}
+              </>
             )
           ) : (
             <>
@@ -639,7 +669,7 @@ export function Workbench({ mode, initial, send }: Props) {
               </button>
               <button
                 onClick={() => {
-                  paused.delete(mode);
+                  forget(mode);
                   offer(undefined);
                 }}
               >

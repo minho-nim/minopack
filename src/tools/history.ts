@@ -1,3 +1,4 @@
+import { drafts } from "./drafts";
 import { useLayoutEffect, useRef, useState } from "react";
 
 export type HistoryControls = {
@@ -12,7 +13,9 @@ export function useEdits<T extends object>(
   current: T,
   restore: (snapshot: T) => void,
   empty: boolean,
+  session?: { mode: string; resume: boolean; active: boolean },
 ): HistoryControls {
+  const restored = useRef(false);
   const previous = useRef(current);
   const wasEmpty = useRef(empty);
   const past = useRef<T[]>([]),
@@ -21,6 +24,20 @@ export function useEdits<T extends object>(
   const last = useRef({ field: "", time: 0 });
   const [, refresh] = useState(0);
   useLayoutEffect(() => {
+    if (session) {
+      const { mode, resume, active } = session;
+      if (!restored.current && resume && drafts.has(mode)) {
+        restored.current = true;
+        pending.current = true;
+        restore(drafts.get(mode) as T);
+        return;
+      }
+      restored.current = true;
+      if (active) {
+        drafts.delete(mode);
+        drafts.set(mode, current);
+      } else if (wasEmpty.current === false && empty) drafts.delete(mode);
+    }
     const before = previous.current;
     previous.current = current;
     const first = wasEmpty.current;

@@ -139,7 +139,7 @@ function UpdateNotice({worker}:{worker:ServiceWorker}) {
   </div>;
 }
 
-function App() {
+function App({update}:{update:ServiceWorker|null}) {
   const panel = usePanel();
   const scenery = useScenery();
   const {motion} = scenery.value;
@@ -175,8 +175,7 @@ function App() {
     [notice, setNotice] = useState(""),
     [undo, setUndo] = useState<Kit | null>(null),
     [error, setError] = useState(loadError),
-    [install, setInstall] = useState<any>(null),
-    [update, setUpdate] = useState<ServiceWorker | null>(null);
+    [install, setInstall] = useState<any>(null);
   const home=homeOptions(kit.home);
   const startInStudio=new URLSearchParams(location.search).get("studio")==="1";
   const [boardOpen, setBoardOpen] = useState(route === "#/kit" && !error && !startInStudio && home.start==="대시보드");
@@ -270,26 +269,6 @@ function App() {
       setInstall(e);
     };
     window.addEventListener("beforeinstallprompt", handler);
-    if (import.meta.env.PROD && import.meta.env.MODE !== "design" && "serviceWorker" in navigator)
-      navigator.serviceWorker
-        .register(import.meta.env.BASE_URL + "sw.js")
-        .then((r) => {
-          // Registration checks for updates. It may already be installing when we subscribe.
-          const observe = () => {
-            const candidate = r.installing;
-            if (!candidate) return;
-            const check = () => {
-              if (candidate.state === "installed" && r.active && navigator.serviceWorker.controller)
-                setUpdate(candidate);
-            };
-            candidate.addEventListener("statechange", check);
-            check();
-          };
-          r.addEventListener("updatefound", observe);
-          observe();
-          if (r.waiting) setUpdate(r.waiting);
-        })
-        .catch(() => {});
     return () => window.removeEventListener("beforeinstallprompt", handler);
   }, []);
   useEffect(() => {
@@ -1124,7 +1103,38 @@ function App() {
   );
 }
 const Tools=React.lazy(()=>import("./tools/Tools"));
+function pinTool(id:string,active:boolean) {
+  const current=read();
+  if(loadError || recoveryRaw)throw Error();
+  const pinned=current.pinned.filter(item=>item!==id);
+  if(active)pinned.push(id);
+  localStorage.setItem(KEY,JSON.stringify({...current,pinned}));
+  return pinned;
+}
 function Root(){
+  const [update, setUpdate] = useState<ServiceWorker | null>(null);
+  useEffect(()=>{
+    if (import.meta.env.PROD && import.meta.env.MODE !== "design" && "serviceWorker" in navigator)
+      navigator.serviceWorker
+        .register(import.meta.env.BASE_URL + "sw.js")
+        .then((r) => {
+          // Registration checks for updates. It may already be installing when we subscribe.
+          const observe = () => {
+            const candidate = r.installing;
+            if (!candidate) return;
+            const check = () => {
+              if (candidate.state === "installed" && r.active && navigator.serviceWorker.controller)
+                setUpdate(candidate);
+            };
+            candidate.addEventListener("statechange", check);
+            check();
+          };
+          r.addEventListener("updatefound", observe);
+          observe();
+          if (r.waiting) setUpdate(r.waiting);
+        })
+        .catch(() => {});
+  },[]);
   const [parcel,send]=useState<Parcel>();
   const [hash,change]=useState(location.hash);
   const app=apps.find(a=>a.id==="tool-"+hash.slice(8) && hash.startsWith("#/tools/"));
@@ -1142,9 +1152,9 @@ function Root(){
   },[]);
   const home=hash==="#/tools"||hash==="#/tools/";
   const intake=<Intake key={hash} start={data=>{send(data);location.hash="#/tools/"+data.mode}}/>;
-  if(!home&&!hash.startsWith("#/tools/"))return <><App/>{intake}</>;
+  if(!home&&!hash.startsWith("#/tools/"))return <><App update={update}/>{intake}</>;
 
-  return home||app?<React.Suspense fallback={<p>도구 여는 중…</p>}><Tools app={app} parcel={parcel} consumed={()=>send(undefined)}/>{home&&intake}</React.Suspense>
+  return home||app?<React.Suspense fallback={<p>도구 여는 중…</p>}><Tools getKit={read} pin={pinTool} app={app} parcel={parcel} consumed={()=>send(undefined)}/>{home&&intake}</React.Suspense>
     :<a href="#/apps">도구를 찾지 못했어요. 전체 앱 보기</a>
 }
 createRoot(document.getElementById("root")!).render(<Root />);
