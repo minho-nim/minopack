@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from "react";
-import { paint, type Effects } from "./effects";
-import { marked, readable, type Mark } from "./photo";
+import { type Effects } from "./effects";
+import { processPhoto, previewAsset } from "./processPhoto";
+import { composite } from "./layers";
+import { type Mark } from "./photo";
 import { grade, neutral, type Tone } from "./tone";
 
 const sliders = [
@@ -32,41 +34,55 @@ export function TonePanel({
     toggle(false);
   }, [effects.tone]);
   const [compare, toggle] = useState(false);
-  const [base, store] = useState<HTMLCanvasElement>();
+  const [base, store] = useState<ImageBitmap>();
   const [failed, fail] = useState(false);
   const preview = useRef<HTMLCanvasElement>(null);
+  const images = useRef(new Map<File, ImageBitmap>());
+  const [scratch] = useState(() => document.createElement("canvas"));
   useEffect(() => {
-    let live = true;
+    const controller = new AbortController();
+    let bitmap: ImageBitmap | undefined;
+    const files = new Map<File, ImageBitmap>();
     store(undefined);
     fail(false);
     async function prepare() {
-      const image = await createImageBitmap(await readable(file));
-      try {
-        if (!live) return;
-        const input = mark ? marked(image, mark) : image;
-        const canvas = document.createElement("canvas");
-        const portrait =
-          effects.turn % 180
-            ? input.width / input.height
-            : input.height / input.width;
-        const limit = Math.max(1, Math.floor(1200 / Math.max(1, portrait)));
-        paint(
-          input,
-          canvas,
-          { ...effects, tone: neutral },
-          Math.min(width || limit, limit),
-          opaque,
-        );
-        store(canvas);
-      } finally {
-        image.close();
+      const img = await processPhoto(
+        file,
+        {
+          effects: { ...effects, tone: neutral },
+          width,
+          mark: { ...mark, layers: undefined },
+          type: opaque && !mark?.layers ? "image/jpeg" : "image/png",
+          limit: 0,
+          quality: 1,
+          preview: true,
+        },
+        controller.signal,
+      );
+      if (controller.signal.aborted) {
+        img.close();
+        return;
       }
+      bitmap = img;
+      for (const { file: f, visible } of mark?.layers ?? []) {
+        if (!visible || !f || files.has(f)) continue;
+        const { img: extra } = await previewAsset(f);
+        if (controller.signal.aborted) {
+          extra.close();
+          return;
+        }
+        files.set(f, extra);
+      }
+      images.current = files;
+      store(img);
     }
     prepare().catch(() => {
-      if (live) fail(true);
+      if (!controller.signal.aborted) fail(true);
     });
     return () => {
-      live = false;
+      controller.abort();
+      bitmap?.close();
+      files.forEach((i) => i.close());
     };
   }, [file, mark, effects, width, opaque]);
   useEffect(() => {
@@ -79,6 +95,8 @@ export function TonePanel({
       const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
       ctx.drawImage(base, 0, 0);
       if (!compare) grade(ctx, tone);
+      if (mark?.layers?.length)
+        composite(canvas, mark.layers, images.current, opaque, scratch);
     });
     return () => cancelAnimationFrame(frame);
   }, [base, tone, compare]);

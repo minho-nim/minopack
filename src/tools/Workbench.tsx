@@ -1,5 +1,7 @@
 import { paused, forget } from "./drafts";
 import { ExcelArea } from "./ExcelArea";
+import { LayerPanel } from "./LayerPanel";
+import { Layers } from "lucide-react";
 import { TonePanel } from "./TonePanel";
 import { neutral } from "./tone";
 import { Sun, GripVertical } from "lucide-react";
@@ -323,7 +325,8 @@ export function Workbench({
   }
   const [view, changeView] = useState("결과");
   const editing =
-    pic && ["색 보정", "모자이크", "문서 스캔", "자르기"].includes(view);
+    pic &&
+    ["레이어", "색 보정", "모자이크", "문서 스캔", "자르기"].includes(view);
   const source = files[index],
     after = result?.items[index];
   const editPages = split && files[0];
@@ -474,7 +477,23 @@ export function Workbench({
             ))}
           </div>
         )}
-        {view === "색 보정" ? (
+        {view === "레이어" ? (
+          <LayerPanel
+            key={index}
+            file={source}
+            mark={marks.get(source)}
+            effects={effects}
+            width={validWidth ? Number(width) : 0}
+            opaque={format === "jpeg"}
+            finish={(layers) => {
+              if (layers)
+                mark(
+                  new Map(marks).set(source, { ...marks.get(source), layers }),
+                );
+              changeView("결과");
+            }}
+          />
+        ) : view === "색 보정" ? (
           <TonePanel
             key={index}
             file={source}
@@ -543,6 +562,10 @@ export function Workbench({
         !editing &&
         !error && (
           <div className="mp-editbar" role="group" aria-label="사진 편집">
+            <button onClick={() => changeView("레이어")}>
+              <Layers />
+              레이어
+            </button>
             <button onClick={() => changeView("색 보정")}>
               <Sun />색 보정
             </button>

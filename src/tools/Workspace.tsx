@@ -1,7 +1,14 @@
 import type { HistoryControls } from "./history";
 import { PanelRight, Plus, Minus, ArrowUp, Undo2, Redo2 } from "lucide-react";
 import { createPortal } from "react-dom";
-import { useLayoutEffect, useState, useRef, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useState,
+  useRef,
+  type ReactNode,
+} from "react";
 import {
   Maximize2,
   Minimize2,
@@ -14,6 +21,11 @@ import {
 import "./workspace.css";
 import { DeskActions } from "./Desk";
 
+const panelTarget = createContext<HTMLElement | null>(null);
+export function Properties({ children }: { children: ReactNode }) {
+  const target = useContext(panelTarget);
+  return target ? createPortal(children, target) : children;
+}
 function jumpTo(id: string) {
   const panel = document.getElementById(id);
   const settings = document.getElementById("mp-properties");
@@ -144,6 +156,22 @@ export function Workspace({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [zoom, setZoom] = useState(100);
+  const slot = useRef<HTMLDivElement>(null);
+  const [target, setTarget] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const el = slot.current!;
+    const media = matchMedia("(min-width:1000px)");
+    const update = () =>
+      setTarget(media.matches && el.offsetWidth > 0 ? el : null);
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    media.addEventListener("change", update);
+    update();
+    return () => {
+      observer.disconnect();
+      media.removeEventListener("change", update);
+    };
+  }, []);
   const [expanded, expand] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -232,14 +260,16 @@ export function Workspace({
             </div>
             <div ref={inline} />
             {createPortal(
-              tools ? (
-                <div className="mp-studio">
-                  <div className="mp-stage-main">{preview}</div>
-                  {tools}
-                </div>
-              ) : (
-                preview
-              ),
+              <panelTarget.Provider value={expanded ? null : target}>
+                {tools ? (
+                  <div className="mp-studio">
+                    <div className="mp-stage-main">{preview}</div>
+                    {tools}
+                  </div>
+                ) : (
+                  preview
+                )}
+              </panelTarget.Provider>,
               surface,
             )}
           </div>
@@ -310,6 +340,7 @@ export function Workspace({
         id="mp-properties"
         data-tall={tall}
       >
+        <div ref={slot} className="mp-inspector" />
         {listInSettings && list}
         <h2>
           <SlidersHorizontal />

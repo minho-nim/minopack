@@ -66,6 +66,7 @@ function action(field: string, current: object, before: object) {
   ) {
     for (const [file, mark] of current.marks) {
       const prev = before.marks.get(file);
+      if (prev?.layers !== mark.layers) return "레이어 편집";
       if (prev?.crop !== mark.crop) return "자르기";
       if (prev?.mask !== mark.mask) return "모자이크";
       if (prev?.corners !== mark.corners) return "문서 스캔";

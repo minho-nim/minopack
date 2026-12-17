@@ -1,3 +1,4 @@
+import { surface, type Surface } from "./surface";
 import { grade, neutral } from "./tone";
 export const original = {
   crop: "full",
@@ -8,8 +9,8 @@ export const original = {
 };
 export type Effects = typeof original;
 export function paint(
-  bitmap: ImageBitmap | HTMLCanvasElement,
-  canvas: HTMLCanvasElement,
+  bitmap: ImageBitmap | Surface,
+  canvas: Surface,
   e: Effects,
   width: number,
   opaque: boolean,
@@ -48,7 +49,7 @@ export function paint(
         : e.mosaic === "middle"
           ? Math.floor((y - height) / 2)
           : 0;
-    const mini = document.createElement("canvas");
+    const mini = surface();
     mini.width = Math.max(1, Math.min(30, Math.floor(x / 8)));
     mini.height = Math.max(1, Math.round((height * mini.width) / x));
     mini

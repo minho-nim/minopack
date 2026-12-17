@@ -1,5 +1,6 @@
-import { marked, readable, type Mark } from "./photo";
-import { paint, original as defaults, type Effects } from "./effects";
+import { processPhoto } from "./processPhoto";
+import { type Mark } from "./photo";
+import { original as defaults, type Effects } from "./effects";
 import { pages } from "./pages.mjs";
 import type { PDFDocument } from "pdf-lib";
 export function encode(
@@ -28,41 +29,11 @@ export async function image(
   effects = defaults,
   mark?: Mark,
 ) {
-  const bitmap = await createImageBitmap(await readable(file));
-  const canvas = document.createElement("canvas");
-  try {
-    signal?.throwIfAborted();
-    paint(
-      mark ? marked(bitmap, mark) : bitmap,
-      canvas,
-      effects,
-      width,
-      type === "image/jpeg",
-    );
-    const original = await encode(canvas, type, quality);
-    if (!limit || original.size <= limit) return original;
-    // Keep pixel dimensions fixed while looking for the highest fitting quality.
-    let low = 1,
-      high = Math.round(quality * 100) - 1,
-      best: Blob | undefined;
-    while (low <= high) {
-      signal?.throwIfAborted();
-      const mid = Math.floor((low + high) / 2);
-      const candidate = await encode(canvas, type, mid / 100);
-      if (candidate.size <= limit) {
-        best = candidate;
-        low = mid + 1;
-      } else high = mid - 1;
-    }
-    if (!best)
-      throw Error(
-        file.name +
-          "의 목표 용량을 맞출 수 없어요. 가로 크기를 줄이거나 목표 용량을 늘려 주세요.",
-      );
-    return best;
-  } finally {
-    bitmap.close();
-  }
+  return processPhoto(
+    file,
+    { type, width, quality, limit, effects, mark },
+    signal,
+  );
 }
 export async function addPage(
   doc: PDFDocument,

@@ -1,3 +1,4 @@
+import type { Context } from "./surface";
 export const neutral = { brightness: 0, contrast: 0, saturation: 0, warmth: 0 };
 export type Tone = typeof neutral;
 export function cleanTone(input?: Partial<Tone>): Tone {
@@ -10,7 +11,7 @@ export function cleanTone(input?: Partial<Tone>): Tone {
   return values;
 }
 // Small strips bound extra memory on large phone photos. Never change alpha.
-export function grade(ctx: CanvasRenderingContext2D, tone: Tone) {
+export function grade(ctx: Context, tone: Tone) {
   if (Object.values(tone).every((n) => n === 0)) return;
   const { width, height } = ctx.canvas;
   const scale = 1 + tone.contrast / 100,
