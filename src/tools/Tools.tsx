@@ -97,29 +97,34 @@ function TextTool({ value }: { value: string }) {
     >
       <div onChange={() => say("")}>
         {" "}
-        <div className="mp-options">
-          <label>
-            찾을 말
-            <input
-              type="text"
-              spellCheck={false}
-              value={find}
-              onChange={(e) => search(e.target.value)}
-              placeholder="단어나 기호"
-            />
-          </label>
-          <label>
-            바꿀 말
-            <input
-              type="text"
-              spellCheck={false}
-              value={replacement}
-              onChange={(e) => replace(e.target.value)}
-              placeholder="비우면 삭제"
-            />
-          </label>
-        </div>
-        {find && <small>일치하는 부분 {input.split(find).length - 1}곳</small>}
+        <details className="mp-extra">
+          <summary>찾아 바꾸기</summary>
+          <div className="mp-options">
+            <label>
+              찾을 말
+              <input
+                type="text"
+                spellCheck={false}
+                value={find}
+                onChange={(e) => search(e.target.value)}
+                placeholder="단어나 기호"
+              />
+            </label>
+            <label>
+              바꿀 말
+              <input
+                type="text"
+                spellCheck={false}
+                value={replacement}
+                onChange={(e) => replace(e.target.value)}
+                placeholder="비우면 삭제"
+              />
+            </label>
+          </div>
+          {find && (
+            <small>일치하는 부분 {input.split(find).length - 1}곳</small>
+          )}
+        </details>
         <div className="mp-flags">
           <label>
             <input
@@ -269,6 +274,9 @@ function QR({
             ))}
           </select>
         </label>
+      </div>
+      <details className="mp-extra">
+        <summary>QR 복원 설정</summary>
         <label>
           오류 복원 수준
           <select
@@ -281,7 +289,7 @@ function QR({
             <option value="H">최대 · H</option>
           </select>
         </label>
-      </div>
+      </details>
       <small>화면용은 PNG, 크게 인쇄할 때는 SVG를 추천해요.</small>
       {error && <p role="alert">{error}</p>}
       {output && (
@@ -333,6 +341,7 @@ export default function Tools({
     <div
       className="mp-tools"
       data-wide="true"
+      data-mode={mode || "home"}
       data-dark={dark}
       style={{ "--app-color": app?.color ?? "#19667b" } as CSSProperties}
     >

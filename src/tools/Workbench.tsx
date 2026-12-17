@@ -277,6 +277,7 @@ export function Workbench({ mode, initial, send }: Props) {
     next.splice(i + delta, 0, ...next.splice(i, 1));
     change(next);
   }
+  const [view, changeView] = useState("결과");
   const source = files[index],
     after = result?.items[index];
   const editPages = split && files[0];
@@ -292,22 +293,35 @@ export function Workbench({ mode, initial, send }: Props) {
   const preview: ReactNode = editPages ? (
     <PdfView file={files[0]} edit={{ range, select, angles, rotate }} />
   ) : pic && source ? (
-    <div className="mp-compare">
-      <figure>
-        <FileView file={source} />
-        <figcaption>원본 · {size(source.size)}</figcaption>
-      </figure>
-      <figure>
-        {after ? (
-          <>
-            <FileView file={after} />
-            <figcaption>변환 후 · {size(after.size)}</figcaption>
-          </>
-        ) : (
-          <figcaption>{busy ? "변환 중…" : "미리보기"}</figcaption>
-        )}
-      </figure>
-    </div>
+    <>
+      <div role="group" aria-label="사진 비교 방식" className="mp-switch">
+        {["원본", "결과", "나란히"].map((choice) => (
+          <button
+            key={choice}
+            aria-pressed={view === choice}
+            onClick={() => changeView(choice)}
+          >
+            {choice}
+          </button>
+        ))}
+      </div>
+      <div className="mp-compare" data-view={view}>
+        <figure>
+          <FileView file={source} />
+          <figcaption>원본 · {size(source.size)}</figcaption>
+        </figure>
+        <figure>
+          {after ? (
+            <>
+              <FileView file={after} />
+              <figcaption>변환 후 · {size(after.size)}</figcaption>
+            </>
+          ) : (
+            <figcaption>{busy ? "변환 중…" : "미리보기"}</figcaption>
+          )}
+        </figure>
+      </div>
+    </>
   ) : result ? (
     <PdfView file={result.download} />
   ) : null;
@@ -322,6 +336,7 @@ export function Workbench({ mode, initial, send }: Props) {
         isDemo(true);
       }}
       reset={() => {
+        changeView("결과");
         change([]);
         setRanges([]);
       }}
@@ -558,7 +573,6 @@ export function Workbench({ mode, initial, send }: Props) {
       )}
       {mode === "photos" && (
         <>
-          <p>사진은 압축해 A4에 담고 기존 PDF와 목록 순서대로 합쳐요.</p>
           <label>
             사진 품질　{quality}%
             <input
@@ -569,15 +583,18 @@ export function Workbench({ mode, initial, send }: Props) {
               onChange={(e) => tune(+e.target.value)}
             />
           </label>
-          <button
-            className="mp-action"
-            onClick={() => {
-              configure({ ...layout, margin: 10, direction: "portrait" });
-              tune(90);
-            }}
-          >
-            A4 세로 · 여백 10mm · 품질 90%
-          </button>
+          <details className="mp-extra">
+            <summary>A4 출력 프리셋</summary>
+            <button
+              className="mp-action"
+              onClick={() => {
+                configure({ ...layout, margin: 10, direction: "portrait" });
+                tune(90);
+              }}
+            >
+              A4 세로 · 여백 10mm · 품질 90%
+            </button>
+          </details>
         </>
       )}
       {excel && (
@@ -663,7 +680,12 @@ export function Workbench({ mode, initial, send }: Props) {
           <small>
             용량이 줄면 페이지를 이미지로 바꿔요. 텍스트 검색과 링크가 사라져요.
           </small>
-          {files[0] && <Extract file={files[0]} />}
+          {files[0] && (
+            <details className="mp-extra">
+              <summary>삽입 이미지 추출</summary>
+              <Extract file={files[0]} />
+            </details>
+          )}
           {result && (compress || numbered) && (
             <details className="mp-extra">
               <summary>

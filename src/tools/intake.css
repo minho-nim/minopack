@@ -83,24 +83,6 @@ body:not(.at-desk) .mp-stage {
 body:has(.mp-stage) .desk-screen {
   outline: 3px solid #ffd488;
 }
-.mp-import {
-  font-size: 14px;
-  font-weight: 600;
-  min-height: 44px;
-  border: 1px dashed #738fa3;
-  padding: 10px 14px;
-  border-radius: 12px;
-  margin-bottom: 18px;
-  width: 100%;
-}
-.mp-import small {
-  margin-left: auto;
-}
-@media (max-width: 580px) {
-  .mp-import small {
-    display: none;
-  }
-}
 .mp-stage,
 .mp-stage button {
   pointer-events: auto;

@@ -77,6 +77,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     q.locator("textarea").fill("미노팩")
     assert Image.open(convert("qr.png")).size==(1024,1024)
     q.get_by_label("이미지 크기").select_option("512")
+    q.get_by_text("QR 복원 설정",exact=True).click()
     q.get_by_label("오류 복원 수준").select_option("H")
     assert Image.open(convert("small.png")).size==(512,512)
     with q.expect_download() as d:q.locator(".mp-result a").last.click()
@@ -87,6 +88,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     q.locator("input[type=checkbox]").last.check()
     assert q.locator("textarea").last.input_value()=="미노팩"
     q.locator("textarea").first.fill("미노팩  1\n\n미노팩 1\n미노팩 2")
+    q.get_by_text("찾아 바꾸기",exact=True).click()
     q.get_by_label("찾을 말").fill("미노팩")
     q.get_by_label("바꿀 말").fill("도구")
     q.get_by_label("빈 줄 제거").check()

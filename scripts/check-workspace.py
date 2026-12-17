@@ -22,6 +22,10 @@ with sync_playwright() as p:
                 q.wait_for_function("Array.from(document.images).every(i=>i.complete && i.naturalWidth)")
             assert q.evaluate("document.documentElement.scrollWidth<=innerWidth")
             if art:q.screenshot(path=Path(art)/f"{mode}-{width}.jpg",quality=94,full_page=True)
+            if mode=="image":
+                for button, count in [('원본',1),('나란히',2),('결과',1)]:
+                    q.get_by_role('button',name=button,exact=True).click()
+                    assert q.locator('.mp-compare figure:visible').count()==count
             if mode=="merge":q.get_by_label("다음 페이지").click()
             q.get_by_text("크게 보기",exact=True).click()
             q.locator(".mp-expanded[open]").wait_for()

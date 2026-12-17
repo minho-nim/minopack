@@ -104,6 +104,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     q.get_by_label('PDF 압축',exact=True).check()
     compact=download('compact.pdf')
     assert compact.stat().st_size<combined.stat().st_size
+    q.get_by_text("삽입 이미지 추출",exact=True).click()
     with zipfile.ZipFile(download('extract.zip','.mp-action')) as z:
         assert len(z.namelist())==2
         assert Image.open(z.open(z.namelist()[0])).size==(1200,900)
