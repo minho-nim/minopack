@@ -1398,11 +1398,11 @@ body:has(.mp-tools[data-dark="true"]) {
 }
 .mp-row .mp-row-text {
   display: grid;
-  gap: 1px;
+  gap: 2px;
   line-height: 1.3;
 }
 .mp-row .mp-row-text small {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 12px;
   font-weight: 500;
 }

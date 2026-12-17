@@ -471,7 +471,7 @@ export function PdfView({
                 disabled={adding}
                 onClick={() => tail.current?.click()}
               >
-                <Plus aria-hidden="true" />
+                <Plus size={18} aria-hidden="true" />
                 PDF 추가
                 <input
                   hidden
