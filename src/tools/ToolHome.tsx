@@ -10,8 +10,7 @@ import { ActionIcon, ToolIcon, toolsByMode } from "./ToolIcon";
 const sections = [
   ["사진과 문서", ["image", "cutout", "ocr", "photos", "xlsx-to-pdf"]],
   ["PDF", ["merge", "split", "scan"]],
-  ["파일과 데이터", ["zip", "csv", "json"]],
-  ["기타 도구", ["qr", "text"]],
+  ["기타 도구", ["zip", "qr", "text"]],
 ] as const;
 type KitActions = {
   getKit: () => { recent: string[]; pinned: string[] };

@@ -1,4 +1,4 @@
-import { apps } from "../data";
+import { toolEditors } from "../data";
 import {
   ScanText,
   FileArchive,
@@ -42,7 +42,7 @@ const icons = {
   text: Text,
 };
 export const toolsByMode = new Map(
-  apps.filter((a) => a.id.startsWith("tool-")).map((a) => [a.symbol!, a]),
+  toolEditors.map((a) => [a.symbol!, a]),
 );
 export function ActionIcon({ name }: { name: string }) {
   const Icon = icons[name as keyof typeof icons] ?? Files;

@@ -4,7 +4,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path="/usr/bin/chromium",args=["--no-sandbox"])
-    for mode in ["image","merge","split","photos","xlsx-to-pdf","qr","text","ocr","cutout","zip","json","csv","scan"]:
+    for mode in ["image","merge","split","photos","xlsx-to-pdf","qr","text","ocr","cutout","zip","scan"]:
         q=b.new_page(viewport={"width":1400,"height":990},color_scheme="light",device_scale_factor=.6)
         q.goto(os.environ["BASE_URL"]+"#/tools/"+mode)
         q.get_by_text("예제로 미리보기",exact=True).click()

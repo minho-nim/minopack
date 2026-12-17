@@ -562,7 +562,7 @@ export default function Tools({
                 <ToolIcon name={quick?.path ?? app.symbol!} />
               </span>
               <h1>{quick?.title ?? app.name}</h1>
-              <ToolPin key={app.id} app={app} getKit={getKit} pin={pin} />
+              {apps.includes(app) && <ToolPin key={app.id} app={app} getKit={getKit} pin={pin} />}
               <PanelSwitch key={mode} />
             </div>
             <p>{quick?.hint ?? app.description}</p>

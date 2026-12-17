@@ -44,7 +44,7 @@ import {
   List,
   Pin,
 } from "lucide-react";
-import { apps, type AppInfo } from "./data";
+import { apps, toolEditors, type AppInfo } from "./data";
 import { KEY, defaults, normalize, move, opened } from "./state.mjs";
 import "./style.css";
 import { BoardDim, Panel, usePanel } from "./Panel";
@@ -1138,10 +1138,11 @@ function Root(){
   },[]);
   const [parcel,send]=useState<Parcel>();
   const [hash,change]=useState(location.hash);
-  const app=apps.find(a=>a.id==="tool-"+(shortcut(hash)?.mode??hash.slice(8)) && hash.startsWith("#/tools/"));
+  const app=toolEditors.find(a=>a.id==="tool-"+(shortcut(hash)?.mode??hash.slice(8)) && hash.startsWith("#/tools/"));
   useEffect(()=>{
     if(!app)return;
     window.scrollTo(0,0);
+    if(!apps.includes(app))return;
     const k=read();
     if(k.recent[0]===app.id||loadError||recoveryRaw)return;
     try{localStorage.setItem(KEY,JSON.stringify({...k,recent:opened(k.recent,app.id),lastDemo:false}))}catch{}
