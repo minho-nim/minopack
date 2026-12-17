@@ -1,4 +1,5 @@
-import type { Send } from "./drafts";
+import { useDesk, recovered, type Send } from "./drafts";
+import { WorkTabs } from "./Desk";
 import { Vision } from "./Vision";
 import type { Parcel } from "./Intake";
 import { Scanner } from "./Scanner";
@@ -20,6 +21,7 @@ import "./tools.css";
 import "./editor.css";
 import "./otherEditors.css";
 import "./toolSystem.css";
+import "./desk.css";
 const collator = new Intl.Collator("ko", { numeric: true });
 
 function TextTool({
@@ -81,6 +83,8 @@ function TextTool({
   return (
     <Workspace
       edits={edits}
+      sources={input ? [new File([input], "원문.txt")] : []}
+      results={output ? [txt] : []}
       active={!!input}
       example={() => {
         edit("한강   작업실\n미노팩\n\n미노팩");
@@ -298,6 +302,8 @@ function QR({
   return (
     <Workspace
       edits={edits}
+      sources={text ? [new File([text], "내용.txt")] : []}
+      results={output && vector ? [output, vector] : []}
       active={!!text}
       example={() => edit("https://minho-nim.github.io/minopack/")}
       reset={() => {
@@ -424,10 +430,13 @@ export default function Tools({
       : mode === transfer?.mode
         ? transfer
         : undefined;
-  const continuing = !!(transfer?.resume && transfer.mode === mode);
+  const { ready } = useDesk();
+  const continuing =
+    !!(transfer?.resume && transfer.mode === mode) ||
+    !!(mode && !incoming && recovered.has(mode));
   useEffect(() => {
-    if (parcel && parcel.mode === mode) consumed();
-  }, [parcel, mode]);
+    if (ready && parcel && parcel.mode === mode) consumed();
+  }, [parcel, mode, ready]);
   function send(mode: string, files: File[], text = "", resume = false) {
     carry({ mode, files, text, resume, transparent: app?.symbol === "cutout" });
     location.hash = "#/tools/" + mode;
@@ -443,6 +452,7 @@ export default function Tools({
       document.title = old;
     };
   }, [app]);
+  if (!ready) return <p role="status">기기의 작업을 확인하고 있어요…</p>;
   return (
     <div
       className="mp-tools"
@@ -497,6 +507,7 @@ export default function Tools({
               <PanelSwitch key={mode} />
             </div>
             <p>{app.description}</p>
+            <WorkTabs mode={mode} open={(key) => send(key, [], "", true)} />
             {mode === "text" ? (
               <TextTool
                 send={send}

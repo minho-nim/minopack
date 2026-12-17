@@ -12,9 +12,28 @@ import {
 } from "lucide-react";
 
 import "./workspace.css";
+import { DeskActions } from "./Desk";
 
 function jumpTo(id: string) {
   const panel = document.getElementById(id);
+  const settings = document.getElementById("mp-properties");
+  if (settings && typeof settings.showPopover === "function") {
+    if (id === "mp-properties") {
+      document
+        .querySelector(".mp-source .mp-preview")
+        ?.scrollIntoView({ block: "start" });
+      settings.setAttribute("popover", "auto");
+      settings.ontoggle = () => {
+        if (!settings.matches(":popover-open"))
+          settings.removeAttribute("popover");
+      };
+      settings.showPopover();
+      settings.scrollTop = 0;
+      settings.focus({ preventScroll: true });
+      return;
+    }
+    if (settings.matches(":popover-open")) settings.hidePopover();
+  }
   panel?.focus({ preventScroll: true });
   panel?.scrollIntoView({ block: "start" });
 }
@@ -43,6 +62,8 @@ export function PanelSwitch() {
 }
 
 type Props = {
+  sources?: File[];
+  results?: File[];
   pendingEdit?: boolean;
   tools?: ReactNode;
   edits: HistoryControls;
@@ -64,6 +85,8 @@ type Props = {
 export function Workspace({
   edits,
   pendingEdit,
+  sources,
+  results,
   tools,
   input,
   preview,
@@ -117,6 +140,7 @@ export function Workspace({
       </button>
     </span>
   );
+  const [tall, setTall] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [zoom, setZoom] = useState(100);
@@ -180,6 +204,12 @@ export function Workspace({
             </button>
           )}
         </div>
+        <DeskActions
+          edits={edits}
+          sources={sources}
+          results={results}
+          locked={!!pendingEdit}
+        />
         {error && <p role="alert">예제를 열 수 없어요. 다시 시도해 주세요.</p>}
         {(!fileTitle || !active) && (
           <fieldset disabled={loading}>{input}</fieldset>
@@ -278,11 +308,19 @@ export function Workspace({
         aria-label="작업 설정"
         tabIndex={-1}
         id="mp-properties"
+        data-tall={tall}
       >
         {listInSettings && list}
         <h2>
           <SlidersHorizontal />
           {settingsTitle || "내보내기 설정"}
+          <button
+            className="mp-panel-button desk-height"
+            aria-expanded={tall}
+            onClick={() => setTall(!tall)}
+          >
+            {tall ? "줄이기" : "넓히기"}
+          </button>
           <button
             className="mp-panel-button mp-narrow-only"
             onClick={() => jumpTo("mp-stage")}

@@ -1,8 +1,176 @@
-// Only references in this tab. Never serialize a document, its name or its text.
+import { useSyncExternalStore } from "react";
+export type Send = (mode: string, files: File[], text?: string) => void;
 export const drafts = new Map<string, object>();
 export const paused = new Map<string, File[]>();
+export const recovered = new Set<string>();
+export const copies = new Map<string, object>();
+export type Frame = { data: object; label: string };
+export const timelines = new Map<string, { frames: Frame[]; at: number }>();
+const listeners = new Set<() => void>();
+let revision = 0;
+function notify() {
+  revision++;
+  listeners.forEach((fn) => fn());
+}
+function subscribe(fn: () => void) {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
+const key = "minopack:workspace:restore:v1";
+function enabled() {
+  try {
+    return localStorage.getItem(key) === "on";
+  } catch {
+    return false;
+  }
+}
+let on = enabled(),
+  ready = !on,
+  problem = "",
+  writing = 0,
+  busy = false;
+export function useDesk() {
+  useSyncExternalStore(subscribe, () => revision);
+  return { on, ready, problem, writing, busy };
+}
+let database: Promise<IDBDatabase> | undefined;
+function db() {
+  return (database ??= new Promise<IDBDatabase>((resolve, reject) => {
+    const req = indexedDB.open("minopack-workspace-v1", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("drafts");
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  }));
+}
+type RecordData = { mode: string; current: object; copy?: object };
+async function transaction(action: (s: IDBObjectStore) => void) {
+  const database = await db();
+  return new Promise<void>((resolve, reject) => {
+    const tx = database.transaction("drafts", "readwrite");
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error);
+    try {
+      action(tx.objectStore("drafts"));
+    } catch (e) {
+      tx.abort();
+      reject(e);
+    }
+  });
+}
+async function load() {
+  try {
+    await transaction((s) => {
+      const req = s.getAll();
+      req.onsuccess = () => {
+        if (!enabled()) return;
+        for (const { mode, current, copy } of req.result as RecordData[]) {
+          drafts.set(mode, current);
+          if (copy) copies.set(mode, copy);
+          recovered.add(mode);
+        }
+      };
+    });
+  } catch {
+    problem = "저장된 작업을 열지 못했어요. 브라우저 저장 권한을 확인하세요.";
+  } finally {
+    ready = true;
+    notify();
+  }
+}
+if (on) void load();
+function write(mode: string) {
+  if (!on || !enabled()) return;
+  const current = drafts.get(mode),
+    copy = copies.get(mode);
+  writing++;
+  notify();
+  void transaction((s) => {
+    if (!enabled()) return;
+    if (current) s.put({ mode, current, copy }, mode);
+    else s.delete(mode);
+  })
+    .catch(() => {
+      problem =
+        "저장 공간이 부족하거나 저장이 차단됐어요. 결과를 다운로드하세요.";
+    })
+    .finally(() => {
+      writing--;
+      notify();
+    });
+}
+export async function toggleRecovery() {
+  if (busy) return;
+  busy = true;
+  notify();
+  try {
+    if (on) {
+      await transaction((s) => {
+        s.clear();
+      });
+      localStorage.removeItem(key);
+      on = false;
+    } else {
+      localStorage.setItem(key, "pending");
+      await transaction((s) => {
+        s.clear();
+        for (const [mode, current] of drafts)
+          s.put({ mode, current, copy: copies.get(mode) }, mode);
+      });
+      try {
+        localStorage.setItem(key, "on");
+      } catch (error) {
+        await transaction((s) => {
+          s.clear();
+        });
+        throw error;
+      }
+      on = true;
+    }
+    problem = "";
+  } catch {
+    problem =
+      "복구 설정을 바꾸지 못했어요. 기기 저장 공간과 권한을 확인하세요.";
+  } finally {
+    busy = false;
+    notify();
+  }
+}
+window.addEventListener("storage", (e) => {
+  if ((e.key === key || e.key === null) && on && !enabled()) {
+    on = false;
+    notify();
+  }
+});
+export function remember(
+  mode: string,
+  current: object,
+  frames: Frame[],
+  at: number,
+) {
+  const added = !drafts.has(mode);
+  const restored = recovered.has(mode);
+  drafts.delete(mode);
+  drafts.set(mode, current);
+  timelines.set(mode, { frames, at });
+  recovered.delete(mode);
+  if (!restored || frames.length !== 1 || frames[0].label !== "복구한 작업")
+    write(mode);
+  if (added) notify();
+}
+export function checkpoint(mode: string) {
+  const value = drafts.get(mode);
+  if (value) copies.set(mode, value);
+  write(mode);
+  notify();
+}
 export function forget(mode: string) {
   drafts.delete(mode);
   paused.delete(mode);
+  timelines.delete(mode);
+  copies.delete(mode);
+  recovered.delete(mode);
+  write(mode);
+  notify();
 }
-export type Send = (mode: string, files: File[], text?: string) => void;

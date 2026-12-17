@@ -190,6 +190,8 @@ export function Vision({ mode, initial, continuing, send }: Props) {
     : png;
   return (
     <Workspace
+      sources={file ? [file] : []}
+      results={result ? [result] : []}
       edits={edits}
       active={!!file}
       fileTitle="사진 열기"

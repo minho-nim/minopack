@@ -1,0 +1,197 @@
+.desk-tabs,
+.desk-actions,
+.desk-heading,
+.desk-copy,
+.desk-entry,
+.desk-entry label,
+.desk-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.desk-tabs {
+  overflow-x: auto;
+  margin-top: 10px;
+  scrollbar-width: thin;
+}
+.desk-actions {
+  border-block: 1px solid var(--line);
+  gap: 2px;
+}
+.mp-tools :is(.desk-tabs, .desk-dialog, .desk-actions) button,
+.desk-tabs > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--ink);
+  font-size: 13px;
+  min-height: 44px;
+  min-width: 44px;
+  flex: none;
+  white-space: nowrap;
+  padding: 0 10px;
+  border-radius: 7px;
+}
+.mp-tools :is(.desk-tabs, .desk-dialog, .desk-actions) button:hover,
+.desk-tabs > span,
+.mp-tools button.desk-step[aria-current] {
+  background: var(--mat);
+}
+.desk-tabs > span {
+  box-shadow: inset 0 -2px var(--ink);
+}
+.desk-actions button:last-child,
+.desk-copy strong {
+  margin-left: auto;
+}
+.desk-actions small {
+  font-size: 12px;
+}
+.mp-tools :is(.desk-tabs, .desk-dialog, .desk-actions) svg {
+  width: 16px;
+  height: 16px;
+}
+.mp-tools .desk-dialog {
+  color: var(--ink);
+  background: var(--paper);
+  width: min(440px, 94vw);
+  max-height: 80dvh;
+  padding: 0 20px 20px;
+  border: none;
+  border-radius: 16px;
+  margin: auto;
+  overscroll-behavior: contain;
+}
+.desk-heading {
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  padding: 6px 0;
+}
+.desk-dialog::backdrop,
+#mp-properties::backdrop {
+  background: #09233f66;
+}
+.mp-tools .desk-dialog p,
+.mp-tools .desk-dialog small {
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 10px 0;
+  display: block;
+}
+.mp-tools .desk-dialog button.desk-primary {
+  background: var(--action);
+  color: white;
+  width: 100%;
+  margin-top: 12px;
+}
+.mp-tools .desk-dialog button.desk-step {
+  width: 100%;
+  justify-content: space-between;
+  font-size: 14px;
+}
+.desk-entry {
+  border-bottom: 1px solid var(--line);
+  padding: 6px 0;
+  justify-content: space-between;
+}
+.mp-tools .desk-entry label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  min-height: 48px;
+}
+.mp-tools .desk-entry small {
+  margin: 0;
+  font-size: 12px;
+}
+.desk-copy {
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.desk-copy strong {
+  margin-right: auto;
+  margin-left: 0;
+  font-size: 14px;
+}
+.mp-tools .desk-copy button {
+  border: 1px solid var(--line);
+}
+.mp-tools .mp-work .mp-settings:popover-open {
+  position: fixed;
+  inset: auto 0 0;
+  margin: auto;
+  background: var(--paper) !important;
+  color: var(--ink);
+  width: min(100vw, 540px);
+  max-width: 100vw;
+  max-height: 65dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 20px max(18px, env(safe-area-inset-bottom));
+  border: 0;
+  border-radius: 18px 18px 0 0;
+}
+.mp-tools .mp-work .mp-settings:popover-open h2 {
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  z-index: 1;
+  padding: 6px 0;
+  justify-content: space-between;
+}
+@media (max-width: 760px) {
+  .mp-tools .desk-dialog {
+    width: 100%;
+    max-width: none;
+    margin: auto 0 0;
+    border-radius: 16px 16px 0 0;
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
+  }
+  .mp-tools .desk-actions button {
+    padding: 0 6px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .mp-work .mp-source > .mp-bar:has(+ .desk-actions) {
+    border-bottom: 0;
+  }
+}
+@media (max-width: 360px) {
+  .mp-tools .desk-actions svg {
+    display: none;
+  }
+}
+
+.mp-tools .mp-panel-button.desk-height {
+  display: none;
+}
+.mp-tools #mp-properties:popover-open .desk-height {
+  display: inline-flex;
+  margin-left: auto;
+}
+.mp-tools #mp-properties:popover-open h2 {
+  display: flex;
+  gap: 4px;
+  font-size: 14px;
+}
+.mp-tools #mp-properties:popover-open h2 .mp-narrow-only {
+  margin-left: 6px;
+}
+.mp-tools #mp-properties:popover-open {
+  max-height: 47dvh;
+}
+.mp-tools #mp-properties[data-tall="true"]:popover-open {
+  max-height: 80dvh;
+}
+.mp-tools .mp-preview {
+  scroll-margin-top: 8px;
+}

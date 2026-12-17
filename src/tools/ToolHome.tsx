@@ -1,4 +1,4 @@
-import { drafts, forget } from "./drafts";
+import { drafts, forget, useDesk } from "./drafts";
 import { useState, useRef, useEffect } from "react";
 import { Plus, Eye, Search, X, Star, History } from "lucide-react";
 import { apps } from "../data";
@@ -65,6 +65,7 @@ export function ToolHome({
   pin: (id: string, active: boolean) => string[];
   resume: (key: string) => void;
 }) {
+  const { on } = useDesk();
   const [kit] = useState(getKit);
 
   const [notice, say] = useState("");
@@ -114,7 +115,7 @@ export function ToolHome({
                   onClick={() => {
                     if (
                       !window.confirm(
-                        "이 탭에서 이어서 작업할 내용을 모두 지울까요?",
+                        "모든 도구의 작업과 기기에 저장한 복구본을 지울까요?",
                       )
                     )
                       return;
@@ -135,8 +136,9 @@ export function ToolHome({
                 ))}
               </div>
               <small>
-                도구마다 마지막 작업 1개를 기억해요. 새로고침하거나 탭을 닫으면
-                사라져요.
+                {on
+                  ? "자동 복구가 켜져 있어요. 이 기기에 마지막 작업을 저장해요."
+                  : "도구마다 마지막 작업 1개를 기억해요. 새로고침하거나 탭을 닫으면 사라져요."}
               </small>
             </>
           )}

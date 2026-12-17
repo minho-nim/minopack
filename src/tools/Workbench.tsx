@@ -522,6 +522,20 @@ export function Workbench({
     ) : null;
   return (
     <Workspace
+      sources={files}
+      results={
+        result && !editing && !(excel && editPanel)
+          ? Array.from(
+              new Set([
+                ...result.items,
+                ...(result.download.type === "application/zip" &&
+                result.items.length > 1
+                  ? []
+                  : [result.download]),
+              ]),
+            )
+          : []
+      }
       pendingEdit={editing}
       tools={
         pic &&
