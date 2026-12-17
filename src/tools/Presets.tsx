@@ -121,9 +121,16 @@ export function Editor({
 }) {
   return (
     <details className="mp-extra">
-      <summary>자르기 · 회전 · 모자이크 · 워터마크</summary>
+      <summary>
+        {dedicated ? "비율 · 모자이크" : "워터마크 · 비율 · 모자이크"}
+      </summary>
+      <small>
+        모든 사진에 한 번에 적용해요. 한 장씩 손볼 때는 사진 아래 편집 버튼을
+        쓰세요.
+      </small>
+      {!dedicated && <Watermark value={value} set={set} />}
       <label>
-        가운데 자르기
+        비율에 맞춰 가운데 자르기
         <select
           value={value.crop}
           onChange={(e) => set({ ...value, crop: e.target.value })}
@@ -134,9 +141,6 @@ export function Editor({
           <option value="wide">가로 16:9</option>
         </select>
       </label>
-      <button onClick={() => set({ ...value, turn: (value.turn + 90) % 360 })}>
-        오른쪽 90° 회전 · 현재 {value.turn}°
-      </button>
       <label>
         모자이크 영역
         <select
@@ -150,7 +154,6 @@ export function Editor({
           ))}
         </select>
       </label>
-      {!dedicated && <Watermark value={value} set={set} />}
       <button onClick={() => set(original)}>편집 초기화</button>
     </details>
   );

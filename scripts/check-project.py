@@ -74,7 +74,7 @@ with sync_playwright() as p,tempfile.TemporaryDirectory() as d:
   drag(start['x']+14,start['y']+20,target['x']+14,target['y']+18)
   assert '사각형' in q.locator('.ly-row').first.inner_text()
   click("레이어 위로")
-  with q.expect_download() as save:click("프로젝트 저장")
+  with q.expect_download() as save:click(".mino 파일로 저장")
   path=Path(d)/"saved.mino"
   save.value.save_as(path)
   original=png()

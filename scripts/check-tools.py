@@ -69,7 +69,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     q.locator("[role=alert]").wait_for()
     q.locator(".mp-settings input[type=text]").fill("2-3")
     assert len(fitz.open(convert("split.pdf")))==2
-    q.get_by_label("한 쪽씩 나눠").check()
+    q.get_by_label("출력 형식").select_option("separate")
     with zipfile.ZipFile(convert("pages.zip")) as z:
         assert z.namelist()==["001.pdf","002.pdf"]
         assert [fitz.open(stream=z.read(n),filetype="pdf")[0].rect.width for n in z.namelist()]==[595,842]

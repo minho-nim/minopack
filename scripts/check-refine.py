@@ -78,7 +78,7 @@ with sync_playwright() as p:
         assert Image.open(download()).width>100
         sample("split")
         original=download().read_bytes()
-        click("페이지 편집")
+        click("쪽 편집")
         click("서명·필기")
         pen='.pen-paper canvas+canvas'
         q.locator(pen).wait_for()
@@ -88,7 +88,7 @@ with sync_playwright() as p:
         click("이 쪽 서명 보관")
         q.get_by_label("보관한 서명").select_option("0")
         assert q.get_by_label("서명 이름").input_value()=="검토"
-        click("페이지 편집")
+        click("쪽 편집")
         click("회전")
         click("쪽 복제")
         q.wait_for_timeout(900)

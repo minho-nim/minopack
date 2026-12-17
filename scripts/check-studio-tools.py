@@ -126,7 +126,7 @@ with sync_playwright() as p:
         q.locator(pen).wait_for()
         click("위치 지정")
         drag(pen,.6,.3,.6,.3)
-        click("페이지 편집")
+        click("쪽 편집")
         click("여러 쪽 선택")
         click("1쪽")
         click("2쪽")

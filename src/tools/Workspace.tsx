@@ -106,6 +106,7 @@ type Props = {
   toolbar?: ReactNode;
   settingsTitle?: string;
   output?: ReactNode;
+  settingsLater?: boolean;
 };
 
 export function Workspace({
@@ -130,6 +131,7 @@ export function Workspace({
   toolbar,
   settingsTitle,
   output,
+  settingsLater,
 }: Props) {
   useLayoutEffect(() => {
     function shortcut(e: KeyboardEvent) {
@@ -247,6 +249,7 @@ export function Workspace({
       style={{ "--inspector-width": panelWidth + "px" } as React.CSSProperties}
       className="mp-work"
       data-file={!!fileTitle}
+      data-settings-later={!!settingsLater}
       data-active={active}
     >
       {!pendingEdit && (
@@ -289,6 +292,7 @@ export function Workspace({
             <span>비우기</span>
           </button>
         )}
+        {desk}
         {active && !loading && !pendingEdit && controls}
         <div ref={mount} className="mp-primary" />
         {notice && (
@@ -318,7 +322,6 @@ export function Workspace({
             파일을 끌어 놓거나 클립보드에서 붙여 넣으세요.
           </p>
         )}
-        {active && desk}
         {error && <p role="alert">예제를 열 수 없어요. 다시 시도해 주세요.</p>}
         {(!fileTitle || !active) && (
           <fieldset disabled={loading}>{input}</fieldset>
@@ -362,7 +365,6 @@ export function Workspace({
           {output}
         </exportSlot.Provider>
         {!listInSettings && list}
-        {!active && desk}
         <dialog
           className="mp-expanded"
           ref={dialog}

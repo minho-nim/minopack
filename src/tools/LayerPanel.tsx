@@ -1295,6 +1295,7 @@ export function LayerPanel({
           <button onClick={() => finish()}>취소</button>
           <button
             ref={save}
+            title="파일로 내려받아 다른 기기에서도 열 수 있어요"
             disabled={!base || loading}
             onClick={() => {
               try {
@@ -1307,7 +1308,7 @@ export function LayerPanel({
               }
             }}
           >
-            <FolderDown /> 프로젝트 저장
+            <FolderDown /> .mino 파일로 저장
           </button>
           <button disabled={!base || loading} onClick={() => finish(stack)}>
             적용

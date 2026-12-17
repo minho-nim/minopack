@@ -282,43 +282,13 @@ export function PdfView({
         />
       ) : edit ? (
         <>
-          <div className="fine-tools pdf-insert">
-            {!many && <small>현재 쪽 뒤에</small>}
-            <button
-              hidden={many}
-              disabled={adding || !chosen.length}
-              onClick={() => insert(undefined, cursor + 1, true)}
-            >
-              쪽 복제
-            </button>
-            <button hidden={many} disabled={adding} onClick={() => insert()}>
-              빈 쪽 삽입
-            </button>
-            <button
-              hidden={many}
-              disabled={adding}
-              onClick={() => input.current?.click()}
-            >
-              PDF 삽입
-            </button>
-            <input
-              hidden
-              aria-label="삽입할 PDF"
-              ref={input}
-              type="file"
-              accept=".pdf"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) void insert(f);
-                e.target.value = "";
-              }}
-            />
-            {adding && <small role="status">삽입 중…</small>}
-            {issue && <small role="alert">{issue}</small>}
-          </div>
+          {(adding || issue) && (
+            <div className="fine-tools pdf-insert">
+              {adding && <small role="status">삽입 중…</small>}
+              {issue && <small role="alert">{issue}</small>}
+            </div>
+          )}
           <div className="page-tools">
-            {!many && <small>끌어서 정렬 · PDF 놓아 삽입</small>}
-
             <button
               aria-pressed={many}
               onClick={() => {
@@ -340,17 +310,7 @@ export function PdfView({
                   {marked.length === order.length ? "선택 해제" : "전체 선택"}
                 </button>
               </>
-            ) : (
-              <select
-                aria-label="축소판 크기"
-                value={columns}
-                onChange={(e) => resizeGrid(+e.target.value)}
-              >
-                <option value={4}>작게</option>
-                <option value={3}>기본</option>
-                <option value={2}>크게</option>
-              </select>
-            )}
+            ) : null}
           </div>
           {many && (
             <div className="fine-tools bulk-actions">
@@ -545,49 +505,97 @@ export function PdfView({
             </button>
           </div>
           {!many && (
-            <div className="mp-sequence">
-              <button
-                disabled={order.length < 2}
-                onClick={() => {
-                  edit.select(
-                    [...order]
-                      .reverse()
-                      .map((i) => i + 1)
-                      .join(", "),
-                  );
-                  focus(order.length - 1 - cursor);
-                }}
-              >
-                역순으로
-              </button>
-              {[1, 0].map((k) => (
+            <details className="pdf-more">
+              <summary>더보기 · 쪽 넣기 · 순서 바꾸기</summary>
+              <div className="fine-tools pdf-insert">
+                <small>현재 쪽 뒤에</small>
                 <button
-                  key={k}
-                  disabled={!order.some((i) => (i + 1) % 2 === k)}
+                  disabled={adding || !chosen.length}
+                  onClick={() => insert(undefined, cursor + 1, true)}
+                >
+                  쪽 복제
+                </button>
+                <button disabled={adding} onClick={() => insert()}>
+                  빈 쪽 삽입
+                </button>
+                <button
+                  disabled={adding}
+                  onClick={() => input.current?.click()}
+                >
+                  PDF 삽입
+                </button>
+                <input
+                  hidden
+                  aria-label="삽입할 PDF"
+                  ref={input}
+                  type="file"
+                  accept=".pdf"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void insert(f);
+                    e.target.value = "";
+                  }}
+                />
+              </div>
+              <div className="page-tools">
+                <small>끌어서 정렬 · PDF 놓아 삽입</small>
+                <label>
+                  축소판
+                  <select
+                    aria-label="축소판 크기"
+                    value={columns}
+                    onChange={(e) => resizeGrid(+e.target.value)}
+                  >
+                    <option value={4}>작게</option>
+                    <option value={3}>기본</option>
+                    <option value={2}>크게</option>
+                  </select>
+                </label>
+              </div>
+              <div className="mp-sequence">
+                <button
+                  disabled={order.length < 2}
                   onClick={() => {
                     edit.select(
-                      order
+                      [...order]
+                        .reverse()
                         .map((i) => i + 1)
-                        .filter((i) => i % 2 === k)
                         .join(", "),
                     );
+                    focus(order.length - 1 - cursor);
+                  }}
+                >
+                  역순으로
+                </button>
+                {[1, 0].map((k) => (
+                  <button
+                    key={k}
+                    disabled={!order.some((i) => (i + 1) % 2 === k)}
+                    onClick={() => {
+                      edit.select(
+                        order
+                          .map((i) => i + 1)
+                          .filter((i) => i % 2 === k)
+                          .join(", "),
+                      );
+                      focus(0);
+                    }}
+                  >
+                    {k ? "홀수 쪽" : "짝수 쪽"}
+                  </button>
+                ))}
+                <button
+                  className="mp-reset"
+                  onClick={() => {
+                    edit.select("");
+                    edit.rotate({});
                     focus(0);
                   }}
                 >
-                  {k ? "홀수 쪽" : "짝수 쪽"}
+                  원래대로
                 </button>
-              ))}
-              <button
-                className="mp-reset"
-                onClick={() => {
-                  edit.select("");
-                  edit.rotate({});
-                  focus(0);
-                }}
-              >
-                원래대로
-              </button>
-            </div>
+              </div>
+            </details>
           )}
         </>
       ) : (

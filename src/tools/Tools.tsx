@@ -2,7 +2,7 @@ import "./polish.css";
 import { Extra } from "./Extra";
 import { shortcut } from "./shortcuts";
 import { useDesk, recovered, drafts, type Send } from "./drafts";
-import { WorkTabs } from "./Desk";
+import { workSwitch } from "./Desk";
 import { Vision } from "./Vision";
 import type { Parcel } from "./Intake";
 import { Scanner } from "./Scanner";
@@ -114,7 +114,7 @@ function TextTool({
   );
   const txt = useMemo(
     () =>
-      new File([output], "minopack.txt", { type: "text/plain;charset=utf-8" }),
+      new File([output], "정리한 글.txt", { type: "text/plain;charset=utf-8" }),
     [output],
   );
   return (
@@ -341,8 +341,8 @@ function QR({
         const blob = await encode(canvas, "image/png");
         const svg = await qr.toString(text, { ...options, type: "svg" });
         if (current) {
-          save(new File([blob], "QR.png", { type: blob.type }));
-          setVector(new File([svg], "QR.svg", { type: "image/svg+xml" }));
+          save(new File([blob], "QR 코드.png", { type: blob.type }));
+          setVector(new File([svg], "QR 코드.svg", { type: "image/svg+xml" }));
         }
       } catch {
         if (current) warn("내용을 줄여 주세요.");
@@ -584,7 +584,9 @@ export default function Tools({
                 ))}
               </div>
             )}
-            <WorkTabs mode={mode} open={(key) => send(key, [], "", true)} />
+            <workSwitch.Provider
+              value={{ mode, open: (key) => send(key, [], "", true) }}
+            >
             {["scan", "zip", "csv", "json"].includes(mode) ? (
               <Extra
                 key={mode}
@@ -619,6 +621,7 @@ export default function Tools({
                 send={send}
               />
             )}
+            </workSwitch.Provider>
           </>
         )}
         <footer>

@@ -33,6 +33,7 @@ with sync_playwright() as p:
         return fitz.open(stream=download().read_bytes(), filetype="pdf")
 
     sample("split")
+    q.get_by_text("더보기 · 쪽 넣기").click()
     click("역순으로")
     click("홀수 쪽")
     click("출력 미리보기")

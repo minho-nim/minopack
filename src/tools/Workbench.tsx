@@ -567,18 +567,10 @@ export function Workbench({
               <NextStep onClick={() => send("photos", result.items)}>
                 변환한 사진을 PDF로
               </NextStep>
-              <NextStep onClick={() => send("scan", result.items)}>
-                문서 스캔·검색 PDF
-              </NextStep>
               {after && (
-                <>
-                  <NextStep onClick={() => send("cutout", [after])}>
-                    선택한 사진 배경 제거
-                  </NextStep>
-                  <NextStep onClick={() => send("ocr", [after])}>
-                    선택한 사진 글자 추출
-                  </NextStep>
-                </>
+                <NextStep onClick={() => send("cutout", [after])}>
+                  선택한 사진 배경 제거
+                </NextStep>
               )}
             </>
           ) : (
@@ -589,10 +581,10 @@ export function Workbench({
                     send("split", pic ? [result.download] : result.items)
                   }
                 >
-                  {pic ? "PDF 페이지 편집하기" : "페이지 편집하기"}
+                  {pic ? "PDF 쪽 편집하기" : "쪽 편집하기"}
                 </NextStep>
               )}
-              {!merge && !pic && (
+              {split && (
                 <NextStep onClick={() => send("zip", result.items)}>
                   ZIP으로 보내기
                 </NextStep>
@@ -774,6 +766,7 @@ export function Workbench({
           : []
       }
       pendingEdit={editing}
+      settingsLater
       layerEditor={view === "레이어"}
       tools={
         pic &&
@@ -840,7 +833,7 @@ export function Workbench({
                   showEditor(true);
                 }}
               >
-                {excel ? "셀로 범위 선택" : "페이지 편집"}
+                {excel ? "셀로 범위 선택" : "쪽 편집"}
               </button>
               {editPages && (
                 <button
@@ -984,7 +977,8 @@ export function Workbench({
             </small>
           </label>
           {pic && !colors && !files.length && (
-            <>
+            <details className="mp-other-open">
+              <summary>다른 방법으로 열기</summary>
               <Shelf restore={restoreProject} />
               <input
                 hidden
@@ -1001,31 +995,29 @@ export function Workbench({
                 disabled={opening}
                 onClick={() => projectPick.current?.click()}
               >
-                {opening ? "여는 중…" : "프로젝트 열기 (.mino)"}
+                {opening ? "여는 중…" : "프로젝트 파일 열기 (.mino)"}
               </button>
-            </>
-          )}
-          {pic && !colors && !files.length && (
-            <button
-              type="button"
-              className="mp-action"
-              onClick={() => {
-                const picker = document.createElement("input");
-                picker.type = "file";
-                picker.accept = "image/*";
-                picker.setAttribute("capture", "environment");
-                picker.onchange = () => {
-                  const file = picker.files?.[0];
-                  if (file) {
-                    load([file]);
-                    changeView("문서 스캔");
-                  }
-                };
-                picker.click();
-              }}
-            >
-              문서 촬영 또는 사진으로 스캔
-            </button>
+              <button
+                type="button"
+                className="mp-action"
+                onClick={() => {
+                  const picker = document.createElement("input");
+                  picker.type = "file";
+                  picker.accept = "image/*";
+                  picker.setAttribute("capture", "environment");
+                  picker.onchange = () => {
+                    const file = picker.files?.[0];
+                    if (file) {
+                      load([file]);
+                      changeView("문서 스캔");
+                    }
+                  };
+                  picker.click();
+                }}
+              >
+                문서 촬영 또는 사진으로 스캔
+              </button>
+            </details>
           )}
         </>
       }
@@ -1330,8 +1322,9 @@ export function Workbench({
             </label>
           )}
           <small>
-            {target > 0 && "용량에 맞춰 품질을 자동 조절해요. "}여러 장은
-            {joining ? "한 장으로 연결해요." : "ZIP으로 저장해요."}
+            {target > 0 && "용량에 맞춰 품질을 자동 조절해요. "}
+            {"여러 장은 " +
+              (joining ? "한 장으로 연결해요." : "ZIP으로 저장해요.")}
             {format === "jpeg" && " 투명 배경은 흰색으로 바뀌어요."}
           </small>
         </>
@@ -1388,24 +1381,20 @@ export function Workbench({
       )}
       {split && (
         <>
-          <label className="mp-check">
-            <input
-              type="checkbox"
-              disabled={!!pageFormat}
-              checked={separate && !pageFormat}
-              onChange={(e) => setSeparate(e.target.checked)}
-            />
-            한 쪽씩 나눠 ZIP으로 저장
-          </label>
           <label>
             출력 형식
             <select
-              value={pageFormat}
-              onChange={(e) => exportAs(e.target.value)}
+              value={pageFormat || (separate ? "separate" : "")}
+              onChange={(e) => {
+                const v = e.target.value;
+                setSeparate(v === "separate");
+                exportAs(v === "separate" ? "" : v);
+              }}
             >
-              <option value="">PDF</option>
-              <option value="png">페이지별 PNG · ZIP</option>
-              <option value="jpeg">페이지별 JPG · ZIP</option>
+              <option value="">PDF 한 개</option>
+              <option value="separate">한 쪽씩 PDF · ZIP</option>
+              <option value="png">쪽별 PNG · ZIP</option>
+              <option value="jpeg">쪽별 JPG · ZIP</option>
             </select>
           </label>
           {pageFormat && (

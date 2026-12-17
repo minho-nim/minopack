@@ -1,3 +1,4 @@
+import { stem } from "./names";
 import { addNotes, type Notes } from "./pdfInk";
 import { processPhoto } from "./processPhoto";
 import { type Mark } from "./photo";
@@ -103,11 +104,7 @@ export async function prepare(
   failed?: number[];
 }> {
   const { format, width, quality, layout, range, angles } = settings;
-  const base = (file: File) =>
-    file.name
-      .replace(/\.[^.]*$/, "")
-      .replace(/(-mino)+$/i, "")
-      .replace(/[\\/:*?"<>|]/g, "_");
+  const base = (file: File) => stem(file.name);
   if (mode === "image") {
     const items: File[] = [];
     const key = JSON.stringify([
@@ -147,7 +144,7 @@ export async function prepare(
         const stem =
           files.length > 1 && prefix
             ? prefix + "-" + seq
-            : (files.length > 1 ? seq + "-" : "") + base(file) + "-mino";
+            : (files.length > 1 ? seq + "-" : "") + base(file) + "-편집";
         const out = new File(
           [blob],
           stem + "." + (format === "jpeg" ? "jpg" : format),
@@ -191,7 +188,7 @@ export async function prepare(
       failed,
       download: new File(
         [await zip.generateAsync({ type: "blob" })],
-        "minopack.zip",
+        base(files[0]) + " 외 " + (items.length - 1) + "장.zip",
         { type: "application/zip" },
       ),
     };
@@ -263,14 +260,23 @@ export async function prepare(
     });
   const download = new File(
     [new Uint8Array(await doc.save())],
-    base(files[0]) + "-mino.pdf",
+    base(files[0]) +
+      (mode === "merge" ? "-합본" : mode === "split" ? "-편집" : "") +
+      ".pdf",
     { type: "application/pdf" },
   );
   signal.throwIfAborted();
   if (mode === "split" && settings.pageFormat) {
     const archive = await (
       await import("./pdfExtras")
-    ).pageImages(download, settings.pageFormat, settings.dpi, signal, progress);
+    ).pageImages(
+      download,
+      settings.pageFormat,
+      settings.dpi,
+      signal,
+      progress,
+      base(files[0]) + "-쪽별.zip",
+    );
     return { items: [download], download: archive };
   }
   if (mode === "split" && settings.separate) {
@@ -289,7 +295,7 @@ export async function prepare(
     }
     const archive = new File(
       [await zip.generateAsync({ type: "blob" })],
-      base(files[0]) + "-pages.zip",
+      base(files[0]) + "-쪽별.zip",
       { type: "application/zip" },
     );
     return { items: [download], download: archive };

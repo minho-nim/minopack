@@ -156,6 +156,7 @@ export async function pageImages(
   dpi: number,
   signal: AbortSignal,
   progress: (n: number, t: number) => void,
+  name = "쪽별.zip",
 ) {
   const { default: Zip } = await import("jszip"),
     zip = new Zip();
@@ -190,7 +191,7 @@ export async function pageImages(
       }
       return new File(
         [await zip.generateAsync({ type: "blob" })],
-        "pages.zip",
+        name,
         { type: "application/zip" },
       );
     },
