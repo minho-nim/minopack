@@ -93,7 +93,7 @@ with sync_playwright() as p:
         print(width,"JSON archive OK")
         sample("split")
         original=download().read_bytes()
-        click("페이지 편집")
+        click("쪽 편집")
         click("빈 쪽 삽입")
         q.wait_for_timeout(700)
         doc=pdf()

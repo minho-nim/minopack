@@ -86,7 +86,7 @@ with sync_playwright() as p:
             box=(int(x*595)-6,int(y*842)-6,int(x*595)+6,int(y*842)+6)
             assert before.crop(box).tobytes()!=after.crop(box).tobytes(),(x,y)
         shot("pdf")
-        click("페이지 편집")
+        click("쪽 편집")
         click("회전")
         rotated=pdf()
         assert rotated[0].rotation==90

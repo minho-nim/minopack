@@ -2,7 +2,7 @@ import { useContext } from "react";
 import { createPortal } from "react-dom";
 import { exportSlot } from "./workflow";
 import { useState, useEffect, type ReactNode } from "react";
-import { Download, ArrowRight, Copy } from "lucide-react";
+import { Download, ArrowRight, Copy, Share2 } from "lucide-react";
 import { readable } from "./photo";
 export function size(n: number) {
   return n >= 1048576
@@ -16,17 +16,7 @@ export function FileView({
   file: File;
   download?: boolean;
 }) {
-  const { name } = useContext(exportSlot);
-  const ext = file.name.slice(file.name.lastIndexOf("."));
-  const stem = name
-    .trim()
-    .replace(/[. ]+$/g, "")
-    .replace(/[\\/:*?"<>|]/g, "_");
-  const filename = stem
-    ? stem.toLowerCase().endsWith(ext.toLowerCase())
-      ? stem
-      : stem + ext
-    : file.name;
+  const filename = useFilename(file);
   const [url, set] = useState("");
   useEffect(() => {
     let live = true,
@@ -57,6 +47,52 @@ export function FileView({
   );
 }
 
+function useFilename(file: File) {
+  const { name } = useContext(exportSlot);
+  const ext = file.name.slice(file.name.lastIndexOf("."));
+  const stem = name
+    .trim()
+    .replace(/[. ]+$/g, "")
+    .replace(/[\\/:*?"<>|]/g, "_");
+  return stem
+    ? stem.toLowerCase().endsWith(ext.toLowerCase())
+      ? stem
+      : stem + ext
+    : file.name;
+}
+// 폰에서는 사진첩 저장·메신저 보내기가 다운로드보다 자주 쓰여요.
+// 파일 공유를 지원하는 기기에서만 보여요.
+function ShareFile({ file }: { file: File }) {
+  const filename = useFilename(file);
+  const [shared, setShared] = useState<File>();
+  useEffect(() => {
+    let live = true;
+    setShared(undefined);
+    readable(file)
+      .then((blob) => {
+        const f = new File([blob], filename, { type: blob.type || file.type });
+        if (live && navigator.canShare?.({ files: [f] })) setShared(f);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [file, filename]);
+  if (!shared) return null;
+  return (
+    <button
+      type="button"
+      className="mp-share"
+      onClick={() => {
+        navigator.share({ files: [shared] }).catch(() => {});
+      }}
+    >
+      <Share2 aria-hidden="true" />
+      공유
+    </button>
+  );
+}
+
 export function ResultBar({
   file,
   alternate,
@@ -79,6 +115,7 @@ export function ResultBar({
         createPortal(
           <div className="mp-result">
             <div className="mp-downloads">
+              <ShareFile file={file} />
               <FileView file={file} download />
             </div>
           </div>,

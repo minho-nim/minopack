@@ -53,7 +53,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     files(other)
     merged=result()
     assert len(fitz.open(merged))==4
-    send("페이지 편집하기")
+    send("쪽 편집하기")
     q.locator(".mp-thumbs canvas").last.wait_for()
     q.get_by_text("회전",exact=True).click()
     q.get_by_text("뒤로",exact=True).click()

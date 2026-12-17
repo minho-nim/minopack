@@ -1,6 +1,6 @@
 import { pdfModes } from "../data";
 import { SaveItem } from "./Archive";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, createContext, useContext } from "react";
 import {
   History,
   FolderOpen,
@@ -9,20 +9,24 @@ import {
   X,
   Download,
   Check,
+  MoreHorizontal,
 } from "lucide-react";
 import { checkpoint, copies, drafts, useDesk, toggleRecovery } from "./drafts";
 import { toolsByMode } from "./ToolIcon";
 import type { HistoryControls } from "./history";
 import { size } from "./ResultBar";
 
-export function WorkTabs({
-  mode,
-  open,
-}: {
+// 다른 도구에서 열어 둔 작업으로 돌아가는 길. 예전에는 제목 아래 탭 줄로
+// 보였지만, 지금은 ⋯ 메뉴 안의 "열어 둔 작업"으로 모았어요.
+export const workSwitch = createContext<{
   mode: string;
   open: (key: string) => void;
-}) {
+} | null>(null);
+function useOtherWork() {
   useDesk();
+  const work = useContext(workSwitch);
+  if (!work) return { others: [] as string[], open: () => {} };
+  const { mode, open } = work;
   const others = [...drafts.keys()]
     .reverse()
     .filter(
@@ -31,29 +35,7 @@ export function WorkTabs({
         toolsByMode.has(k) &&
         !(pdfModes.includes(mode) && pdfModes.includes(k)),
     );
-  if (!others.length) return null;
-  return (
-    <div
-      key={mode}
-      className="desk-tabs"
-      role="navigation"
-      aria-label="작업 탭"
-    >
-      <button
-        aria-label="이전 작업으로"
-        title="이전 작업으로"
-        onClick={() => open(others[0])}
-      >
-        <ArrowLeft />
-      </button>
-      <span aria-current="page">{toolsByMode.get(mode)?.name}</span>
-      {others.map((k) => (
-        <button key={k} onClick={() => open(k)}>
-          {toolsByMode.get(k)?.name}
-        </button>
-      ))}
-    </div>
-  );
+  return { others, open };
 }
 
 export function Recovery() {
@@ -140,7 +122,7 @@ function FileShelf({
       );
       const blob = await zip.generateAsync({ type: "blob" });
       download(
-        new File([blob], "minopack-files.zip", { type: "application/zip" }),
+        new File([blob], "작업 파일.zip", { type: "application/zip" }),
       );
     } catch {
       say("압축을 마치지 못했어요. 파일을 나눠서 저장하세요.");
@@ -242,11 +224,22 @@ export function DeskActions({
   results?: File[];
 }) {
   const { on, problem, writing } = useDesk();
+  const { others, open } = useOtherWork();
   const dialog = useRef<HTMLDialogElement>(null);
+  const menu = useRef<HTMLDetailsElement>(null);
   const [tab, show] = useState("");
   useEffect(() => {
     if (tab) dialog.current?.showModal();
   }, [tab]);
+  useEffect(() => {
+    // 메뉴 밖을 누르면 닫아요.
+    function away(e: PointerEvent) {
+      if (menu.current?.open && !menu.current.contains(e.target as Node))
+        menu.current.open = false;
+    }
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, []);
   const close = () => dialog.current?.close();
   const items = [
     ["변경 기록", History],
@@ -255,24 +248,61 @@ export function DeskActions({
   ] as const;
   return (
     <>
-      <div className="desk-actions">
-        {items.map(([name, Icon]) => (
-          <button
-            key={name}
-            data-desk={name}
-            aria-haspopup="dialog"
-            onClick={() => show(name)}
-          >
-            <Icon />
-            {name}
-            {name === "자동 복구" && (
-              <small>
-                {problem ? "오류" : on ? (writing ? "저장 중" : "켬") : "끔"}
-              </small>
-            )}
-          </button>
-        ))}
-      </div>
+      <details
+        className="desk-more"
+        ref={menu}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && menu.current?.open) {
+            menu.current.open = false;
+            menu.current.querySelector("summary")?.focus();
+          }
+        }}
+      >
+        <summary aria-label="작업 메뉴" title="변경 기록 · 파일 · 자동 복구">
+          <MoreHorizontal aria-hidden="true" />
+          {others.length > 0 && <span className="desk-badge">{others.length}</span>}
+        </summary>
+        <div className="desk-menu">
+          <div className="desk-actions">
+            {items.map(([name, Icon]) => (
+              <button
+                key={name}
+                data-desk={name}
+                aria-haspopup="dialog"
+                onClick={() => {
+                  if (menu.current) menu.current.open = false;
+                  show(name);
+                }}
+              >
+                <Icon />
+                {name}
+                {name === "자동 복구" && (
+                  <small>
+                    {problem ? "오류" : on ? (writing ? "저장 중" : "켬") : "끔"}
+                  </small>
+                )}
+              </button>
+            ))}
+          </div>
+          {others.length > 0 && (
+            <nav className="desk-tabs" aria-label="열어 둔 작업">
+              <small>열어 둔 작업</small>
+              {others.map((k) => (
+                <button
+                  key={k}
+                  onClick={() => {
+                    if (menu.current) menu.current.open = false;
+                    open(k);
+                  }}
+                >
+                  <ArrowLeft />
+                  {toolsByMode.get(k)?.name}
+                </button>
+              ))}
+            </nav>
+          )}
+        </div>
+      </details>
       <dialog
         ref={dialog}
         aria-label={tab}

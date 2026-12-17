@@ -68,6 +68,7 @@ export function Shelf({
     <>
       <button
         className={project ? "" : "mp-action"}
+        title={project ? "이 브라우저 안에 보관해요" : undefined}
         onClick={() => {
           report("");
           modal.current?.showModal();
@@ -75,7 +76,7 @@ export function Shelf({
         }}
       >
         <Archive />
-        {project ? "기기에 보관" : "프로젝트 보관함"}
+        {project ? "보관함에 넣기" : "보관함에서 열기"}
       </button>
       <dialog
         ref={modal}
@@ -140,7 +141,7 @@ export function Shelf({
         {error && <p role="alert">{error}</p>}
         {!items.length && !busy && !error && (
           <p>
-            아직 보관한 프로젝트가 없어요. 레이어 편집에서 ‘기기에 보관’을
+            아직 보관한 프로젝트가 없어요. 레이어 편집에서 ‘보관함에 넣기’를
             선택하세요.
           </p>
         )}

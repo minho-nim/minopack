@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { named } from "./names";
 import { UploadCloud } from "lucide-react";
 import { Workspace } from "./Workspace";
 import { ResultBar, FileView, NextStep, size } from "./ResultBar";
@@ -183,11 +184,21 @@ export function Vision({ mode, initial, continuing, send }: Props) {
       job.abort();
     };
   }, [file, lang, attempt, ocr, area]);
-  const result = ocr
-    ? text
-      ? new File([text], "ocr.txt", { type: "text/plain;charset=utf-8" })
-      : undefined
-    : png;
+  const result = useMemo(
+    () =>
+      ocr
+        ? text
+          ? new File([text], named(file?.name ?? "", "글자", ".txt"), {
+              type: "text/plain;charset=utf-8",
+            })
+          : undefined
+        : png && file
+          ? new File([png], named(file.name, "배경제거", ".png"), {
+              type: "image/png",
+            })
+          : png,
+    [ocr, text, png, file],
+  );
   return (
     <Workspace
       receive={(items) =>
@@ -198,6 +209,7 @@ export function Vision({ mode, initial, continuing, send }: Props) {
       edits={edits}
       active={!!file}
       fileTitle="사진 열기"
+      settingsLater
       settingsTitle={ocr ? "글자 인식" : "배경과 가장자리"}
       example={async () => open(await sample(ocr), true)}
       reset={() => open()}
@@ -302,14 +314,9 @@ export function Vision({ mode, initial, continuing, send }: Props) {
                   이미지 편집으로 보내기
                 </NextStep>
               )}
-              {file && (
-                <NextStep onClick={() => send("scan", [ocr ? file : result])}>
-                  검색 가능한 PDF 만들기
-                </NextStep>
-              )}
               {file && ocr && (
-                <NextStep onClick={() => send("image", [file])}>
-                  원본 자르기 · 문서 보정
+                <NextStep onClick={() => send("scan", [file])}>
+                  검색 가능한 PDF 만들기
                 </NextStep>
               )}
             </ResultBar>

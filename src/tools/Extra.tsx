@@ -504,6 +504,7 @@ export function Extra({
       sources={files}
       results={outputs}
       fileTitle="파일 열기"
+      settingsLater={mode === "zip"}
       settingsTitle={
         scan
           ? "스캔 설정"
@@ -604,7 +605,7 @@ export function Extra({
           >
             {scan ? (
               <NextStep onClick={() => send("split", [out])}>
-                PDF 페이지 편집
+                PDF 쪽 편집
               </NextStep>
             ) : plain ? (
               <NextStep onClick={() => send("zip", [out])}>
