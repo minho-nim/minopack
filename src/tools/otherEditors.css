@@ -282,3 +282,59 @@
 .mp-tools[data-mode="ocr"] .mp-preview .mp-vision img {
   max-height: 29vh;
 }
+.page-tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.mp-tools .page-tools button {
+  background: var(--paper);
+  color: var(--ink);
+  padding: 0 10px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+.mp-tools .mp-thumbs button[data-batch="true"] {
+  position: relative;
+  cursor: pointer;
+}
+.mp-tools .mp-thumbs button[data-batch="true"]::after {
+  content: "";
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  width: 21px;
+  line-height: 21px;
+  height: 21px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  border-radius: 6px;
+}
+.mp-tools .mp-thumbs button[data-batch="true"][aria-pressed="true"]::after {
+  content: "✓";
+  background: var(--action);
+  color: white;
+}
+.mp-tools .page-tools button[aria-pressed="true"] {
+  background: var(--action);
+  color: white;
+}
+.mp-tools .mp-cells button {
+  user-select: none;
+  cursor: cell;
+}
+.mp-tools .mp-cells button:focus-visible {
+  outline: 2px solid #eb982a;
+  outline-offset: -3px;
+}
+.print-detail {
+  display: flex;
+  gap: 6px 16px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 12px 6px 8px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}

@@ -59,8 +59,25 @@ function Paper({
     />
   );
 }
-export function PdfView({ file, edit }: { file: File; edit?: Edit }) {
+export function PdfView({
+  file,
+  edit,
+  print,
+}: {
+  file: File;
+  edit?: Edit;
+  print?: { area: string; margin: number; repeat: boolean };
+}) {
+  const [direction, setDirection] = useState("");
   const [doc, set] = useState<PDFDocumentProxy>();
+  const [many, setMany] = useState(false);
+  const [marked, mark] = useState<number[]>([]);
+  const anchor = useRef(0);
+  useEffect(() => {
+    mark([]);
+    setMany(false);
+    anchor.current = 0;
+  }, [file, edit?.range]);
   const [zoom, magnify] = useState(false);
   const drag = useRef<number | null>(null);
   const [hover, over] = useState<number>();
@@ -70,6 +87,7 @@ export function PdfView({ file, edit }: { file: File; edit?: Edit }) {
     let active = true;
     let destroy = () => {};
     set(undefined);
+    setDirection("");
     warn(false);
     focus(0);
     async function read() {
@@ -90,7 +108,13 @@ export function PdfView({ file, edit }: { file: File; edit?: Edit }) {
         void task.destroy();
       };
       const result = await task.promise;
-      if (active) set(result);
+      if (active) {
+        set(result);
+        if (print) {
+          const view = (await result.getPage(1)).getViewport({ scale: 1 });
+          if (active) setDirection(view.width > view.height ? "가로" : "세로");
+        }
+      }
     }
     read().catch(() => {
       if (active) warn(true);
@@ -113,6 +137,26 @@ export function PdfView({ file, edit }: { file: File; edit?: Edit }) {
   const cursor = Math.min(pos, order.length - 1);
   const n = order[cursor];
   const start = Math.floor(cursor / 6) * 6;
+  const chosen = many ? marked : [n];
+  function choose(
+    i: number,
+    e: { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean },
+  ) {
+    if (e.shiftKey) {
+      const from = many ? anchor.current : cursor;
+      mark(order.slice(Math.min(from, i), Math.max(from, i) + 1));
+      setMany(true);
+    } else if (many || e.ctrlKey || e.metaKey) {
+      const prev = many ? marked : [n];
+      const page = order[i];
+      mark(
+        prev.includes(page) ? prev.filter((p) => p !== page) : [...prev, page],
+      );
+      setMany(true);
+      anchor.current = i;
+    } else anchor.current = i;
+    focus(i);
+  }
   function move(delta: number, from = cursor) {
     const next = order.slice();
     next.splice(from + delta, 0, ...next.splice(from, 1));
@@ -121,6 +165,15 @@ export function PdfView({ file, edit }: { file: File; edit?: Edit }) {
   }
   return (
     <div className="mp-pdf">
+      {print && (
+        <div className="print-detail" role="status">
+          <strong>{print.area || "전체 시트"}</strong>
+          <span>
+            A4 {direction} · 여백 {print.margin}mm · {order.length}쪽
+            {print.repeat ? " · 첫 행 반복" : ""}
+          </span>
+        </div>
+      )}
       <div className="mp-pages">
         <button
           disabled={!cursor}
@@ -142,13 +195,39 @@ export function PdfView({ file, edit }: { file: File; edit?: Edit }) {
       </div>
       {edit ? (
         <>
-          <small>쪽을 끌어 순서를 바꾸세요.</small>
+          <div className="page-tools">
+            <button
+              aria-pressed={many}
+              onClick={() => {
+                setMany(!many);
+                mark([]);
+                anchor.current = cursor;
+              }}
+            >
+              {many ? "선택 끝내기" : "여러 쪽 선택"}
+            </button>
+            {many ? (
+              <>
+                <small role="status">{marked.length}쪽 선택</small>
+                <button
+                  onClick={() =>
+                    mark(marked.length === order.length ? [] : order)
+                  }
+                >
+                  {marked.length === order.length ? "선택 해제" : "전체 선택"}
+                </button>
+              </>
+            ) : (
+              <small>끌어서 순서 변경 · Shift로 범위 선택</small>
+            )}
+          </div>
           <div className="mp-thumbs">
             {order.slice(start, start + 6).map((page, i) => (
               <button
                 key={page}
                 aria-label={page + 1 + "쪽"}
-                aria-pressed={page === n}
+                aria-pressed={chosen.includes(page)}
+                data-batch={many}
                 data-position={start + i}
                 data-target={hover === start + i}
                 onPointerDown={(e) => {
@@ -157,7 +236,7 @@ export function PdfView({ file, edit }: { file: File; edit?: Edit }) {
                   drag.current = start + i;
                 }}
                 onPointerMove={(e) => {
-                  if (drag.current == null) return;
+                  if (many || drag.current == null) return;
                   const target = document
                     .elementFromPoint(e.clientX, e.clientY)
                     ?.closest("[data-position]");
@@ -180,12 +259,13 @@ export function PdfView({ file, edit }: { file: File; edit?: Edit }) {
                     ?.closest("[data-position]");
                   if (from !== null && target) {
                     const to = Number(target.getAttribute("data-position"));
-                    if (from !== to) move(to - from, from);
-                    else focus(to);
+                    if (from !== to) {
+                      if (!many) move(to - from, from);
+                    } else choose(to, e);
                   }
                 }}
                 onClick={(e) => {
-                  if (!e.detail) focus(start + i);
+                  if (!e.detail) choose(start + i, e);
                 }}
               >
                 <Paper doc={doc} index={page} angle={edit.angles[page] || 0} />
@@ -194,86 +274,90 @@ export function PdfView({ file, edit }: { file: File; edit?: Edit }) {
             ))}
           </div>
           <div className="mp-actions">
-            <button disabled={!cursor} onClick={() => move(-1)}>
-              <ArrowLeft />
-              앞으로
-            </button>
+            {!many && (
+              <>
+                <button disabled={!cursor} onClick={() => move(-1)}>
+                  <ArrowLeft />
+                  앞으로
+                </button>
+                <button
+                  disabled={cursor === order.length - 1}
+                  onClick={() => move(1)}
+                >
+                  <ArrowRight />
+                  뒤로
+                </button>
+              </>
+            )}
             <button
-              disabled={cursor === order.length - 1}
-              onClick={() => move(1)}
-            >
-              <ArrowRight />
-              뒤로
-            </button>
-            <button
-              onClick={() =>
-                edit.rotate({
-                  ...edit.angles,
-                  [n]: ((edit.angles[n] || 0) + 90) % 360,
-                })
-              }
-            >
-              <RotateCw />
-              회전
-            </button>
-            <button
-              disabled={order.length === 1}
-              onClick={() =>
-                edit.select(
-                  order
-                    .filter((i) => i !== n)
-                    .map((i) => i + 1)
-                    .join(", "),
-                )
-              }
-            >
-              <Trash2 />
-              삭제
-            </button>
-          </div>
-          <div className="mp-sequence">
-            <button
-              disabled={order.length < 2}
+              disabled={!chosen.length}
               onClick={() => {
-                edit.select(
-                  [...order]
-                    .reverse()
-                    .map((i) => i + 1)
-                    .join(", "),
-                );
-                focus(order.length - 1 - cursor);
+                const angles = { ...edit.angles };
+                for (const page of chosen)
+                  angles[page] = ((angles[page] || 0) + 90) % 360;
+                edit.rotate(angles);
               }}
             >
-              역순으로
+              <RotateCw />
+              {many ? "선택 회전" : "회전"}
             </button>
-            {[1, 0].map((k) => (
+            <button
+              disabled={!chosen.length || chosen.length >= order.length}
+              onClick={() => {
+                const keep = order.filter((i) => !chosen.includes(i));
+                edit.select(keep.map((i) => i + 1).join(", "));
+                focus(Math.min(cursor, keep.length - 1));
+              }}
+            >
+              <Trash2 />
+              {many ? "선택 삭제" : "삭제"}
+            </button>
+          </div>
+          {!many && (
+            <div className="mp-sequence">
               <button
-                key={k}
-                disabled={!order.some((i) => (i + 1) % 2 === k)}
+                disabled={order.length < 2}
                 onClick={() => {
                   edit.select(
-                    order
+                    [...order]
+                      .reverse()
                       .map((i) => i + 1)
-                      .filter((i) => i % 2 === k)
                       .join(", "),
                   );
+                  focus(order.length - 1 - cursor);
+                }}
+              >
+                역순으로
+              </button>
+              {[1, 0].map((k) => (
+                <button
+                  key={k}
+                  disabled={!order.some((i) => (i + 1) % 2 === k)}
+                  onClick={() => {
+                    edit.select(
+                      order
+                        .map((i) => i + 1)
+                        .filter((i) => i % 2 === k)
+                        .join(", "),
+                    );
+                    focus(0);
+                  }}
+                >
+                  {k ? "홀수 쪽" : "짝수 쪽"}
+                </button>
+              ))}
+              <button
+                className="mp-reset"
+                onClick={() => {
+                  edit.select("");
+                  edit.rotate({});
                   focus(0);
                 }}
               >
-                {k ? "홀수 쪽" : "짝수 쪽"}
+                원래대로
               </button>
-            ))}
-            <button
-              className="mp-reset"
-              onClick={() => {
-                edit.select("");
-                edit.rotate({});
-                focus(0);
-              }}
-            >
-              원래대로
-            </button>
-          </div>
+            </div>
+          )}
         </>
       ) : (
         <>

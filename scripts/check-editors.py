@@ -65,7 +65,7 @@ with sync_playwright() as p:
     if art:
         q.screenshot(path=Path(art)/"cells-400.jpg",quality=95)
     click("범위 적용")
-    address = q.locator("input[type=text]")
+    address = q.locator(".mp-settings input[type=text]")
     assert address.input_value() == "B1:C3"
     selected = pdf()[0].get_pixmap().samples
     assert original != selected

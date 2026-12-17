@@ -577,7 +577,7 @@ export function Workbench({
         )}
       </>
     ) : result ? (
-      <PdfView file={result.items[0]} />
+      <PdfView file={result.items[0]} print={excel ? layout : undefined} />
     ) : null;
   return (
     <Workspace
@@ -1201,7 +1201,7 @@ export function Workbench({
       {pic && asPdf && result && (
         <details className="mp-extra">
           <summary>최종 PDF 미리보기</summary>
-          <PdfView file={result.items[0]} />
+          <PdfView file={result.items[0]} print={excel ? layout : undefined} />
         </details>
       )}
       {(!pic || asPdf) && (

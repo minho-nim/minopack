@@ -64,6 +64,7 @@ function draw(
   w: number,
   h: number,
   images: Map<File, ImageBitmap>,
+  picking = false,
 ) {
   const unit = Math.min(w, h);
   ctx.translate((0.5 + l.x) * w, (0.5 + l.y) * h);
@@ -82,6 +83,12 @@ function draw(
         0.94 * w,
         Math.max(...lines.map((t) => ctx.measureText(t).width)),
       );
+      if (picking) {
+        const height = unit * 0.126 * lines.length;
+        ctx.fillRect((w - width) / 2, (h - height) / 2, width, height);
+        ctx.restore();
+        break;
+      }
       const x =
         w / 2 +
         (l.align === "left" ? -width / 2 : l.align === "right" ? width / 2 : 0);
@@ -178,4 +185,39 @@ export function composite(
     ctx.fillRect(0, 0, w, h);
   }
   ctx.restore();
+}
+
+// Sample a small patch in scene coordinates, using the same transforms and masks as export.
+export function pickLayer(
+  canvas: HTMLCanvasElement,
+  stack: Layer[],
+  images: Map<File, ImageBitmap>,
+  p: Point,
+  touch: boolean,
+) {
+  const w = canvas.width,
+    h = canvas.height;
+  const r = Math.min(
+    32,
+    Math.ceil(
+      ((touch ? 6 : 2) * w) / Math.max(1, canvas.getBoundingClientRect().width),
+    ),
+  );
+  const probe = document.createElement("canvas");
+  probe.width = probe.height = 2 * r + 1;
+  const ctx = probe.getContext("2d", { willReadFrequently: true })!;
+  for (let i = stack.length - 1; i > 0; i--) {
+    const l = stack[i];
+    if (l.locked || !l.visible || !l.alpha) continue;
+    ctx.clearRect(0, 0, probe.width, probe.height);
+    ctx.save();
+    ctx.translate(r - Math.floor(p.x * w), r - Math.floor(p.y * h));
+    draw(ctx, l, w, h, images, true);
+    ctx.globalCompositeOperation = "destination-out";
+    for (const line of l.mask) stroke(ctx, line, w, h);
+    ctx.restore();
+    const pixels = ctx.getImageData(0, 0, probe.width, probe.height).data;
+    for (let j = 3; j < pixels.length; j += 4) if (pixels[j] > 16) return i;
+  }
+  return 0;
 }

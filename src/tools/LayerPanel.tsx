@@ -37,6 +37,7 @@ import {
   layer,
   labels,
   composite,
+  pickLayer,
   type Layer,
   type Kind,
   type Stroke,
@@ -55,6 +56,7 @@ type Gesture = {
   id: number;
   start: Point;
   initial: Layer;
+  target: number;
   path?: Stroke;
 };
 export function LayerPanel({
@@ -331,27 +333,63 @@ export function LayerPanel({
     );
     select("move");
   }
+  const touchSelection = useRef(0);
   const viewport = useCanvasView(() => {
+    if (mode === "move") set({ stack, index: touchSelection.current });
+
     drag.current = undefined;
     guide.current = [false, false];
     schedule(stack);
   });
+  const textBox = useRef<HTMLTextAreaElement>(null);
   function start(e: PointerEvent<HTMLCanvasElement>) {
     if (viewport.down(e)) return;
-    if (!canDraw || drag.current || e.button !== 0) return;
+    if (e.pointerType === "touch") touchSelection.current = index;
+    if (
+      !base ||
+      loading ||
+      drag.current ||
+      e.button !== 0 ||
+      (!canDraw && mode !== "move")
+    )
+      return;
     e.currentTarget.setPointerCapture(e.pointerId);
     const p = pos(e);
     const rect = e.currentTarget.getBoundingClientRect();
-    const hit = handlesRef.current.find(
-      (h) =>
-        Math.hypot((p.x - h.x) * rect.width, (p.y - h.y) * rect.height) <
-        (e.pointerType === "touch" ? 15 : 10),
-    );
+    const hit =
+      canDraw && mode === "move"
+        ? handlesRef.current.find(
+            (h) =>
+              Math.hypot((p.x - h.x) * rect.width, (p.y - h.y) * rect.height) <
+              (e.pointerType === "touch" ? 15 : 10),
+          )
+        : undefined;
+    const target =
+      mode === "move" && !hit
+        ? pickLayer(
+            e.currentTarget,
+            stack,
+            assets.current,
+            p,
+            e.pointerType === "touch",
+          )
+        : index;
+    if (target !== index) {
+      set({ stack, index: target });
+      check([]);
+      last.current.field = "";
+    }
+    if (
+      mode === "move" &&
+      (!target || stack.some((l) => l.locked && linked(l, stack[target])))
+    )
+      return;
     drag.current = {
+      target,
       handle: hit?.kind,
       id: e.pointerId,
       start: p,
-      initial: selected,
+      initial: stack[target],
       path:
         mode === "move"
           ? undefined
@@ -366,6 +404,14 @@ export function LayerPanel({
     const g = drag.current;
     if (!g || g.id !== e.pointerId) return;
     const p = pos(e);
+    if (!g.path && Math.hypot(p.x - g.start.x, p.y - g.start.y) < 0.002) {
+      if (done) {
+        guide.current = [false, false];
+        drag.current = undefined;
+      }
+      schedule(stack);
+      return;
+    }
     let l = g.initial;
     if (g.path) {
       g.path.points.push(local(p));
@@ -416,11 +462,14 @@ export function LayerPanel({
         y: align(l.y + p.y - g.start.y, rect.height, 1),
       };
     }
+    const next = g.path
+      ? replace(l)
+      : transform(stack, g.target, l, base!.width, base!.height);
     if (done) {
       guide.current = [false, false];
       drag.current = undefined;
-      commit(replace(l));
-    } else schedule(replace(l));
+      commit(next, g.target);
+    } else schedule(next);
   }
   const project = {
     file,
@@ -545,11 +594,20 @@ export function LayerPanel({
           style={{
             touchAction: "none",
             transform: viewport.transform,
-            cursor: !canDraw
-              ? "default"
-              : mode === "move"
-                ? "move"
-                : "crosshair",
+            cursor:
+              mode === "move" && stack.length > 1
+                ? "pointer"
+                : !canDraw
+                  ? "default"
+                  : mode === "move"
+                    ? "move"
+                    : "crosshair",
+          }}
+          onDoubleClick={() => {
+            if (mode === "move" && selected.kind === "text" && !locked) {
+              textBox.current?.focus();
+              textBox.current?.select();
+            }
           }}
           onPointerDown={start}
           onPointerMove={(e) => {
@@ -631,8 +689,8 @@ export function LayerPanel({
               : index
                 ? linkedLock
                   ? "묶은 레이어의 잠금을 먼저 풀어 주세요."
-                  : "모서리는 크기, 주황색 손잡이는 각도를 조절해요."
-                : "위에서 레이어를 추가하거나 원본에 마스크를 그리세요."}
+                  : "대상을 끌어 옮기고 모서리로 크기, 주황색 손잡이로 각도를 조절하세요."
+                : "사진 위 대상을 눌러 선택하세요. 글자는 두 번 눌러 수정해요."}
       </small>
       <Properties>
         <div className="ly ly-inspector">
@@ -640,6 +698,7 @@ export function LayerPanel({
             {selected.kind === "text" && (
               <>
                 <textarea
+                  ref={textBox}
                   rows={2}
                   aria-label="텍스트 내용"
                   value={selected.text}

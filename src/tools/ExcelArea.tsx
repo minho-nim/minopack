@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useRef, useEffect, useState } from "react";
 import type { grid } from "./table";
 import { bounds } from "./pages.mjs";
 type Cell = { x: number; y: number };
@@ -15,8 +15,14 @@ export function ExcelArea({
 }) {
   const [data, set] = useState<Awaited<ReturnType<typeof grid>>>();
   const [error, fail] = useState("");
+  const drag = useRef<{ id: number; from: Cell } | null>(null);
+  const moved = useRef(false);
   const [start, anchor] = useState<Cell>(),
     [end, finish] = useState<Cell>();
+  useEffect(() => {
+    anchor(undefined);
+    finish(undefined);
+  }, [area]);
   useEffect(() => {
     let live = true;
     import("./table")
@@ -55,7 +61,7 @@ export function ExcelArea({
       <p role="status">
         {start && !end
           ? "끝 셀을 선택하세요."
-          : "첫 셀과 끝 셀을 차례로 선택하세요."}
+          : "첫 셀과 끝 셀을 누르거나 마우스로 드래그하세요."}
       </p>
       <div className="mp-cells">
         <table aria-label={sheet}>
@@ -87,7 +93,92 @@ export function ExcelArea({
                           n >= rect.top &&
                           n <= rect.bottom
                         }
-                        onClick={() => {
+                        data-col={x}
+                        data-row={n}
+                        onPointerDown={(e) => {
+                          moved.current = false;
+                          if (e.pointerType === "touch" || e.button !== 0)
+                            return;
+                          drag.current = {
+                            id: e.pointerId,
+                            from: e.shiftKey && start ? start : { x, y: n },
+                          };
+                          e.currentTarget.setPointerCapture(e.pointerId);
+                        }}
+                        onPointerMove={(e) => {
+                          const g = drag.current;
+                          if (!g || g.id !== e.pointerId) return;
+                          const cell = document
+                            .elementFromPoint(e.clientX, e.clientY)
+                            ?.closest<HTMLElement>("[data-col][data-row]");
+                          if (!cell) return;
+                          const to = {
+                            x: Number(cell.dataset.col),
+                            y: Number(cell.dataset.row),
+                          };
+                          if (!moved.current && to.x === x && to.y === n)
+                            return;
+                          moved.current = true;
+                          anchor(g.from);
+                          finish(to);
+                        }}
+                        onLostPointerCapture={() => {
+                          drag.current = null;
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Escape") {
+                            anchor(undefined);
+                            finish(undefined);
+                            return;
+                          }
+                          if (
+                            ![
+                              "ArrowLeft",
+                              "ArrowRight",
+                              "ArrowUp",
+                              "ArrowDown",
+                            ].includes(e.key)
+                          )
+                            return;
+                          e.preventDefault();
+                          const colIndex =
+                            i +
+                            Number(e.key === "ArrowRight") -
+                            Number(e.key === "ArrowLeft");
+                          const rowIndex =
+                            data.rows.findIndex((row) => row.n === n) +
+                            Number(e.key === "ArrowDown") -
+                            Number(e.key === "ArrowUp");
+                          const dest = data.columns[colIndex],
+                            line = data.rows[rowIndex];
+                          if (!dest || !line) return;
+                          const point = {
+                            x: dest.charCodeAt(0) - 64,
+                            y: line.n,
+                          };
+                          if (e.shiftKey) {
+                            anchor(start ?? { x, y: n });
+                            finish(point);
+                          } else {
+                            anchor(point);
+                            finish(undefined);
+                          }
+                          e.currentTarget
+                            .closest("table")
+                            ?.querySelector<HTMLButtonElement>(
+                              `[data-col="${point.x}"][data-row="${point.y}"]`,
+                            )
+                            ?.focus();
+                        }}
+                        onClick={(e) => {
+                          if (moved.current && e.detail) {
+                            moved.current = false;
+                            return;
+                          }
+                          if (e.shiftKey && start) {
+                            finish({ x, y: n });
+                            return;
+                          }
                           if (!start || end) {
                             anchor({ x, y: n });
                             finish(undefined);

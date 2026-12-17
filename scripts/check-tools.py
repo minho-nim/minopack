@@ -65,9 +65,9 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     assert [p.rect.width for p in fitz.open(convert("selection.pdf"))]==[595,842]
     shot("ranges")
     visit("split",merged)
-    q.locator("input[type=text]").fill("7")
+    q.locator(".mp-settings input[type=text]").fill("7")
     q.locator("[role=alert]").wait_for()
-    q.locator("input[type=text]").fill("2-3")
+    q.locator(".mp-settings input[type=text]").fill("2-3")
     assert len(fitz.open(convert("split.pdf")))==2
     q.get_by_label("한 쪽씩 나눠").check()
     with zipfile.ZipFile(convert("pages.zip")) as z:

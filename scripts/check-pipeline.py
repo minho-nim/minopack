@@ -71,7 +71,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     book.active["C2"].number_format="0%"
     book.save(root/"test.xlsx")
     files(root/"test.xlsx")
-    q.locator("input[type=text]").fill("B1:C2")
+    q.locator(".mp-settings input[type=text]").fill("B1:C2")
     q.get_by_label("용지 방향").select_option("landscape")
     q.get_by_label("여백").select_option("20")
     out=fitz.open(result())
