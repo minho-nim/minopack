@@ -1,3 +1,13 @@
+import {
+  toLocal,
+  linked,
+  handles,
+  transform,
+  fonts,
+  type Handle,
+} from "./transforms";
+import { saveProject } from "./project";
+import { Copy, GripVertical, Group, Ungroup, FolderDown } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import {
   ArrowDown,
@@ -38,13 +48,20 @@ const tools = [
   ["brush", Brush],
 ] as const;
 type Snapshot = { stack: Layer[]; index: number };
-type Gesture = { id: number; start: Point; initial: Layer; path?: Stroke };
+type Gesture = {
+  handle?: "scale" | "rotate";
+  id: number;
+  start: Point;
+  initial: Layer;
+  path?: Stroke;
+};
 export function LayerPanel({
   file,
   mark,
   effects,
   width,
   opaque,
+  output,
   finish,
 }: {
   file: File;
@@ -52,6 +69,7 @@ export function LayerPanel({
   effects: Effects;
   width: number;
   opaque: boolean;
+  output: { quality: number; format: string; targetKB: number };
   finish: (stack?: Layer[]) => void;
 }) {
   const initial = mark?.layers ?? [layer("base")];
@@ -75,6 +93,12 @@ export function LayerPanel({
   const drag = useRef<Gesture | undefined>(undefined),
     picker = useRef<HTMLInputElement>(null);
   const last = useRef({ field: "", time: 0 });
+  const [snap, snapTo] = useState(true);
+  const [checked, check] = useState<number[]>([]);
+  const guide = useRef([false, false]),
+    handlesRef = useRef<Handle[]>([]);
+  const [drop, setDrop] = useState(-1);
+  const linkedLock = stack.some((l) => linked(l, selected) && l.locked);
   const locked = selected.locked || !selected.visible;
   useEffect(() => {
     const controller = new AbortController();
@@ -164,6 +188,10 @@ export function LayerPanel({
     ctx.clearRect(0, 0, target.width, target.height);
     ctx.drawImage(base, 0, 0);
     composite(target, layers, assets.current, opaque, scratch);
+    handlesRef.current =
+      mode === "move" && index > 0 && !locked
+        ? handles(target, layers[index], assets.current, guide.current)
+        : [];
   }
   const frame = useRef(0);
   function schedule(layers: Layer[]) {
@@ -172,8 +200,13 @@ export function LayerPanel({
   }
   useEffect(() => {
     schedule(stack);
-    return () => cancelAnimationFrame(frame.current);
-  }, [stack, base, loading, opaque]);
+    const observer = new ResizeObserver(() => schedule(stack));
+    if (canvas.current) observer.observe(canvas.current);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame.current);
+    };
+  }, [stack, base, loading, opaque, index, mode]);
   function commit(next: Layer[], i = index, field = "") {
     const now = performance.now();
     if (
@@ -186,17 +219,26 @@ export function LayerPanel({
     }
     last.current = { field, time: now };
     future.current = [];
+    check([]);
     set({ stack: next, index: i });
   }
   function step(from: Snapshot[], to: Snapshot[]) {
     const next = from.pop();
     if (!next) return;
     to.push(state);
+    check([]);
     set(next);
     select("move");
     last.current.field = "";
   }
   function replace(l: Layer) {
+    if (
+      l.angle !== selected.angle ||
+      l.scale !== selected.scale ||
+      l.x !== selected.x ||
+      l.y !== selected.y
+    )
+      return transform(stack, index, l, base?.width ?? 1, base?.height ?? 1);
     return stack.map((item, i) => (i === index ? l : item));
   }
   function patch(change: Partial<Layer>, field = "") {
@@ -252,18 +294,53 @@ export function LayerPanel({
     };
   }
   function local(p: Point) {
-    return {
-      x: 0.5 + ((p.x - 0.5 - selected.x) * 100) / selected.scale,
-      y: 0.5 + ((p.y - 0.5 - selected.y) * 100) / selected.scale,
-    };
+    return toLocal(p, selected, base!.width, base!.height);
   }
   const canDraw =
-    !locked && !!base && !loading && (index !== 0 || mode === "mask");
+    !locked &&
+    !!base &&
+    !loading &&
+    (index !== 0 || mode === "mask") &&
+    !(linkedLock && mode === "move");
+  function moveRow(from: number, to: number) {
+    if (!from || !to || from === to || stack[from].locked) return;
+    const next = stack.slice();
+    next.splice(to, 0, ...next.splice(from, 1));
+    commit(next, to);
+    select("move");
+  }
+  function rowAt(x: number, y: number) {
+    return Number(
+      document.elementFromPoint(x, y)?.closest<HTMLElement>(".ly-row")?.dataset
+        .index ?? -1,
+    );
+  }
+  function group() {
+    const members = [...new Set([index, ...checked])].filter((i) => i > 0);
+    const id = selected.group
+      ? undefined
+      : Math.max(0, ...stack.map((l) => l.group ?? 0)) + 1;
+    commit(
+      stack.map((l, i) =>
+        (selected.group ? linked(l, selected) : members.includes(i))
+          ? { ...l, group: id }
+          : l,
+      ),
+    );
+    select("move");
+  }
   function start(e: PointerEvent<HTMLCanvasElement>) {
     if (!canDraw || drag.current || e.button !== 0) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     const p = pos(e);
+    const rect = e.currentTarget.getBoundingClientRect();
+    const hit = handlesRef.current.find(
+      (h) =>
+        Math.hypot((p.x - h.x) * rect.width, (p.y - h.y) * rect.height) <
+        (e.pointerType === "touch" ? 15 : 10),
+    );
     drag.current = {
+      handle: hit?.kind,
       id: e.pointerId,
       start: p,
       initial: selected,
@@ -286,15 +363,53 @@ export function LayerPanel({
       g.path.points.push(local(p));
       const key = mode === "mask" ? "mask" : "lines";
       l = { ...l, [key]: [...l[key], g.path] };
+    } else if (g.handle) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const relative = (pt: Point) => [
+        (pt.x - 0.5 - l.x) * rect.width,
+        (pt.y - 0.5 - l.y) * rect.height,
+      ];
+      const [x, y] = relative(p),
+        [u, v] = relative(g.start);
+      if (g.handle === "rotate") {
+        let angle =
+          (((l.angle ?? 0) +
+            Math.round(
+              ((Math.atan2(y, x) - Math.atan2(v, u)) * 180) / Math.PI,
+            ) +
+            540) %
+            360) -
+          180;
+        if (snap && Math.abs(angle - Math.round(angle / 45) * 45) < 4)
+          angle = Math.round(angle / 45) * 45;
+        l = { ...l, angle };
+      } else
+        l = {
+          ...l,
+          scale: Math.max(
+            10,
+            Math.min(
+              300,
+              Math.round(
+                (l.scale * Math.hypot(x, y)) / Math.max(1, Math.hypot(u, v)),
+              ),
+            ),
+          ),
+        };
     } else {
-      const clamp = (v: number) => Math.max(-0.5, Math.min(0.5, v));
+      const rect = e.currentTarget.getBoundingClientRect();
+      const align = (n: number, px: number, j: number) => {
+        guide.current[j] = snap && Math.abs(n * px) < 7;
+        return guide.current[j] ? 0 : Math.max(-0.5, Math.min(0.5, n));
+      };
       l = {
         ...l,
-        x: clamp(l.x + p.x - g.start.x),
-        y: clamp(l.y + p.y - g.start.y),
+        x: align(l.x + p.x - g.start.x, rect.width, 0),
+        y: align(l.y + p.y - g.start.y, rect.height, 1),
       };
     }
     if (done) {
+      guide.current = [false, false];
       drag.current = undefined;
       commit(replace(l));
     } else schedule(replace(l));
@@ -367,6 +482,7 @@ export function LayerPanel({
           onPointerUp={(e) => move(e, true)}
           onLostPointerCapture={() => {
             if (drag.current) {
+              guide.current = [false, false];
               drag.current = undefined;
               schedule(stack);
             }
@@ -427,21 +543,66 @@ export function LayerPanel({
             : mode === "ink"
               ? "사진 위에 손가락이나 마우스로 그리세요."
               : index
-                ? "사진 위에서 끌어 위치를 옮기세요."
+                ? linkedLock
+                  ? "묶은 레이어의 잠금을 먼저 풀어 주세요."
+                  : "모서리는 크기, 주황색 손잡이는 각도를 조절해요."
                 : "위에서 레이어를 추가하거나 원본에 마스크를 그리세요."}
       </small>
       <Properties>
         <div className="ly ly-inspector">
           <div className="ly-properties">
             {selected.kind === "text" && (
-              <input
-                aria-label="텍스트 내용"
-                type="text"
-                value={selected.text}
-                maxLength={120}
-                disabled={locked}
-                onChange={(e) => patch({ text: e.target.value }, "text")}
-              />
+              <>
+                <textarea
+                  rows={2}
+                  aria-label="텍스트 내용"
+                  value={selected.text}
+                  maxLength={120}
+                  disabled={locked}
+                  onChange={(e) => patch({ text: e.target.value }, "text")}
+                />
+                <div className="ly-type">
+                  <select
+                    aria-label="글꼴"
+                    value={selected.font ?? "sans-serif"}
+                    disabled={locked}
+                    onChange={(e) =>
+                      patch({ font: e.target.value as Layer["font"] })
+                    }
+                  >
+                    {fonts.map((f, i) => (
+                      <option key={f} value={f}>
+                        {["고딕", "명조", "고정폭"][i]}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="텍스트 정렬"
+                    value={selected.align ?? "center"}
+                    disabled={locked}
+                    onChange={(e) =>
+                      patch({ align: e.target.value as Layer["align"] })
+                    }
+                  >
+                    <option value="left">왼쪽</option>
+                    <option value="center">가운데</option>
+                    <option value="right">오른쪽</option>
+                  </select>
+                  {(["bold", "outline", "shadow"] as const).map((k, i) => {
+                    const active = selected[k] ?? k === "bold";
+                    return (
+                      <button
+                        key={k}
+                        disabled={locked}
+                        aria-pressed={active}
+                        onClick={() => patch({ [k]: !active })}
+                      >
+                        {["굵게", "외곽선", "그림자"][i]}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
             )}
             {!["photo", "base"].includes(selected.kind) && mode !== "mask" && (
               <input
@@ -475,7 +636,7 @@ export function LayerPanel({
                   <input
                     aria-label="레이어 크기"
                     type="range"
-                    disabled={locked}
+                    disabled={locked || linkedLock}
                     min={10}
                     max={300}
                     value={selected.scale}
@@ -498,6 +659,26 @@ export function LayerPanel({
               />
               {selected.alpha}%
             </label>
+            {index > 0 && mode === "move" && (
+              <>
+                <label>
+                  회전
+                  <input
+                    type="range"
+                    aria-label="레이어 회전"
+                    min="-180"
+                    max="180"
+                    value={Math.round(selected.angle ?? 0)}
+                    disabled={locked || linkedLock}
+                    onChange={(e) => patch({ angle: +e.target.value }, "angle")}
+                  />
+                  {Math.round(selected.angle ?? 0)}°
+                </label>
+                <button aria-pressed={snap} onClick={() => snapTo(!snap)}>
+                  중앙 맞춤 {snap ? "켬" : "끔"}
+                </button>
+              </>
+            )}
             {!!selected.mask.length && (
               <button disabled={locked} onClick={() => patch({ mask: [] })}>
                 마스크 지우기
@@ -507,6 +688,24 @@ export function LayerPanel({
           <div className="ly-list">
             <div className="ly-heading">
               <strong>레이어 · {stack.length}</strong>
+              <button
+                aria-label="레이어 복제"
+                title="복제"
+                disabled={full || !index || selected.locked}
+                onClick={() => {
+                  const next = stack.slice();
+                  next.splice(index + 1, 0, {
+                    ...selected,
+                    group: undefined,
+                    x: selected.x + 0.035,
+                    y: selected.y + 0.035,
+                  });
+                  commit(next, index + 1);
+                  select("move");
+                }}
+              >
+                <Copy />
+              </button>
               <button
                 aria-label="레이어 위로"
                 disabled={
@@ -538,6 +737,35 @@ export function LayerPanel({
                 <Trash2 />
               </button>
             </div>
+            {stack.length > 2 && (
+              <div className="ly-group">
+                <small>
+                  {selected.group
+                    ? "그룹 " + selected.group + " · 함께 이동·회전"
+                    : "묶을 레이어를 선택하세요"}
+                </small>
+                <button
+                  disabled={
+                    !index ||
+                    selected.locked ||
+                    (!selected.group && !checked.some((i) => i !== index))
+                  }
+                  onClick={group}
+                >
+                  {selected.group ? (
+                    <>
+                      <Ungroup />
+                      풀기
+                    </>
+                  ) : (
+                    <>
+                      <Group />
+                      묶기
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
             {stack
               .map((l, i) => {
                 const name =
@@ -545,7 +773,57 @@ export function LayerPanel({
                     ? l.text || "빈 텍스트"
                     : l.file?.name || labels[l.kind];
                 return (
-                  <div key={i} className="ly-row" data-selected={index === i}>
+                  <div
+                    key={i}
+                    className="ly-row"
+                    data-index={i}
+                    data-drop={drop === i}
+                    data-selected={index === i}
+                    data-linked={linked(selected, l)}
+                  >
+                    {i > 0 && (
+                      <>
+                        <button
+                          aria-label={name + " 순서 끌기"}
+                          className="ly-grab"
+                          disabled={l.locked}
+                          onPointerDown={(e) =>
+                            e.currentTarget.setPointerCapture(e.pointerId)
+                          }
+                          onPointerMove={(e) => {
+                            if (e.currentTarget.hasPointerCapture(e.pointerId))
+                              setDrop(rowAt(e.clientX, e.clientY));
+                          }}
+                          onPointerUp={(e) => {
+                            const target = rowAt(e.clientX, e.clientY);
+                            if (target > 0 && i !== target) moveRow(i, target);
+                            setDrop(-1);
+                          }}
+                          onPointerCancel={() => setDrop(-1)}
+                        >
+                          <GripVertical />
+                        </button>
+                        {stack.length > 2 && (
+                          <input
+                            type="checkbox"
+                            aria-label={name + " 그룹 선택"}
+                            disabled={!!l.group || l.locked}
+                            checked={checked.includes(i) || linked(l, selected)}
+                            onChange={(e) => {
+                              check(
+                                e.target.checked
+                                  ? [...checked, i]
+                                  : checked.filter((n) => n !== i),
+                              );
+                              if (e.target.checked && !index) {
+                                set({ ...state, index: i });
+                                select("move");
+                              }
+                            }}
+                          />
+                        )}
+                      </>
+                    )}
                     <button
                       aria-label={name + (l.visible ? " 숨기기" : " 표시")}
                       onClick={() =>
@@ -591,8 +869,33 @@ export function LayerPanel({
           </div>
         </div>
       </Properties>
+      <small className="ly-warning">
+        .mino에는 원본과 가린 부분도 들어가요. 공유할 때는 적용 후 이미지로
+        저장하세요.
+      </small>
       <div className="mp-tone-row">
         <button onClick={() => finish()}>취소</button>
+        <button
+          disabled={!base || loading}
+          onClick={() => {
+            try {
+              saveProject({
+                file,
+                mark: { ...mark, layers: stack },
+                effects,
+                width,
+                ...output,
+              });
+              warn("");
+            } catch {
+              warn(
+                "프로젝트를 저장하지 못했어요. 크기와 편집 내용을 확인하세요.",
+              );
+            }
+          }}
+        >
+          <FolderDown /> 프로젝트 저장
+        </button>
         <button disabled={!base || loading} onClick={() => finish(stack)}>
           적용
         </button>

@@ -168,12 +168,6 @@
   .ly-properties {
     gap: 4px 8px;
   }
-  .ly .mp-tone-row {
-    position: sticky;
-    bottom: 0;
-    background: var(--paper);
-    z-index: 2;
-  }
 }
 @media (max-width: 395px) {
   .mp-tools .mp-studio .mp-editbar {
@@ -201,4 +195,92 @@
 .mp-tools .mp-work:has(.mp-inspector .ly) .mp-source {
   position: sticky;
   top: 8px;
+}
+.ly-type,
+.ly-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+}
+.mp-tools .ly-properties .ly-type select {
+  margin: 0;
+  min-width: 0;
+  width: 0;
+  flex: 1;
+  font-size: 13px;
+  min-height: 44px;
+  padding: 0 4px;
+}
+.mp-tools .ly .ly-type button,
+.mp-tools .ly .ly-row button,
+.mp-tools .ly .ly-heading button {
+  padding: 0 4px;
+}
+.mp-tools .ly .ly-properties textarea {
+  height: 64px;
+  min-height: 56px;
+  margin: 0;
+  padding: 8px;
+  line-height: 1.35;
+}
+.ly-properties button[aria-pressed="true"],
+.ly-row[data-linked="true"] {
+  background: var(--mat);
+}
+.ly-group {
+  justify-content: space-between;
+  border-block: 1px solid var(--line);
+}
+.ly-group small {
+  font-size: 12px;
+}
+.ly-row {
+  gap: 1px;
+}
+.ly-grab {
+  touch-action: none;
+  cursor: grab;
+  color: var(--muted);
+}
+.ly-row[data-drop="true"] {
+  box-shadow: inset 0 -3px #258e94;
+}
+.mp-tools .ly-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin: 0 4px;
+}
+.ly-warning {
+  display: block;
+  margin: 14px 0 2px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.mp-tools .ly .mp-tone-row button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  padding-inline: 12px;
+}
+.ly-canvas {
+  overflow: hidden;
+}
+@media (max-width: 370px), (min-width: 1000px) and (max-width: 1160px) {
+  .mp-tools .ly .ly-heading button,
+  .mp-tools .ly .ly-row .ly-grab {
+    min-width: 34px;
+  }
+  .ly-type {
+    flex-wrap: wrap;
+  }
+  .mp-tools .ly .ly-type select {
+    flex: 1 1 40%;
+  }
+  .ly-name small {
+    display: none;
+  }
 }

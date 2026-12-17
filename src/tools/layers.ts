@@ -1,3 +1,4 @@
+import { fontString, radians, fonts } from "./transforms";
 import { surface, type Surface, type Context } from "./surface";
 import type { Point } from "./photo";
 
@@ -5,6 +6,13 @@ export type Kind = "base" | "photo" | "text" | "rect" | "ellipse" | "brush";
 export type Stroke = { points: Point[]; width: number; color: string };
 export type Layer = {
   kind: Kind;
+  angle?: number;
+  group?: number;
+  font?: (typeof fonts)[number];
+  bold?: boolean;
+  align?: "left" | "center" | "right";
+  outline?: boolean;
+  shadow?: boolean;
   x: number;
   y: number;
   scale: number;
@@ -59,16 +67,40 @@ function draw(
 ) {
   const unit = Math.min(w, h);
   ctx.translate((0.5 + l.x) * w, (0.5 + l.y) * h);
+  ctx.rotate(radians(l));
   ctx.scale(l.scale / 100, l.scale / 100);
   ctx.translate(-w / 2, -h / 2);
   ctx.fillStyle = l.color;
   switch (l.kind) {
-    case "text":
-      ctx.font = "700 " + unit * 0.105 + "px sans-serif";
-      ctx.textAlign = "center";
+    case "text": {
+      ctx.save();
+      ctx.font = fontString(l, unit);
+      ctx.textAlign = l.align ?? "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(l.text, w / 2, h / 2, w * 0.94);
+      const lines = l.text.split("\n");
+      const width = Math.min(
+        0.94 * w,
+        Math.max(...lines.map((t) => ctx.measureText(t).width)),
+      );
+      const x =
+        w / 2 +
+        (l.align === "left" ? -width / 2 : l.align === "right" ? width / 2 : 0);
+      if (l.shadow) {
+        ctx.shadowColor = "#05111ecc";
+        ctx.shadowBlur = unit * 0.012;
+        ctx.shadowOffsetY = unit * 0.008;
+      }
+      ctx.strokeStyle = "#132631";
+      ctx.lineWidth = unit * 0.008;
+      ctx.lineJoin = "round";
+      lines.forEach((line, i) => {
+        const y = h / 2 + (i - (lines.length - 1) / 2) * unit * 0.126;
+        if (l.outline) ctx.strokeText(line, x, y, w * 0.94);
+        ctx.fillText(line, x, y, w * 0.94);
+      });
+      ctx.restore();
       break;
+    }
     case "photo": {
       const img = l.file && images.get(l.file);
       if (img) {

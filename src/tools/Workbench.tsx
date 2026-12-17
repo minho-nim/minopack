@@ -1,3 +1,4 @@
+import { openProject } from "./project";
 import { paused, forget } from "./drafts";
 import { ExcelArea } from "./ExcelArea";
 import { LayerPanel } from "./LayerPanel";
@@ -293,7 +294,45 @@ export function Workbench({
       configure((o) => ({ ...o, sheet: "", area: "" }));
     }
   }
+  const projectPick = useRef<HTMLInputElement>(null);
+  const [opening, setOpening] = useState(false);
+  async function restoreProject(input: File) {
+    if (
+      opening ||
+      (!demo &&
+        files.length &&
+        !confirm("현재 사진 목록을 프로젝트로 교체할까요?"))
+    )
+      return;
+    setOpening(true);
+    try {
+      const p = await openProject(input);
+      change([p.file]);
+      isDemo(false);
+      offer(undefined);
+      mark(new Map([[p.file, p.mark]]));
+      setEffects(p.effects);
+      choose(p.format);
+      tune(p.quality);
+      resize(p.width ? String(p.width) : "");
+      setTarget(p.targetKB);
+      bundle(false);
+      changeView("레이어");
+    } catch {
+      warn(
+        "프로젝트를 열 수 없어요. 미노팩에서 저장한 .mino 파일을 확인하세요.",
+      );
+    } finally {
+      setOpening(false);
+    }
+  }
   function load(items: File[]) {
+    if (pic && items.some((f) => /\.mino$/i.test(f.name))) {
+      if (items.length !== 1)
+        return warn("프로젝트는 한 번에 하나만 열 수 있어요.");
+      void restoreProject(items[0]);
+      return;
+    }
     if (!items.length) return;
     const next = multi && !demo ? [...files, ...items] : items;
     if (!multi && items.length > 1) return warn("파일 한 개만 선택해 주세요.");
@@ -485,6 +524,7 @@ export function Workbench({
             effects={effects}
             width={validWidth ? Number(width) : 0}
             opaque={format === "jpeg"}
+            output={{ quality, format, targetKB }}
             finish={(layers) => {
               if (layers)
                 mark(
@@ -687,7 +727,8 @@ export function Workbench({
             <input
               type="file"
               multiple={multi}
-              accept={accept}
+              disabled={opening}
+              accept={pic ? accept + ",.mino" : accept}
               onChange={(e) => {
                 load(Array.from(e.target.files ?? []));
                 e.target.value = "";
@@ -715,6 +756,27 @@ export function Workbench({
               {multi ? "30개 · 합계 " : ""}최대 50MB
             </small>
           </label>
+          {pic && !files.length && (
+            <>
+              <input
+                hidden
+                ref={projectPick}
+                type="file"
+                accept=".mino"
+                onChange={(e) => {
+                  load(Array.from(e.target.files ?? []));
+                  e.target.value = "";
+                }}
+              />
+              <button
+                className="mp-action"
+                disabled={opening}
+                onClick={() => projectPick.current?.click()}
+              >
+                {opening ? "여는 중…" : "프로젝트 열기 (.mino)"}
+              </button>
+            </>
+          )}
           {pic && !files.length && (
             <button
               type="button"
