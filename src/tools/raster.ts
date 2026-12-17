@@ -23,7 +23,8 @@ export async function raster(job: Job, signal?: AbortSignal) {
   let area: Surface | undefined;
   try {
     signal?.throwIfAborted();
-    if (mark?.mask || mark?.crop || mark?.corners) area = marked(bitmap, mark);
+    if (mark?.adjust || mark?.mask || mark?.crop || mark?.corners)
+      area = marked(bitmap, mark);
     const input = area ?? bitmap;
     const ratio =
       effects.turn % 180

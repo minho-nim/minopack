@@ -17,7 +17,7 @@ with sync_playwright() as p:
         q.get_by_role("button",name=label,exact=True).click()
     q.goto(base+'#/tools')
     q.locator('.mp-gallery a').first.wait_for()
-    assert q.locator('.mp-gallery a').count()==9
+    assert q.locator('.mp-gallery a').count()==13
     q.evaluate('document.fonts.ready')
     shot('home')
     q.set_viewport_size({'width':400,'height':844})

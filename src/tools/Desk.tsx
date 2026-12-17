@@ -1,3 +1,4 @@
+import { SaveItem } from "./Archive";
 import { useState, useRef, useEffect } from "react";
 import {
   History,
@@ -143,6 +144,15 @@ function FileShelf({
   }
   return (
     <>
+      <SaveItem
+        mode={mode}
+        disabled={locked || !edits.active || !drafts.has(mode)}
+        file={
+          results.find(
+            (f) => f.type.startsWith("image/") || f.type === "application/pdf",
+          ) ?? sources[0]
+        }
+      />
       <div className="desk-copy">
         <strong>작업본</strong>
         <button
@@ -171,7 +181,7 @@ function FileShelf({
       <small>
         {!edits.active
           ? "내 파일을 열거나 내용을 입력하면 작업본을 보관할 수 있어요."
-          : "도구마다 편집 상태 하나를 보관해요. 비우기를 누르면 작업본도 삭제돼요."}
+          : "이 작업본은 다시 보관하면 교체돼요. 비우기를 눌러도 이름을 붙여 보관함에 추가한 작업은 남아요."}
       </small>
       {entries.map(({ file, group }, i) => (
         <div className="desk-entry" key={i}>

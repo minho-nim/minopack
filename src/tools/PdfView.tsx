@@ -7,6 +7,7 @@ import { pages } from "./pages.mjs";
 
 type Edit = {
   writing: boolean;
+  replace: (file: File, range: string) => void;
   notes: Notes;
   annotate: (v: Notes) => void;
   range: string;
@@ -95,6 +96,10 @@ export function PdfView({
   const [zoom, magnify] = useState(false);
   const drag = useRef<number | null>(null);
   const [hover, over] = useState<number>();
+  const after = useRef(0);
+  const input = useRef<HTMLInputElement>(null);
+  const [adding, working] = useState(false),
+    [issue, fail] = useState("");
   const [pos, focus] = useState(0);
   const [error, warn] = useState(false);
   useEffect(() => {
@@ -103,7 +108,8 @@ export function PdfView({
     set(undefined);
     setDirection("");
     warn(false);
-    focus(0);
+    focus(after.current);
+    after.current = 0;
     async function read() {
       const pdf = await import("pdfjs-dist/legacy/build/pdf.mjs");
       pdf.GlobalWorkerOptions.workerSrc = new URL(
@@ -171,6 +177,43 @@ export function PdfView({
     } else anchor.current = i;
     focus(i);
   }
+  async function insert(other?: File) {
+    if (!edit || adding) return;
+    working(true);
+    fail("");
+    try {
+      if (file.size + (other?.size || 0) > 50 * 1024 * 1024) throw Error();
+      const { PDFDocument } = await import("pdf-lib");
+      const base = await PDFDocument.load(await file.arrayBuffer());
+      const count = base.getPageCount();
+      if (other) {
+        const source = await PDFDocument.load(await other.arrayBuffer());
+        if (source.getPageCount() + count > 500) throw Error();
+        for (const p of await base.copyPages(source, source.getPageIndices()))
+          base.addPage(p);
+      } else {
+        const p = base.getPage(n);
+        const flip = (p.getRotation().angle + (edit.angles[n] || 0)) % 180;
+        base.addPage(
+          flip ? [p.getHeight(), p.getWidth()] : [p.getWidth(), p.getHeight()],
+        );
+      }
+      const next = order.slice();
+      next.splice(cursor + 1, 0, ...base.getPageIndices().slice(count));
+      const result = new File([new Uint8Array(await base.save())], file.name, {
+        type: "application/pdf",
+      });
+      if (!input.current) return;
+      after.current = cursor + 1;
+      edit.replace(result, next.map((i) => i + 1).join(", "));
+    } catch {
+      fail(
+        "삽입할 수 없어요. 암호가 없는 PDF로 합계 50MB, 500쪽 이내인지 확인하세요.",
+      );
+    } finally {
+      working(false);
+    }
+  }
   function move(delta: number, from = cursor) {
     const next = order.slice();
     next.splice(from + delta, 0, ...next.splice(from, 1));
@@ -219,6 +262,29 @@ export function PdfView({
         />
       ) : edit ? (
         <>
+          <div className="fine-tools">
+            <small>현재 쪽 뒤에</small>
+            <button disabled={adding} onClick={() => insert()}>
+              빈 쪽 삽입
+            </button>
+            <button disabled={adding} onClick={() => input.current?.click()}>
+              PDF 삽입
+            </button>
+            <input
+              hidden
+              aria-label="삽입할 PDF"
+              ref={input}
+              type="file"
+              accept=".pdf"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void insert(f);
+                e.target.value = "";
+              }}
+            />
+            {adding && <small role="status">삽입 중…</small>}
+            {issue && <small role="alert">{issue}</small>}
+          </div>
           <div className="page-tools">
             <button
               aria-pressed={many}

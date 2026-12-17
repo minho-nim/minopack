@@ -1,14 +1,16 @@
+import { Cabinet } from "./Archive";
 import { shortcuts } from "./shortcuts";
 import { drafts, forget, useDesk } from "./drafts";
 import { useState, useRef, useEffect } from "react";
 import { Plus, Eye, Search, X, Star, History } from "lucide-react";
 import { apps } from "../data";
 import { matchesApp } from "../appSearch.mjs";
-import { ToolIcon, toolsByMode } from "./ToolIcon";
+import { ActionIcon, ToolIcon, toolsByMode } from "./ToolIcon";
 
 const sections = [
   ["사진과 문서", ["image", "cutout", "ocr", "photos", "xlsx-to-pdf"]],
-  ["PDF", ["merge", "split"]],
+  ["PDF", ["merge", "split", "scan"]],
+  ["파일과 데이터", ["zip", "csv", "json"]],
   ["기타 도구", ["qr", "text"]],
 ] as const;
 type KitActions = {
@@ -64,7 +66,7 @@ export function ToolHome({
   dark: boolean;
   getKit: () => { pinned: string[]; recent: string[] };
   pin: (id: string, active: boolean) => string[];
-  resume: (key: string) => void;
+  resume: (key: string, route?: string) => void;
 }) {
   const { on } = useDesk();
   const [kit] = useState(getKit);
@@ -112,6 +114,7 @@ export function ToolHome({
           )}
         </label>
       </div>
+      {!query && <Cabinet resume={resume} />}
       {!query && (saved.length > 0 || recent.length > 0) && (
         <div className="mp-return">
           {saved.length > 0 && (
@@ -122,7 +125,7 @@ export function ToolHome({
                   onClick={() => {
                     if (
                       !window.confirm(
-                        "모든 도구의 작업과 기기에 저장한 복구본을 지울까요?",
+                        "이어서 작업 목록과 해당 복구본을 지울까요? 작업 보관함은 유지돼요.",
                       )
                     )
                       return;
@@ -171,6 +174,7 @@ export function ToolHome({
         <nav className="mp-convert" aria-label="변환 바로가기">
           {quick.map((item) => (
             <a key={item.path} href={"#/tools/" + item.path}>
+              <ActionIcon name={item.path} />
               {item.title}
             </a>
           ))}

@@ -814,6 +814,32 @@ export function LayerPanel({
       <Properties>
         <div className="ly ly-inspector">
           <div className="ly-properties">
+            {index > 0 && (
+              <label>
+                혼합
+                <select
+                  aria-label="혼합"
+                  disabled={locked}
+                  value={selected.blend ?? "source-over"}
+                  onChange={(e) =>
+                    patch({ blend: e.target.value as Layer["blend"] })
+                  }
+                >
+                  {Object.entries({
+                    "source-over": "표준",
+                    multiply: "곱하기",
+                    screen: "스크린",
+                    overlay: "오버레이",
+                    darken: "어둡게",
+                    lighten: "밝게",
+                  }).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {selected.kind === "text" && (
               <>
                 <textarea

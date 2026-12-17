@@ -186,6 +186,7 @@ export function Workspace({
     />
   );
   const [panelWidth, setWidth] = useState(350);
+  const swipe = useRef<{ y: number; id: number } | null>(null);
   const [tall, setTall] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
@@ -468,7 +469,30 @@ export function Workspace({
         </div>
         <div ref={slot} className="mp-inspector" />
         {listInSettings && list}
-        <h2>
+        <h2
+          onPointerDown={(e) => {
+            if (
+              e.pointerType !== "touch" ||
+              (e.target as Element).closest("button") ||
+              !e.currentTarget.parentElement?.matches(":popover-open")
+            )
+              return;
+            swipe.current = { y: e.clientY, id: e.pointerId };
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerCancel={() => (swipe.current = null)}
+          onPointerUp={(e) => {
+            const start = swipe.current;
+            swipe.current = null;
+            if (!start || start.id !== e.pointerId) return;
+            const delta = e.clientY - start.y;
+            if (delta > 48) {
+              if (tall) setTall(false);
+              else e.currentTarget.parentElement?.hidePopover();
+            }
+            if (delta < -48) setTall(true);
+          }}
+        >
           <SlidersHorizontal />
           {settingsTitle || "내보내기 설정"}
           <button

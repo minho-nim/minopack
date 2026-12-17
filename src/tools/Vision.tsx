@@ -302,6 +302,11 @@ export function Vision({ mode, initial, continuing, send }: Props) {
                   이미지 편집으로 보내기
                 </NextStep>
               )}
+              {file && (
+                <NextStep onClick={() => send("scan", [ocr ? file : result])}>
+                  검색 가능한 PDF 만들기
+                </NextStep>
+              )}
               {file && ocr && (
                 <NextStep onClick={() => send("image", [file])}>
                   원본 자르기 · 문서 보정

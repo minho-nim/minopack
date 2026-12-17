@@ -242,6 +242,32 @@ export function PdfPen({
           </select>
           {selected && (
             <>
+              {(selected.kind === "텍스트" || selected.kind === "메모") && (
+                <input
+                  aria-label="선택한 필기 내용"
+                  maxLength={120}
+                  value={selected.text}
+                  onChange={(e) =>
+                    update(
+                      notes.map((a, i) =>
+                        i === chosen ? { ...a, text: e.target.value } : a,
+                      ),
+                    )
+                  }
+                />
+              )}
+              <input
+                type="color"
+                aria-label="선택한 필기 색상"
+                value={selected.color}
+                onChange={(e) =>
+                  update(
+                    notes.map((a, i) =>
+                      members.includes(i) ? { ...a, color: e.target.value } : a,
+                    ),
+                  )
+                }
+              />
               <button
                 aria-label="필기 축소"
                 onClick={() => update(changeSelection(1 / 1.15))}

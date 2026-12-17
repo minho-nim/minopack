@@ -184,6 +184,7 @@ export function marked(bitmap: ImageBitmap, m: Mark) {
   if (w * h > 32e6) throw Error("영역 편집은 3,200만 화소까지 가능해요.");
   const ctx = c.getContext("2d")!;
   ctx.drawImage(bitmap, 0, 0, w, h);
+  if (m.adjust) adjustRegion(ctx, w, h, m.adjust);
   if (m.mask) {
     const { x, y, w: dx, h: dy } = m.mask;
     const mini = surface();
@@ -218,4 +219,48 @@ export function marked(bitmap: ImageBitmap, m: Mark) {
     return cut;
   }
   return c;
+}
+
+// Intersect each pixel row at its centre with the freehand polygon.
+export function adjustRegion(
+  ctx: import("./surface").Context,
+  w: number,
+  h: number,
+  a: NonNullable<Mark["adjust"]>,
+) {
+  const { points, brightness, contrast, saturation } = a;
+  if (points.length < 3 || !(brightness || contrast || saturation)) return;
+  const frame = ctx.getImageData(0, 0, w, h),
+    d = frame.data;
+  const gain = 1 + contrast / 100,
+    offset = 128 * (1 - gain) + brightness * 2.55,
+    sat = 1 + saturation / 100;
+  const cuts: number[] = [];
+  for (let y = 0; y < h; y++) {
+    const row = (y + 0.5) / h;
+    cuts.length = 0;
+    let p = points[points.length - 1];
+    for (const q of points) {
+      if (p.y > row !== q.y > row)
+        cuts.push(
+          Math.ceil(
+            (p.x + ((row - p.y) * (q.x - p.x)) / (q.y - p.y)) * w - 0.5,
+          ),
+        );
+      p = q;
+    }
+    cuts.sort((a, b) => a - b);
+    for (let j = 1; j < cuts.length; j += 2) {
+      for (
+        let k = 4 * (y * w + cuts[j - 1]);
+        k < 4 * (y * w + cuts[j]);
+        k += 4
+      ) {
+        const lum = 0.2126 * d[k] + 0.7152 * d[k + 1] + 0.0722 * d[k + 2];
+        for (let c = k; c < k + 3; c++)
+          d[c] = (lum + (d[c] - lum) * sat) * gain + offset;
+      }
+    }
+  }
+  ctx.putImageData(frame, 0, 0);
 }

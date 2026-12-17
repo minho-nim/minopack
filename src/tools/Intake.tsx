@@ -12,6 +12,14 @@ function choices({ files, text }: Input) {
       ["text", "텍스트 정리"],
       ["qr", "QR 코드 만들기"],
     ];
+  if (files.length === 1)
+    for (const [ext, label] of [
+      ["csv", "CSV 편집기"],
+      ["json", "JSON 편집기"],
+      ["zip", "ZIP 압축·해제"],
+    ])
+      if (files[0].name.toLowerCase().endsWith("." + ext))
+        return [[ext, label]];
   const images = files.filter(
     (f) =>
       supported.includes(f.type) || /\.(jpe?g|png|webp|hei[cf])$/i.test(f.name),
@@ -23,6 +31,7 @@ function choices({ files, text }: Input) {
     return [
       ["image", "이미지 편집·압축"],
       ["photos", "압축 후 PDF로 묶기"],
+      ["scan", "여러 장 스캔"],
       ...(files.length === 1
         ? [
             ["cutout", "배경 제거"],
@@ -44,7 +53,7 @@ function choices({ files, text }: Input) {
     images.length + pdfs.length === files.length
   )
     return [["photos", "사진 압축 → PDF 변환 → 병합"]];
-  return [];
+  return files.length ? [["zip", "ZIP 압축·해제"]] : [];
 }
 
 export function Intake({ start }: { start: (data: Parcel) => void }) {
@@ -144,7 +153,7 @@ export function Intake({ start }: { start: (data: Parcel) => void }) {
         ref={picker}
         type="file"
         multiple
-        accept=".png,.jpg,.jpeg,.webp,.heic,.heif,.txt,.pdf,.xlsx"
+        accept=".png,.jpg,.jpeg,.webp,.heic,.heif,.txt,.pdf,.xlsx,.json,.csv,.zip"
         onChange={(e) => {
           receive(
             Array.from(e.target.files ?? []),

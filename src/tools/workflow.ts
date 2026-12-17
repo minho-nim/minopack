@@ -109,7 +109,6 @@ export function useWorkflow(
         );
         if (link) {
           if (!e.repeat) link.click();
-          say("");
         } else say("결과가 준비되면 다운로드할 수 있어요.");
       }
       if (e.code === "KeyO" && picker()) {
@@ -118,12 +117,18 @@ export function useWorkflow(
         else if (!e.repeat) picker()?.click();
       }
     }
+    function feedback(e: MouseEvent) {
+      if (e.target instanceof Element && e.target.closest("a[download]"))
+        say("다운로드를 요청했어요.");
+    }
+    work.addEventListener("click", feedback);
     window.addEventListener("keydown", key);
     window.addEventListener("paste", paste);
     window.addEventListener("dragover", hover);
     window.addEventListener("dragleave", leave);
     window.addEventListener("drop", drop);
     return () => {
+      work.removeEventListener("click", feedback);
       window.removeEventListener("keydown", key);
       window.removeEventListener("paste", paste);
       window.removeEventListener("dragover", hover);
@@ -133,7 +138,7 @@ export function useWorkflow(
   }, [pending, receive, fill, root]);
   useEffect(() => {
     if (!notice) return;
-    const timer = setTimeout(() => say(""), 3500);
+    const timer = setTimeout(() => say(""), 1800);
     return () => clearTimeout(timer);
   }, [notice]);
   return { over, notice };

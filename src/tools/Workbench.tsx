@@ -34,6 +34,8 @@ import {
 } from "lucide-react";
 import { prepare, type Layout } from "./convert";
 import { Workspace } from "./Workspace";
+import { Lasso } from "lucide-react";
+import { LocalAdjust } from "./LocalAdjust";
 import { PdfView } from "./PdfView";
 
 type Props = {
@@ -420,7 +422,14 @@ export function Workbench({
   const [view, changeView] = useState("결과");
   const editing =
     pic &&
-    ["레이어", "색 보정", "모자이크", "문서 스캔", "자르기"].includes(view);
+    [
+      "부분 보정",
+      "레이어",
+      "색 보정",
+      "모자이크",
+      "문서 스캔",
+      "자르기",
+    ].includes(view);
   const source = files[index],
     after = joining
       ? result?.download
@@ -531,6 +540,9 @@ export function Workbench({
               <NextStep onClick={() => send("photos", result.items)}>
                 변환한 사진을 PDF로
               </NextStep>
+              <NextStep onClick={() => send("scan", result.items)}>
+                문서 스캔·검색 PDF
+              </NextStep>
               {after && (
                 <>
                   <NextStep onClick={() => send("cutout", [after])}>
@@ -551,6 +563,11 @@ export function Workbench({
                   }
                 >
                   {pic ? "PDF 페이지 편집하기" : "페이지 편집하기"}
+                </NextStep>
+              )}
+              {!merge && !pic && (
+                <NextStep onClick={() => send("zip", result.items)}>
+                  ZIP으로 보내기
                 </NextStep>
               )}
               {!merge && !pic && (
@@ -581,7 +598,20 @@ export function Workbench({
     ) : pic && error ? null : editPages && editPanel ? (
       <PdfView
         file={files[0]}
-        edit={{ range, select, angles, rotate, notes, annotate, writing }}
+        edit={{
+          range,
+          select,
+          angles,
+          rotate,
+          notes,
+          annotate,
+          writing,
+          replace: (file, r) => {
+            save(undefined);
+            set([file]);
+            select(r);
+          },
+        }}
       />
     ) : colors && source ? (
       <ColorSample
@@ -604,7 +634,23 @@ export function Workbench({
             ))}
           </div>
         )}
-        {view === "레이어" ? (
+        {view === "부분 보정" ? (
+          <LocalAdjust
+            key={index}
+            file={source}
+            initial={marks.get(source)?.adjust}
+            finish={(v) => {
+              if (v !== null)
+                mark(
+                  new Map(marks).set(source, {
+                    ...marks.get(source),
+                    adjust: v,
+                  }),
+                );
+              changeView("결과");
+            }}
+          />
+        ) : view === "레이어" ? (
           <LayerPanel
             key={index}
             file={source}
@@ -705,6 +751,10 @@ export function Workbench({
             </button>
             <button onClick={() => changeView("색 보정")}>
               <Sun />색 보정
+            </button>
+            <button onClick={() => changeView("부분 보정")}>
+              <Lasso />
+              부분 보정
             </button>
             <button onClick={() => changeView("자르기")}>
               <Crop />

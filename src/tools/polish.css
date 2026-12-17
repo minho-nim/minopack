@@ -1,0 +1,304 @@
+.mp-tools :is(button, a) svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  stroke-width: 1.8;
+}
+.mp-tools .mp-symbol svg {
+  width: 65%;
+  height: 65%;
+}
+.mp-tools nav.mp-convert a {
+  gap: 6px;
+  justify-content: center;
+  align-items: center;
+  min-height: 48px;
+  width: 100%;
+  border-radius: 7px;
+}
+.mp-tools .mp-convert a:hover,
+.mp-tools .saved-item button:hover {
+  background: var(--paper);
+  text-decoration: none;
+}
+.mp-tools :is(button, a):not(:disabled):active {
+  opacity: 0.78;
+}
+.mp-tools .mp-tip {
+  pointer-events: none;
+}
+.mp-tools .mp-command .mp-result a {
+  animation: download-ready 0.18s ease-out;
+}
+@keyframes download-ready {
+  from {
+    opacity: 0.5;
+    transform: translateY(3px);
+  }
+}
+.mp-tools #mp-properties:popover-open h2 {
+  touch-action: none;
+  cursor: grab;
+  padding-top: 12px;
+}
+.mp-tools #mp-properties:popover-open h2::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: calc(50% - 18px);
+  height: 4px;
+  width: 36px;
+  border-radius: 5px;
+  background: var(--line);
+}
+.mp-tools .mp-cabinet {
+  margin: 16px 0;
+  padding: 14px;
+  background: var(--mat);
+  border-radius: 10px;
+}
+.mp-cabinet h2,
+.saved-open,
+.saved-item,
+.saved-item form,
+.extra-files > div,
+.save-entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mp-cabinet h2 {
+  font-size: 16px;
+  margin: 0;
+}
+.saved-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 8px;
+  margin-top: 10px;
+  max-height: 290px;
+  overflow: auto;
+}
+.mp-tools .saved-item {
+  min-width: 0;
+  padding: 6px;
+  border-radius: 9px;
+  background: var(--paper);
+  gap: 0;
+}
+.mp-tools .saved-item button,
+.mp-tools .extra-files button {
+  min-height: 44px;
+  min-width: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  color: var(--ink);
+}
+.saved-item form,
+.mp-tools .saved-item .saved-open {
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+}
+.saved-open span:not(.mp-symbol),
+.extra-files span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.mp-tools .saved-open small,
+.mp-tools .extra-files small {
+  display: block;
+  margin: 0;
+  font-size: 12px;
+}
+.saved-open img {
+  width: 46px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 5px;
+}
+.mp-tools .save-entry {
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+}
+.save-entry small {
+  width: 100%;
+}
+.mp-tools .save-entry input,
+.mp-tools .saved-item input {
+  flex: 1;
+  min-width: 72px;
+  height: 40px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  padding: 8px;
+  background: var(--paper);
+  color: inherit;
+}
+.mp-tools .save-entry button,
+.mp-tools .mp-settings label.camera-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--mat);
+  border-radius: 6px;
+  min-height: 44px;
+  padding: 10px;
+  cursor: pointer;
+}
+.mp-tools .camera-btn:focus-within {
+  outline: 2px solid var(--ink);
+}
+.mp-tools .camera-btn input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.extra-files {
+  max-height: 44dvh;
+  overflow: auto;
+}
+.extra-files > div {
+  border-bottom: 1px solid var(--line);
+  min-height: 56px;
+  text-align: left;
+  font-size: 14px;
+}
+.mp-tools .extra-files img {
+  width: 46px;
+  height: 50px;
+  object-fit: cover;
+}
+.mp-tools .extra-files a {
+  font-size: 12px;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 40%;
+  overflow-wrap: anywhere;
+}
+.mp-tools .mp-work textarea.data-field {
+  width: 100%;
+  min-height: 270px;
+  height: 45dvh;
+  font:
+    15px/1.6 ui-monospace,
+    monospace;
+  padding: 14px;
+  background: var(--mat);
+  color: inherit;
+  border-radius: 8px;
+  resize: vertical;
+  white-space: pre;
+  overflow: auto;
+  tab-size: 2;
+}
+.data-grid {
+  overflow: auto;
+  max-height: 56dvh;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.data-grid table {
+  border-spacing: 0;
+  width: 100%;
+}
+.mp-tools .data-grid textarea {
+  display: block;
+  min-width: 110px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 15px;
+  border-radius: 0;
+  resize: vertical;
+}
+.mp-tools .data-grid td {
+  padding: 0;
+  border: solid var(--line);
+  border-width: 0 1px 1px 0;
+}
+.data-grid th {
+  background: var(--mat);
+  position: sticky;
+  top: 0;
+  min-width: 50px;
+}
+.data-grid tbody th {
+  left: 0;
+  top: auto;
+}
+.mp-tools .data-grid th button {
+  font-size: 13px;
+  color: var(--ink);
+  min-height: 40px;
+}
+.mp-tools .data-grid td:focus-within {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.mp-tools .data-grid textarea:focus-visible {
+  outline: none;
+}
+@media (max-width: 520px) {
+  .mp-tools nav.mp-convert a {
+    flex-direction: column;
+    gap: 5px;
+    font-size: 12px;
+  }
+  .mp-tools nav.mp-convert {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+  }
+  .mp-tools .saved-item button {
+    min-width: 35px;
+  }
+  .saved-open img {
+    width: 32px;
+    height: 40px;
+  }
+  .mp-tools .saved-open > svg:last-child {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mp-tools .mp-command .mp-result a {
+    animation: none;
+  }
+}
+.local-adjust canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 44dvh;
+  margin: 10px auto;
+  touch-action: none;
+  cursor: crosshair;
+}
+.mp-tools .local-adjust label {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+}
+.mp-tools .local-adjust input {
+  width: 100%;
+}
+@media (max-width: 999px) {
+  .mp-tools[data-mode="image"] .mp-studio .mp-editbar {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

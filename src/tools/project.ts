@@ -53,6 +53,16 @@ function validate({
       range(v, -100, 100),
     ),
   );
+  if (mark.adjust) {
+    const { points, brightness, contrast, saturation } = mark.adjust;
+    check(
+      Array.isArray(points) &&
+        points.length >= 3 &&
+        points.length <= 2048 &&
+        points.every((p) => range(p.x, 0, 1) && range(p.y, 0, 1)) &&
+        [brightness, contrast, saturation].every((n) => range(n, -100, 100)),
+    );
+  }
   for (const r of [mark.crop, mark.mask])
     if (r)
       check(
@@ -96,6 +106,14 @@ function validate({
         range(l.border ?? 0, 0, 20) &&
         color(l.borderColor ?? "#183848") &&
         range(l.scale, 10, 300) &&
+        [
+          "source-over",
+          "multiply",
+          "screen",
+          "overlay",
+          "darken",
+          "lighten",
+        ].includes(l.blend ?? "source-over") &&
         range(l.alpha, 0, 100),
     );
     check(

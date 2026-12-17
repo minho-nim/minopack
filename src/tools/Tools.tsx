@@ -1,3 +1,5 @@
+import "./polish.css";
+import { Extra } from "./Extra";
 import { shortcut } from "./shortcuts";
 import { useDesk, recovered, type Send } from "./drafts";
 import { WorkTabs } from "./Desk";
@@ -548,13 +550,16 @@ export default function Tools({
             dark={dark}
             getKit={getKit}
             pin={pin}
-            resume={(key) => send(key, [], "", true)}
+            resume={(key, route) => {
+              send(key, [], "", true);
+              if (route && shortcut(route)?.mode === key) location.hash = route;
+            }}
           />
         ) : (
           <>
             <div className="mp-title">
               <span className="app-icon">
-                <ToolIcon name={app.symbol!} />
+                <ToolIcon name={quick?.path ?? app.symbol!} />
               </span>
               <h1>{quick?.title ?? app.name}</h1>
               <ToolPin key={app.id} app={app} getKit={getKit} pin={pin} />
@@ -562,7 +567,15 @@ export default function Tools({
             </div>
             <p>{quick?.hint ?? app.description}</p>
             <WorkTabs mode={mode} open={(key) => send(key, [], "", true)} />
-            {mode === "text" ? (
+            {["scan", "zip", "csv", "json"].includes(mode) ? (
+              <Extra
+                key={mode}
+                mode={mode}
+                initial={incoming}
+                continuing={continuing}
+                send={send}
+              />
+            ) : mode === "text" ? (
               <TextTool
                 send={send}
                 continuing={continuing}

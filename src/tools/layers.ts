@@ -6,6 +6,8 @@ export type Kind = "base" | "photo" | "text" | "rect" | "ellipse" | "brush";
 export type Stroke = { points: Point[]; width: number; color: string };
 export type Layer = {
   kind: Kind;
+  blend?:
+    "source-over" | "multiply" | "screen" | "overlay" | "darken" | "lighten";
   angle?: number;
   stretchX?: number;
   stretchY?: number;
@@ -178,6 +180,7 @@ export function composite(
   ctx.globalCompositeOperation = "source-over";
   for (const l of stack.slice(1)) {
     if (!l.visible || !l.alpha) continue;
+    ctx.globalCompositeOperation = l.blend ?? "source-over";
     ctx.globalAlpha = l.alpha / 100;
     if (l.mask.length || (l.kind === "brush" && l.alpha !== 100)) {
       scratch ??= surface();

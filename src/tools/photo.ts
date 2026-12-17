@@ -1,6 +1,12 @@
 export type Point = { x: number; y: number };
 export type Box = { x: number; y: number; w: number; h: number };
 export type Mark = {
+  adjust?: {
+    points: Point[];
+    brightness: number;
+    contrast: number;
+    saturation: number;
+  };
   layers?: import("./layers").Layer[];
   crop?: Box;
   mask?: Box;

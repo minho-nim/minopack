@@ -43,21 +43,7 @@ export async function recognize(
   ctx.globalCompositeOperation = "destination-over";
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, source.width, source.height);
-  const { createWorker, OEM } = await import("tesseract.js");
-  signal.throwIfAborted();
-  const root = base + "runtime/";
-  const worker = await createWorker(lang, OEM.LSTM_ONLY, {
-    workerPath: root + "worker.min.js",
-    workerBlobURL: false,
-    corePath: root + "tesseract-core-lstm.wasm.js",
-    langPath: root.slice(0, -1),
-    cacheMethod: "none",
-    logger: (m) => {
-      if (!signal.aborted && m.status === "recognizing text")
-        progress("글자 읽는 중 " + Math.round(m.progress * 100) + "%");
-    },
-    errorHandler: () => {},
-  });
+  const worker = await reader(lang, signal, progress);
   const stop = () => void worker.terminate();
   try {
     signal.throwIfAborted();
@@ -96,4 +82,26 @@ export async function maskFor(file: File, signal: AbortSignal) {
     signal.removeEventListener("abort", stop);
     stop();
   }
+}
+
+export async function reader(
+  lang: string,
+  signal: AbortSignal,
+  progress: (m: string) => void,
+) {
+  const { createWorker, OEM } = await import("tesseract.js");
+  signal.throwIfAborted();
+  const root = base + "runtime/";
+  return createWorker(lang, OEM.LSTM_ONLY, {
+    workerPath: root + "worker.min.js",
+    workerBlobURL: false,
+    corePath: root + "tesseract-core-lstm.wasm.js",
+    langPath: root.slice(0, -1),
+    cacheMethod: "none",
+    logger: (m) => {
+      if (!signal.aborted && m.status === "recognizing text")
+        progress("글자 읽는 중 " + Math.round(m.progress * 100) + "%");
+    },
+    errorHandler: () => {},
+  });
 }

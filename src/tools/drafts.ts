@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 export type Send = (mode: string, files: File[], text?: string) => void;
+export const archives = new Map<string, SavedItem>();
 export const drafts = new Map<string, object>();
 export const paused = new Map<string, File[]>();
 export const recovered = new Set<string>();
@@ -66,6 +67,10 @@ async function load() {
       req.onsuccess = () => {
         if (!enabled()) return;
         for (const { mode, current, copy } of req.result as RecordData[]) {
+          if (mode.startsWith("@")) {
+            archives.set(mode.slice(1), current as SavedItem);
+            continue;
+          }
           drafts.set(mode, current);
           if (copy) copies.set(mode, copy);
           recovered.add(mode);
@@ -82,7 +87,9 @@ async function load() {
 if (on) void load();
 function write(mode: string) {
   if (!on || !enabled()) return;
-  const current = drafts.get(mode),
+  const current = mode.startsWith("@")
+      ? archives.get(mode.slice(1))
+      : drafts.get(mode),
     copy = copies.get(mode);
   writing++;
   notify();
@@ -115,6 +122,8 @@ export async function toggleRecovery() {
       localStorage.setItem(key, "pending");
       await transaction((s) => {
         s.clear();
+        for (const [id, current] of archives)
+          s.put({ mode: "@" + id, current }, "@" + id);
         for (const [mode, current] of drafts)
           s.put({ mode, current, copy: copies.get(mode) }, mode);
       });
@@ -173,4 +182,55 @@ export function forget(mode: string) {
   recovered.delete(mode);
   write(mode);
   notify();
+}
+
+// Named snapshots share the existing opt-in recovery database, not the active tool timeline.
+export type SavedItem = {
+  id: string;
+  title: string;
+  mode: string;
+  data: object;
+  cover?: File;
+  route?: string;
+};
+export function saveItem(item: SavedItem) {
+  archives.set(item.id, item);
+  write("@" + item.id);
+  notify();
+}
+export function removeItem(id: string) {
+  archives.delete(id);
+  write("@" + id);
+  notify();
+}
+export function archiveCurrent(mode: string, title: string, cover?: File) {
+  const data = drafts.get(mode);
+  if (!data) return false;
+  saveItem({
+    id: crypto.randomUUID(),
+    title,
+    mode,
+    cover,
+    data,
+    route: location.hash,
+  });
+  return true;
+}
+export function openItem(item: SavedItem) {
+  const prev = drafts.get(item.mode);
+  if (
+    prev &&
+    prev !== item.data &&
+    !confirm("같은 도구의 현재 작업을 이 보관본으로 바꿀까요?")
+  )
+    return false;
+  copies.delete(item.mode);
+  paused.delete(item.mode);
+  remember(
+    item.mode,
+    item.data,
+    [{ label: "보관본 열기", data: item.data }],
+    0,
+  );
+  return true;
 }
