@@ -2,6 +2,7 @@ export type Point = { x: number; y: number };
 export type Box = { x: number; y: number; w: number; h: number };
 export type Mark = {
   adjust?: {
+    feather?: number;
     points: Point[];
     brightness: number;
     contrast: number;

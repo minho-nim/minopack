@@ -74,15 +74,26 @@ export function useWorkflow(
     function hover(e: DragEvent) {
       if (!e.dataTransfer?.types.includes("Files")) return;
       e.preventDefault();
-      if (!blocked()) drag(true);
+      if (
+        (e.target as Element)?.closest?.(".mp-thumbs button[data-position]")
+      ) {
+        drag(false);
+        return;
+      }
+      if (!blocked() && !work.querySelector(".mp-thumbs button[data-position]"))
+        drag(true);
     }
     function leave(e: DragEvent) {
       if (!e.relatedTarget) drag(false);
     }
     function drop(e: DragEvent) {
       drag(false);
-      if (!e.dataTransfer?.files.length) return;
+      if (e.defaultPrevented || !e.dataTransfer?.files.length) return;
       e.preventDefault();
+      if (work.querySelector(".mp-thumbs button[data-position]")) {
+        say("삽입할 위치의 쪽 위에 PDF를 놓아 주세요.");
+        return;
+      }
       accept([...e.dataTransfer.files]);
     }
     function key(e: KeyboardEvent) {

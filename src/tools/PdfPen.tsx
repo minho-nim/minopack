@@ -4,7 +4,12 @@ import { paintNotes, type Note } from "./pdfInk";
 import { point } from "./ink";
 import { PenLine, Highlighter, Type, StickyNote } from "lucide-react";
 // A signature stays in memory only for the lifetime of this file.
-const signatures = new WeakMap<File, Note[]>();
+type Signature = { name: string; lines: Note[] };
+const signatures = new WeakMap<File, Signature[]>();
+export function inheritSignatures(file: File, next: File) {
+  const bank = signatures.get(file);
+  if (bank) signatures.set(next, bank);
+}
 function orient(n: Note, rotation: number) {
   const turns = ((rotation - n.angle + 360) % 360) / 90;
   return {
@@ -95,8 +100,20 @@ export function PdfPen({
   useEffect(() => {
     pick(-1);
   }, [file, index]);
-  const [saved, remember] = useState(() => signatures.get(file));
-  useEffect(() => remember(signatures.get(file)), [file]);
+  const [bank, setBank] = useState(() => signatures.get(file) ?? []);
+  const [slot, setSlot] = useState(0);
+  useEffect(() => {
+    setBank(signatures.get(file) ?? []);
+    setSlot(0);
+    place(false);
+  }, [file]);
+  const saved = bank[slot]?.lines;
+  function saveBank(items: Signature[], index = 0) {
+    signatures.set(file, items);
+    setBank(items);
+    setSlot(index);
+    place(false);
+  }
   const moving = useRef<{
     id: number;
     x: number;
@@ -503,16 +520,51 @@ export function PdfPen({
         {notes.some((n) => n.kind === "서명") && (
           <button
             onClick={() => {
-              const items = notes.filter((n) => n.kind === "서명");
-              signatures.set(file, items);
-              remember(items);
+              const items = notes.filter(
+                (n, i) =>
+                  n.kind === "서명" &&
+                  (selected?.kind !== "서명" || members.includes(i)),
+              );
+              let id = 1;
+              while (bank.some((s) => s.name === "서명 " + id)) id++;
+              saveBank(
+                [...bank, { name: "서명 " + id, lines: items }],
+                bank.length,
+              );
             }}
           >
-            이 쪽 서명 보관
+            {selected?.kind === "서명" ? "선택 서명 보관" : "이 쪽 서명 보관"}
           </button>
         )}
         {saved && (
           <>
+            <select
+              aria-label="보관한 서명"
+              value={slot}
+              onChange={(e) => {
+                place(false);
+                setSlot(+e.target.value);
+              }}
+            >
+              {bank.map((s, i) => (
+                <option key={i} value={i}>
+                  {s.name || "서명 " + (i + 1)}
+                </option>
+              ))}
+            </select>
+            <input
+              aria-label="서명 이름"
+              maxLength={24}
+              value={bank[slot].name}
+              onChange={(e) =>
+                saveBank(
+                  bank.map((s, i) =>
+                    i === slot ? { ...s, name: e.target.value } : s,
+                  ),
+                  slot,
+                )
+              }
+            />
             <button
               disabled={!page}
               onClick={() => {
@@ -543,8 +595,7 @@ export function PdfPen({
             <button
               onClick={() => {
                 place(false);
-                signatures.delete(file);
-                remember(undefined);
+                saveBank(bank.filter((_, i) => i !== slot));
               }}
             >
               보관 해제

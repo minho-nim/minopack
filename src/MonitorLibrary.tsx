@@ -1,6 +1,7 @@
 import {useState,type ReactNode} from "react";
 import {Folder,FolderPlus,History,Pencil,Star,Trash2} from "lucide-react";
-import {apps,type AppInfo} from "./data";
+import {drafts,recovered,useDesk} from "./tools/drafts";
+import {apps,toolEditors,type AppInfo} from "./data";
 import {matchesApp} from "./appSearch.mjs";
 
 export type AppFolder={name:string;ids:string[]};
@@ -11,6 +12,9 @@ export type LibraryProps={
 type Props=LibraryProps&{query:string;clear:()=>void};
 
 export function MonitorLibrary({recent,folders,saveFolders,pinned,onPin,link,query,clear}:Props){
+ useDesk();
+ const last=[...drafts.keys()].at(-1);
+ const resume=last&&toolEditors.find(app=>app.symbol===last);
  const [tab,show]=useState("전체");
  const [index,select]=useState(0);
  const [draft,edit]=useState<AppFolder|null>(null);
@@ -69,7 +73,7 @@ export function MonitorLibrary({recent,folders,saveFolders,pinned,onPin,link,que
       </>}
       <button onClick={()=>begin(true)}><FolderPlus/>새 폴더</button>
     </section>}
-    {results.length>0?<><p className="pin-help">{tab==="최근"?"최근에 연 앱부터 보여요.":inFolder?"별을 눌러 내 앱에 담을 수 있어요.":"내 앱 첫 4개가 모니터에 표시돼요."}</p>
+    {results.length>0?<><p className="pin-help">{!query&&resume&&last&&(tab==="전체"||tab==="최근")?<button className="resume-work" onClick={()=>{recovered.add(last);location.hash="#/tools/"+last}}><History/> {resume.name} 이어서 작업 →</button>:tab==="최근"?"최근에 연 앱부터 보여요.":inFolder?"별을 눌러 내 앱에 담을 수 있어요.":"내 앱 첫 4개가 모니터에 표시돼요."}</p>
       <ol>{results.map(app=><li key={app.id}>{link(app)}
         <button className="pin-app" aria-pressed={pinned.includes(app)}
           aria-label={app.name+(pinned.includes(app)?" 내 앱에서 빼기":" 내 앱에 담기")}

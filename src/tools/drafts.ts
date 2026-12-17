@@ -45,7 +45,12 @@ function db() {
     req.onerror = () => reject(req.error);
   }));
 }
-type RecordData = { mode: string; current: object; copy?: object };
+type RecordData = {
+  updated?: number;
+  mode: string;
+  current: object;
+  copy?: object;
+};
 async function transaction(action: (s: IDBObjectStore) => void) {
   const database = await db();
   return new Promise<void>((resolve, reject) => {
@@ -66,7 +71,9 @@ async function load() {
       const req = s.getAll();
       req.onsuccess = () => {
         if (!enabled()) return;
-        for (const { mode, current, copy } of req.result as RecordData[]) {
+        for (const { mode, current, copy } of (req.result as RecordData[]).sort(
+          (a, b) => (a.updated ?? 0) - (b.updated ?? 0),
+        )) {
           if (mode.startsWith("@")) {
             archives.set(mode.slice(1), current as SavedItem);
             continue;
@@ -95,7 +102,7 @@ function write(mode: string) {
   notify();
   void transaction((s) => {
     if (!enabled()) return;
-    if (current) s.put({ mode, current, copy }, mode);
+    if (current) s.put({ mode, current, copy, updated: Date.now() }, mode);
     else s.delete(mode);
   })
     .catch(() => {
@@ -124,8 +131,12 @@ export async function toggleRecovery() {
         s.clear();
         for (const [id, current] of archives)
           s.put({ mode: "@" + id, current }, "@" + id);
+        let updated = Date.now() - drafts.size;
         for (const [mode, current] of drafts)
-          s.put({ mode, current, copy: copies.get(mode) }, mode);
+          s.put(
+            { mode, current, copy: copies.get(mode), updated: updated++ },
+            mode,
+          );
       });
       try {
         localStorage.setItem(key, "on");

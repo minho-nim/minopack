@@ -1,4 +1,4 @@
-import { PdfPen } from "./PdfPen";
+import { PdfPen, inheritSignatures } from "./PdfPen";
 import { paintNotes, type Notes } from "./pdfInk";
 import { useState, useEffect, useRef } from "react";
 import { ArrowLeft, ArrowRight, RotateCw, Trash2 } from "lucide-react";
@@ -7,7 +7,11 @@ import { pages } from "./pages.mjs";
 
 type Edit = {
   writing: boolean;
-  replace: (file: File, range: string) => void;
+  replace: (
+    file: File,
+    range: string,
+    clone?: { from: number; to: number },
+  ) => void;
   notes: Notes;
   annotate: (v: Notes) => void;
   range: string;
@@ -177,7 +181,7 @@ export function PdfView({
     } else anchor.current = i;
     focus(i);
   }
-  async function insert(other?: File) {
+  async function insert(other?: File, at = cursor + 1, duplicate = false) {
     if (!edit || adding) return;
     working(true);
     fail("");
@@ -186,7 +190,11 @@ export function PdfView({
       const { PDFDocument } = await import("pdf-lib");
       const base = await PDFDocument.load(await file.arrayBuffer());
       const count = base.getPageCount();
-      if (other) {
+      if (count >= 500) throw Error();
+      if (duplicate) {
+        const [copy] = await base.copyPages(base, [n]);
+        base.addPage(copy);
+      } else if (other) {
         const source = await PDFDocument.load(await other.arrayBuffer());
         if (source.getPageCount() + count > 500) throw Error();
         for (const p of await base.copyPages(source, source.getPageIndices()))
@@ -199,13 +207,18 @@ export function PdfView({
         );
       }
       const next = order.slice();
-      next.splice(cursor + 1, 0, ...base.getPageIndices().slice(count));
+      next.splice(at, 0, ...base.getPageIndices().slice(count));
       const result = new File([new Uint8Array(await base.save())], file.name, {
         type: "application/pdf",
       });
       if (!input.current) return;
-      after.current = cursor + 1;
-      edit.replace(result, next.map((i) => i + 1).join(", "));
+      after.current = at;
+      inheritSignatures(file, result);
+      edit.replace(
+        result,
+        next.map((i) => i + 1).join(", "),
+        duplicate ? { from: n, to: count } : undefined,
+      );
     } catch {
       fail(
         "삽입할 수 없어요. 암호가 없는 PDF로 합계 50MB, 500쪽 이내인지 확인하세요.",
@@ -264,6 +277,12 @@ export function PdfView({
         <>
           <div className="fine-tools">
             <small>현재 쪽 뒤에</small>
+            <button
+              disabled={adding}
+              onClick={() => insert(undefined, cursor + 1, true)}
+            >
+              쪽 복제
+            </button>
             <button disabled={adding} onClick={() => insert()}>
               빈 쪽 삽입
             </button>
@@ -308,7 +327,7 @@ export function PdfView({
                 </button>
               </>
             ) : (
-              <small>끌어서 순서 변경 · Shift로 범위 선택</small>
+              <small>끌어서 순서 변경 · PDF를 쪽 위에 놓아 삽입</small>
             )}
           </div>
           {many && <small>선택한 쪽을 다른 쪽 위로 끌면 함께 이동해요.</small>}
@@ -327,6 +346,31 @@ export function PdfView({
                 aria-pressed={chosen.includes(page)}
                 data-batch={many}
                 data-position={start + i}
+                onDragOver={(e) => {
+                  if (!e.dataTransfer.types.includes("Files")) return;
+                  e.preventDefault();
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  e.currentTarget.dataset.insert =
+                    e.clientX < rect.left + rect.width / 2 ? "before" : "after";
+                }}
+                onDragLeave={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+                    delete e.currentTarget.dataset.insert;
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  delete e.currentTarget.dataset.insert;
+                  const items = e.dataTransfer.files;
+                  if (items.length !== 1 || !/\.pdf$/i.test(items[0].name)) {
+                    fail("PDF 파일 하나를 놓아 주세요.");
+                    return;
+                  }
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  void insert(
+                    items[0],
+                    start + i + Number(e.clientX >= rect.left + rect.width / 2),
+                  );
+                }}
                 data-target={hover === start + i}
                 onPointerDown={(e) => {
                   if (!e.isPrimary) return;

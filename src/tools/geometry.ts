@@ -235,6 +235,8 @@ export function adjustRegion(
   const gain = 1 + contrast / 100,
     offset = 128 * (1 - gain) + brightness * 2.55,
     sat = 1 + saturation / 100;
+  const radius = Math.round(((a.feather ?? 0) * Math.min(w, h)) / 100);
+  const mask = radius ? new Uint8Array(w * h) : undefined;
   const cuts: number[] = [];
   for (let y = 0; y < h; y++) {
     const row = (y + 0.5) / h;
@@ -251,16 +253,51 @@ export function adjustRegion(
     }
     cuts.sort((a, b) => a - b);
     for (let j = 1; j < cuts.length; j += 2) {
-      for (
-        let k = 4 * (y * w + cuts[j - 1]);
-        k < 4 * (y * w + cuts[j]);
-        k += 4
-      ) {
-        const lum = 0.2126 * d[k] + 0.7152 * d[k + 1] + 0.0722 * d[k + 2];
-        for (let c = k; c < k + 3; c++)
-          d[c] = (lum + (d[c] - lum) * sat) * gain + offset;
+      const start = y * w + cuts[j - 1],
+        end = y * w + cuts[j];
+      if (mask) mask.fill(255, start, end);
+      else for (let k = start; k < end; k++) apply(k, 1);
+    }
+  }
+  function apply(pixel: number, weight: number) {
+    const k = pixel * 4;
+    const lum = 0.2126 * d[k] + 0.7152 * d[k + 1] + 0.0722 * d[k + 2];
+    for (let c = k; c < k + 3; c++) {
+      const target = Math.max(
+        0,
+        Math.min(255, (lum + (d[c] - lum) * sat) * gain + offset),
+      );
+      d[c] += (target - d[c]) * weight;
+    }
+  }
+  if (mask) {
+    // Two separable box passes approximate a soft edge without browser-specific filters.
+    const line = new Uint8Array(Math.max(w, h));
+    function blur(
+      data: Uint8Array,
+      length: number,
+      lines: number,
+      stride: number,
+      step: number,
+    ) {
+      for (let j = 0; j < lines; j++) {
+        const base = j * step;
+        for (let i = 0; i < length; i++) line[i] = data[base + i * stride];
+        let sum = line[0] * radius;
+        for (let i = 0; i <= radius; i++) sum += line[i];
+        for (let i = 0; i < length; i++) {
+          data[base + i * stride] = Math.round(sum / (2 * radius + 1));
+          sum +=
+            line[Math.min(length - 1, i + radius + 1)] -
+            line[Math.max(0, i - radius)];
+        }
       }
     }
+    for (let pass = 0; pass < 2; pass++) {
+      blur(mask, w, h, 1, w);
+      blur(mask, h, w, w, 1);
+    }
+    for (let i = 0; i < mask.length; i++) if (mask[i]) apply(i, mask[i] / 255);
   }
   ctx.putImageData(frame, 0, 0);
 }

@@ -606,7 +606,12 @@ export function Workbench({
           notes,
           annotate,
           writing,
-          replace: (file, r) => {
+          replace: (file, r, clone) => {
+            if (clone) {
+              const { from, to } = clone;
+              rotate({ ...angles, [to]: angles[from] ?? 0 });
+              annotate({ ...notes, [to]: structuredClone(notes[from] ?? []) });
+            }
             save(undefined);
             set([file]);
             select(r);

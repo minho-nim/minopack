@@ -79,52 +79,12 @@ export function handles(
   if (guides[1] != null) ctx.strokeRect(0, h * (0.5 + guides[1]), w, 0);
   const a = radians(l),
     s = l.scale / 100;
-  let x = 0,
-    y = 0,
-    bw = w * 0.36,
-    bh = h * 0.22;
-  if (l.kind === "text") {
-    ctx.font = fontString(l, unit);
-    const lines = l.text.split("\n");
-    bw = Math.min(
-      0.94 * w,
-      Math.max(unit * 0.08, ...lines.map((t) => ctx.measureText(t).width)),
-    );
-    bh = unit * 0.126 * lines.length;
-  } else if (l.kind === "photo") {
-    const img = l.file && images.get(l.file);
-    if (img) {
-      const f = 0.6 * Math.min(w / img.width, h / img.height);
-      bw = img.width * f;
-      bh = img.height * f;
-    }
-  } else if (l.kind === "ellipse") {
-    bw = 0.34 * w;
-    bh = 0.26 * h;
-  } else if (l.kind === "brush") {
-    let left = Infinity,
-      right = -Infinity,
-      top = Infinity,
-      bottom = -Infinity;
-    for (const line of l.lines)
-      for (const p of line.points) {
-        const d = (line.width * unit) / 200;
-        left = Math.min(left, p.x * w - d);
-        right = Math.max(right, p.x * w + d);
-        top = Math.min(top, p.y * h - d);
-        bottom = Math.max(bottom, p.y * h + d);
-      }
-    if (!isFinite(left)) {
-      ctx.restore();
-      return [];
-    }
-    x = (right + left - w) / 2;
-    y = (bottom + top - h) / 2;
-    bw = right - left;
-    bh = bottom - top;
+  const bounds = layerBounds(ctx, w, h, l, images);
+  if (!bounds) {
+    ctx.restore();
+    return [];
   }
-  bw *= (l.stretchX ?? 100) / 100;
-  bh *= (l.stretchY ?? 100) / 100;
+  const { x, y, bw, bh } = bounds;
   const cx = (0.5 + l.x) * w,
     cy = (0.5 + l.y) * h;
   ctx.translate(cx, cy);
@@ -170,4 +130,60 @@ export function handles(
   }
   ctx.restore();
   return result;
+}
+
+export function layerBounds(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  l: Layer,
+  images: Map<File, ImageBitmap>,
+) {
+  const unit = Math.min(w, h);
+  let x = 0,
+    y = 0,
+    bw = w * 0.36,
+    bh = h * 0.22;
+  if (l.kind === "text") {
+    ctx.font = fontString(l, unit);
+    const lines = l.text.split("\n");
+    bw = Math.min(
+      0.94 * w,
+      Math.max(unit * 0.08, ...lines.map((t) => ctx.measureText(t).width)),
+    );
+    bh = unit * 0.126 * lines.length;
+  } else if (l.kind === "photo") {
+    const img = l.file && images.get(l.file);
+    if (img) {
+      const f = 0.6 * Math.min(w / img.width, h / img.height);
+      bw = img.width * f;
+      bh = img.height * f;
+    }
+  } else if (l.kind === "ellipse") {
+    bw = 0.34 * w;
+    bh = 0.26 * h;
+  } else if (l.kind === "brush") {
+    let left = Infinity,
+      right = -Infinity,
+      top = Infinity,
+      bottom = -Infinity;
+    for (const line of l.lines)
+      for (const p of line.points) {
+        const d = (line.width * unit) / 200;
+        left = Math.min(left, p.x * w - d);
+        right = Math.max(right, p.x * w + d);
+        top = Math.min(top, p.y * h - d);
+        bottom = Math.max(bottom, p.y * h + d);
+      }
+    if (!isFinite(left)) {
+      return null;
+    }
+    x = (right + left - w) / 2;
+    y = (bottom + top - h) / 2;
+    bw = right - left;
+    bh = bottom - top;
+  }
+  bw *= (l.stretchX ?? 100) / 100;
+  bh *= (l.stretchY ?? 100) / 100;
+  return { x, y, bw, bh };
 }

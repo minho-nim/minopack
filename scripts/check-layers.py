@@ -50,7 +50,7 @@ with sync_playwright() as p:
    q.locator(".mp-inspector .ly-list").wait_for()
   click("사각형")
   q.get_by_label("레이어 색").fill("#103954")
-  q.get_by_label("불투명도").fill("85")
+  q.get_by_label("불투명도",exact=True).fill("85")
   click("텍스트")
   q.get_by_label("텍스트 내용").fill("한강의 오후")
   q.get_by_label("레이어 크기").fill("84")

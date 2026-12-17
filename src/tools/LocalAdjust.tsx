@@ -14,7 +14,13 @@ export function LocalAdjust({
   finish: (v: Adjustment | null | undefined) => void;
 }) {
   const [a, set] = useState<Adjustment>(
-    initial ?? { points: [], brightness: 0, contrast: 0, saturation: 0 },
+    initial ?? {
+      feather: 1,
+      points: [],
+      brightness: 0,
+      contrast: 0,
+      saturation: 0,
+    },
   );
   const [photo, load] = useState<HTMLCanvasElement>(),
     [error, fail] = useState(false);
@@ -108,6 +114,20 @@ export function LocalAdjust({
           <output>{a[key]}</output>
         </label>
       ))}
+      <label>
+        경계
+        <input
+          aria-label="경계 부드럽게"
+          type="range"
+          min={0}
+          max={10}
+          step={0.5}
+          disabled={!valid}
+          value={a.feather ?? 0}
+          onChange={(e) => set({ ...a, feather: +e.target.value })}
+        />
+        <output>{a.feather ?? 0}%</output>
+      </label>
       <EditActions>
         <div className="mp-confirm">
           <button onClick={() => finish(null)}>취소</button>

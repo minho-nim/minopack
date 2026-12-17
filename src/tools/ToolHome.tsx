@@ -113,7 +113,7 @@ export function ToolHome({
           )}
         </label>
       </div>
-      {!query && <Cabinet resume={resume} />}
+
       {!query && (saved.length > 0 || recent.length > 0) && (
         <div className="mp-return">
           {saved.length > 0 && (
@@ -169,29 +169,39 @@ export function ToolHome({
       <div className="mp-pin-notice" role="status">
         {notice}
       </div>
-      {!!quick.length && (
-        <nav className="mp-convert" aria-label="변환 바로가기">
-          {quick.map((item) => (
-            <a key={item.path} href={"#/tools/" + item.path}>
-              <ActionIcon name={item.path} />
-              {item.title}
-            </a>
-          ))}
-        </nav>
-      )}
       <div className="mp-shelf">
-        <div className="mp-start">
-          <div className="mp-print" aria-hidden="true" />
-          <div>
-            <h2>파일로 시작하기</h2>
-            <p>파일을 놓거나 복사한 내용을 붙여넣으세요.</p>
+        <div className="start-column">
+          {" "}
+          <div className="mp-start">
+            <div className="mp-print" aria-hidden="true" />
+            <div>
+              <h2>파일로 시작하기</h2>
+              <p>파일을 놓거나 복사한 내용을 붙여넣으세요.</p>
+            </div>
+            <button
+              className="mp-import"
+              onClick={() => window.dispatchEvent(new Event("mino-pick"))}
+            >
+              파일 선택 <Plus size={18} />
+            </button>
           </div>
-          <button
-            className="mp-import"
-            onClick={() => window.dispatchEvent(new Event("mino-pick"))}
-          >
-            파일 선택 <Plus size={18} />
-          </button>
+          {!!quick.length && (
+            <details
+              className="conversion-options"
+              key={query ? "search" : "home"}
+              open={!!query}
+            >
+              <summary>변환 바로가기</summary>
+              <nav className="mp-convert" aria-label="변환 바로가기">
+                {quick.map((item) => (
+                  <a key={item.path} href={"#/tools/" + item.path}>
+                    <ActionIcon name={item.path} />
+                    {item.title}
+                  </a>
+                ))}
+              </nav>
+            </details>
+          )}
         </div>
         <div className="mp-gallery">
           {sections.map(([name, ids]) => {
@@ -235,6 +245,7 @@ export function ToolHome({
           )}
         </div>
       </div>
+      {!query && <Cabinet resume={resume} />}
       <dialog
         ref={dialog}
         className="mp-sample"

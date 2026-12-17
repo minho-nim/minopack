@@ -56,7 +56,8 @@ function validate({
   if (mark.adjust) {
     const { points, brightness, contrast, saturation } = mark.adjust;
     check(
-      Array.isArray(points) &&
+      range(mark.adjust.feather ?? 0, 0, 10) &&
+        Array.isArray(points) &&
         points.length >= 3 &&
         points.length <= 2048 &&
         points.every((p) => range(p.x, 0, 1) && range(p.y, 0, 1)) &&

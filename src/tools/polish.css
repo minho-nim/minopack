@@ -302,3 +302,48 @@
     grid-template-columns: repeat(4, 1fr);
   }
 }
+.start-column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.start-column .mp-start {
+  flex: 1;
+}
+.conversion-options summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 14px 2px;
+}
+.mp-tools .conversion-options .mp-convert {
+  margin: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 760px) {
+  .mp-tools .mp-expanded[open]:not(.ly-screen) {
+    width: 100%;
+    max-width: 100%;
+    max-height: 100dvh;
+    padding: 10px;
+    border-radius: 10px;
+  }
+  .mp-tools .mp-expanded:not(.ly-screen) .mp-viewport {
+    max-height: calc(100dvh - 130px);
+  }
+  .mp-tools .mp-expanded:not(.ly-screen) .mp-viewport > div {
+    min-width: 100%;
+  }
+}
+.mp-tools .mp-thumbs button[data-insert="before"] {
+  box-shadow: inset 5px 0 var(--ink);
+}
+.mp-tools .mp-thumbs button[data-insert="after"] {
+  box-shadow: inset -5px 0 var(--ink);
+}
+.mp-tools .mp-thumbs button[data-position] > * {
+  pointer-events: none;
+}
+.mp-tools .fine-tools input[aria-label="서명 이름"] {
+  width: 110px;
+}

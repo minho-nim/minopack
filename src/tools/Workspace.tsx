@@ -1,4 +1,5 @@
 import "./studio.css";
+import { usePreviewZoom } from "./usePreviewZoom";
 import { PanelTop, Files } from "lucide-react";
 import { QuickMenu } from "./QuickMenu";
 import { exportSlot, useWorkflow } from "./workflow";
@@ -215,6 +216,7 @@ export function Workspace({
   const inline = useRef<HTMLDivElement>(null);
   const full = useRef<HTMLDivElement>(null);
   const hasPreview = !!preview;
+  usePreviewZoom(full, expanded && !layerEditor, zoom, setZoom);
   useLayoutEffect(() => {
     const parent = expanded ? full.current : inline.current;
     parent?.appendChild(surface);
@@ -385,8 +387,8 @@ export function Workspace({
           <div className="mp-magnify" role="group" aria-label="미리보기 배율">
             <button
               aria-label="축소"
-              disabled={zoom === 75}
-              onClick={() => setZoom(zoom - 25)}
+              disabled={zoom <= 75}
+              onClick={() => setZoom(Math.max(75, zoom - 25))}
             >
               <Minus />
             </button>
@@ -395,8 +397,8 @@ export function Workspace({
             </button>
             <button
               aria-label="확대"
-              disabled={zoom === 250}
-              onClick={() => setZoom(zoom + 25)}
+              disabled={zoom >= 250}
+              onClick={() => setZoom(Math.min(250, zoom + 25))}
             >
               <Plus />
             </button>

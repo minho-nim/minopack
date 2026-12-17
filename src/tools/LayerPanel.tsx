@@ -1,6 +1,7 @@
 import { Shelf } from "./Shelf";
 import { useCanvasView } from "./useCanvasView";
 import {
+  layerBounds,
   toLocal,
   linked,
   handles,
@@ -526,22 +527,27 @@ export function LayerPanel({
       const rect = e.currentTarget.getBoundingClientRect();
       const align = (n: number, px: number, j: number) => {
         const anchors = (layer: Layer) => {
-          if (!["rect", "ellipse"].includes(layer.kind)) return [0];
+          if (layer.kind === "brush") return [0];
+          const canvas = e.currentTarget;
+          const ctx = canvas.getContext("2d")!;
+          ctx.save();
+          const bounds = layerBounds(
+            ctx,
+            canvas.width,
+            canvas.height,
+            layer,
+            assets.current,
+          );
+          ctx.restore();
+          if (!bounds) return [0];
           const a = ((layer.angle ?? 0) * Math.PI) / 180;
-          const w =
-            (rect.width *
-              (layer.kind === "rect" ? 0.18 : 0.17) *
-              (layer.stretchX ?? 100)) /
-            100;
-          const h =
-            (rect.height *
-              (layer.kind === "rect" ? 0.11 : 0.13) *
-              (layer.stretchY ?? 100)) /
-            100;
+          const w = (bounds.bw * rect.width) / canvas.width / 2,
+            h = (bounds.bh * rect.height) / canvas.height / 2;
           const x = w * Math.abs(j ? Math.sin(a) : Math.cos(a)),
             y = h * Math.abs(j ? Math.cos(a) : Math.sin(a));
           const d =
-            ((layer.kind === "rect" ? x + y : Math.hypot(x, y)) * layer.scale) /
+            ((layer.kind === "ellipse" ? Math.hypot(x, y) : x + y) *
+              layer.scale) /
             100 /
             px;
           return [0, -d, d];

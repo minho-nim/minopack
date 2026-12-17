@@ -277,3 +277,5 @@
  #studio .notebook{padding:8px 12px 14px}
  .notebook .sheet-nav{gap:0}
 }
+#studio .room-catalog .resume-work{display:inline-flex;align-items:center;gap:8px;padding:0 12px;min-height:40px;border-radius:8px;background:#ffffff15;color:#fff;font-size:14px}
+#studio .room-catalog .resume-work:hover{background:#ffffff25}

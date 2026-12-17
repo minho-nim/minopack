@@ -39,6 +39,7 @@ with sync_playwright() as p:
             if folder:=os.getenv("CAPTURE_DIR"):q.screenshot(path=Path(folder)/f"{name}{width}.jpg",quality=95)
         import zipfile
         q.goto(os.environ["BASE_URL"]+"#/tools")
+        q.locator('.conversion-options summary').click()
         q.locator('.mp-convert a').first.wait_for()
         shot('tools')
         sample("pdf-images")
