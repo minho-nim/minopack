@@ -21,6 +21,8 @@ type Props = {
   reset: () => void;
   active: boolean;
   status?: string;
+  photo?: boolean;
+  output?: ReactNode;
 };
 
 export function Workspace({
@@ -33,6 +35,8 @@ export function Workspace({
   reset,
   active,
   status,
+  photo,
+  output,
 }: Props) {
   useLayoutEffect(() => {
     function shortcut(e: KeyboardEvent) {
@@ -98,13 +102,17 @@ export function Workspace({
     }
   }
   return (
-    <div className="mp-work">
+    <div className="mp-work" data-photo={photo} data-active={active}>
       <div className="mp-source">
         <div className="mp-bar">
-          <h2>
-            <Eye />
-            작업 미리보기
-          </h2>
+          {photo && active ? (
+            <fieldset className="mp-add">{input}</fieldset>
+          ) : (
+            <h2>
+              <Eye />
+              {photo ? "사진 열기" : "작업 미리보기"}
+            </h2>
+          )}
           {active && !loading && controls}
           {!active ? (
             <button disabled={loading} onClick={show}>
@@ -124,7 +132,7 @@ export function Workspace({
           )}
         </div>
         {error && <p role="alert">예제를 열 수 없어요. 다시 시도해 주세요.</p>}
-        <fieldset disabled={loading}>{input}</fieldset>
+        {(!photo || !active) && <fieldset disabled={loading}>{input}</fieldset>}
         {preview && (
           <div className="mp-preview">
             <div className="mp-bar">
@@ -144,6 +152,7 @@ export function Workspace({
             {createPortal(preview, surface)}
           </div>
         )}
+        {output}
         {list}
         <dialog
           className="mp-expanded"
@@ -171,7 +180,7 @@ export function Workspace({
       <div className="mp-settings">
         <h2>
           <SlidersHorizontal />
-          설정 및 저장
+          {photo ? "내보내기 설정" : "설정 및 저장"}
         </h2>
         {children}
       </div>

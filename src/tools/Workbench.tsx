@@ -8,6 +8,11 @@ import { useDefaults, useRemember } from "./preferences";
 import { useEdits } from "./history";
 import { useEffect, useState, type ReactNode } from "react";
 import {
+  Crop,
+  Grid2X2,
+  ScanLine,
+  RotateCw,
+  ImageOff,
   ArrowUp,
   ArrowDown,
   X,
@@ -348,66 +353,197 @@ export function Workbench({ mode, initial, send }: Props) {
       </button>
     );
   }
-  const preview: ReactNode = editPages ? (
-    <PdfView file={files[0]} edit={{ range, select, angles, rotate }} />
-  ) : pic && source ? (
+  const output = (
     <>
-      <div role="group" aria-label="사진 비교 방식" className="mp-switch">
-        {["원본", "결과", "나란히", "비교"].map((choice) => (
-          <button
-            key={choice}
-            aria-pressed={view === choice}
-            onClick={() => changeView(choice)}
-          >
-            {choice}
-          </button>
-        ))}
+      <div aria-live="polite" className="mp-feedback">
+        {busy && (
+          <div className="mp-job">
+            <span>
+              처리 중 {progress[1] > 1 ? progress[0] + " / " + progress[1] : ""}
+            </span>
+            <progress
+              aria-label="처리 진행률"
+              value={progress[1] > 1 ? progress[0] : undefined}
+              max={progress[1] || 1}
+            />
+            <button
+              onClick={() => {
+                job.current?.abort();
+                wait(false);
+                fail("작업을 취소했어요.");
+              }}
+            >
+              취소
+            </button>
+          </div>
+        )}
+        {error && (
+          <div className="mp-recover">
+            <ImageOff aria-hidden="true" />
+            <p role="alert">{error}</p>
+            <div>
+              <button onClick={() => retry(attempt + 1)}>다시 시도</button>
+              <button
+                onClick={() => {
+                  const picker = document.createElement("input");
+                  picker.type = "file";
+                  picker.accept = accept;
+                  picker.multiple = multi;
+                  picker.onchange = () => {
+                    const replacements = Array.from(picker.files || []);
+                    if (!replacements.length) return;
+                    if (
+                      replacements.length > 30 ||
+                      replacements.reduce((n, f) => n + f.size, 0) >
+                        50 * 1024 * 1024 ||
+                      replacements.some(
+                        (f) =>
+                          !accept
+                            .split(",")
+                            .some((ext) => f.name.toLowerCase().endsWith(ext)),
+                      )
+                    ) {
+                      warn(
+                        accept + " · 최대 30개, 합계 50MB까지 선택해 주세요.",
+                      );
+                      return;
+                    }
+                    isDemo(false);
+                    offer(undefined);
+                    setRanges([]);
+                    change(replacements);
+                  };
+                  picker.click();
+                }}
+              >
+                {files.length > 1 ? "전체 파일 바꾸기" : "다른 파일 선택"}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
-      {["원본", "결과", "나란히"].includes(view) ? (
-        <div className="mp-compare" data-view={view}>
-          <figure>
-            <FileView file={source} />
-            <figcaption>원본 · {size(source.size)}</figcaption>
-          </figure>
-          <figure>
-            {after ? (
-              <>
-                <FileView file={after} />
-                <figcaption>변환 후 · {size(after.size)}</figcaption>
-              </>
+      {result && !editing && (
+        <div className="mp-result">
+          {pic && (
+            <small className="mp-summary">
+              {files.length > 1 ? files.length + "장 합계 · " : ""}
+              {size(files.reduce((n, f) => n + f.size, 0))} →{" "}
+              {size(
+                asPdf
+                  ? result.download.size
+                  : result.items.reduce((n, f) => n + f.size, 0),
+              )}
+            </small>
+          )}
+          <FileView
+            key={result.download.name}
+            file={result.download}
+            download
+            hide
+          />
+          {pic ? (
+            asPdf ? (
+              <button
+                className="mp-next"
+                onClick={() => send("split", [result.download])}
+              >
+                PDF 페이지 편집하기
+                <ArrowRight />
+              </button>
             ) : (
-              <figcaption>{busy ? "변환 중…" : "미리보기"}</figcaption>
-            )}
-          </figure>
+              link("photos", "변환한 사진을 PDF로")
+            )
+          ) : (
+            <>
+              {" "}
+              {link("split", "페이지 편집하기")}{" "}
+              {link("merge", "다른 PDF와 합치기")}{" "}
+            </>
+          )}
         </div>
-      ) : (
-        <PhotoPanel
-          key={view + index + source.name + source.lastModified}
-          file={source}
-          after={after}
-          mode={view}
-          mark={marks.get(source) || {}}
-          update={(m) => mark(new Map(marks).set(source, m))}
-          done={() => changeView("결과")}
-        />
       )}
-      <div className="mp-picks">
-        {["자르기", "모자이크", "문서 스캔"].map((name) => (
-          <button
-            key={name}
-            aria-pressed={view === name}
-            onClick={() => changeView(name)}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
     </>
-  ) : result ? (
-    <PdfView file={result.download} />
-  ) : null;
+  );
+  const preview: ReactNode =
+    pic && error ? null : editPages ? (
+      <PdfView file={files[0]} edit={{ range, select, angles, rotate }} />
+    ) : pic && source ? (
+      <>
+        {!editing && (
+          <div role="group" aria-label="사진 비교 방식" className="mp-switch">
+            {["원본", "결과", "나란히", "비교"].map((choice) => (
+              <button
+                key={choice}
+                aria-pressed={view === choice}
+                onClick={() => changeView(choice)}
+              >
+                {choice}
+              </button>
+            ))}
+          </div>
+        )}
+        {["원본", "결과", "나란히"].includes(view) ? (
+          <div className="mp-compare" data-view={view}>
+            <figure>
+              <FileView file={source} />
+              <figcaption>원본 · {size(source.size)}</figcaption>
+            </figure>
+            <figure>
+              {after ? (
+                <>
+                  <FileView file={after} />
+                  <figcaption>변환 후 · {size(after.size)}</figcaption>
+                </>
+              ) : (
+                <figcaption>{busy ? "변환 중…" : "미리보기"}</figcaption>
+              )}
+            </figure>
+          </div>
+        ) : (
+          <PhotoPanel
+            key={view + index + source.name + source.lastModified}
+            file={source}
+            after={after}
+            mode={view}
+            mark={marks.get(source) || {}}
+            update={(m) => mark(new Map(marks).set(source, m))}
+            done={() => changeView("결과")}
+          />
+        )}
+        {!editing && (
+          <div className="mp-editbar" role="group" aria-label="사진 편집">
+            <button onClick={() => changeView("자르기")}>
+              <Crop />
+              자르기
+            </button>
+            <button
+              aria-label={files.length > 1 ? "전체 사진 회전" : "사진 회전"}
+              onClick={() => {
+                changeView("결과");
+                setEffects({ ...effects, turn: (effects.turn + 90) % 360 });
+              }}
+            >
+              <RotateCw />
+              {files.length > 1 ? "전체 회전" : "회전"}
+            </button>
+            <button onClick={() => changeView("모자이크")}>
+              <Grid2X2 />
+              모자이크
+            </button>
+            <button onClick={() => changeView("문서 스캔")}>
+              <ScanLine />
+              문서 스캔
+            </button>
+          </div>
+        )}
+      </>
+    ) : result ? (
+      <PdfView file={result.download} />
+    ) : null;
   return (
     <Workspace
+      photo={pic}
+      output={pic ? output : null}
       edits={edits}
       active={!!files.length}
       example={async () => {
@@ -423,7 +559,13 @@ export function Workbench({ mode, initial, send }: Props) {
       }}
       status={
         (demo ? "예제 · " : "") +
-        (pic ? "원본과 변환 결과" : split ? "페이지 편집" : "PDF 미리보기")
+        (pic
+          ? editing
+            ? view
+            : source?.name || "사진"
+          : split
+            ? "페이지 편집"
+            : "PDF 미리보기")
       }
       input={
         <>
@@ -533,7 +675,10 @@ export function Workbench({ mode, initial, send }: Props) {
                 <button
                   className="mp-name"
                   aria-pressed={i === index}
-                  onClick={() => focus(i)}
+                  onClick={() => {
+                    changeView("결과");
+                    focus(i);
+                  }}
                 >
                   {f.name}
                 </button>
@@ -594,35 +739,6 @@ export function Workbench({ mode, initial, send }: Props) {
       {" "}
       {pic && (
         <>
-          <Presets
-            current={{
-              format,
-              width,
-              quality,
-              targetKB,
-              crop: effects.crop,
-              turn: effects.turn,
-              mosaic: effects.mosaic,
-              asPdf,
-              numbered,
-            }}
-            apply={(r) => {
-              choose(r.format);
-              resize(r.width);
-              tune(r.quality);
-              setTarget(r.targetKB);
-              setEffects({
-                ...effects,
-                crop: r.crop,
-                turn: r.turn ?? 0,
-                mosaic: r.mosaic ?? "off",
-              });
-              bundle(!!r.asPdf);
-              setNumbered(!!r.numbered);
-            }}
-          />
-          {source && <Privacy key={index + source.name} file={source} />}
-          <Editor value={effects} set={setEffects} />
           <div className="mp-options">
             <label>
               저장 형식
@@ -680,6 +796,39 @@ export function Workbench({ mode, initial, send }: Props) {
             ZIP으로 저장해요.
             {format === "jpeg" && " 투명 배경은 흰색으로 바뀌어요."}
           </small>
+        </>
+      )}
+      {pic && (
+        <>
+          <Presets
+            current={{
+              format,
+              width,
+              quality,
+              targetKB,
+              crop: effects.crop,
+              turn: effects.turn,
+              mosaic: effects.mosaic,
+              asPdf,
+              numbered,
+            }}
+            apply={(r) => {
+              choose(r.format);
+              resize(r.width);
+              tune(r.quality);
+              setTarget(r.targetKB);
+              setEffects({
+                ...effects,
+                crop: r.crop,
+                turn: r.turn ?? 0,
+                mosaic: r.mosaic ?? "off",
+              });
+              bundle(!!r.asPdf);
+              setNumbered(!!r.numbered);
+            }}
+          />
+          {source && <Privacy key={index + source.name} file={source} />}
+          <Editor value={effects} set={setEffects} />
         </>
       )}
       {split && (
@@ -901,76 +1050,7 @@ export function Workbench({ mode, initial, send }: Props) {
           </small>
         </>
       )}
-      <div aria-live="polite">
-        {busy && (
-          <div className="mp-job">
-            <span>
-              처리 중 {progress[1] > 1 ? progress[0] + " / " + progress[1] : ""}
-            </span>
-            <progress
-              aria-label="처리 진행률"
-              value={progress[1] > 1 ? progress[0] : undefined}
-              max={progress[1] || 1}
-            />
-            <button
-              onClick={() => {
-                job.current?.abort();
-                wait(false);
-                fail("작업을 취소했어요.");
-              }}
-            >
-              취소
-            </button>
-          </div>
-        )}
-        {error && (
-          <button className="mp-action" onClick={() => retry(attempt + 1)}>
-            다시 시도
-          </button>
-        )}
-        {error && <p role="alert">{error}</p>}
-      </div>
-      {editing && (
-        <p role="status">
-          영역을 적용한 뒤 저장하세요. 결과 탭을 누르면 적용 전으로 돌아가요.
-        </p>
-      )}
-      {result && !editing && (
-        <div className="mp-result">
-          {pic && (
-            <small className="mp-summary">
-              {files.length}장 합계 ·{" "}
-              {size(files.reduce((n, f) => n + f.size, 0))} →{" "}
-              {size(result.items.reduce((n, f) => n + f.size, 0))}
-            </small>
-          )}
-          <FileView
-            key={result.download.name}
-            file={result.download}
-            download
-            hide
-          />
-          {pic ? (
-            asPdf ? (
-              <button
-                className="mp-next"
-                onClick={() => send("split", [result.download])}
-              >
-                PDF 페이지 편집하기
-                <ArrowRight />
-              </button>
-            ) : (
-              link("photos", "변환한 사진을 PDF로")
-            )
-          ) : (
-            <>
-              {" "}
-              {link("split", "페이지 편집하기")}{" "}
-              {link("merge", "다른 PDF와 합치기")}{" "}
-            </>
-          )}
-        </div>
-      )}
+      {!pic && output}
     </Workspace>
   );
 }

@@ -1,5 +1,13 @@
 import { useEffect, useState, useRef, type PointerEvent } from "react";
-import { readable, detect, frame, valid, type Mark, type Point } from "./photo";
+import {
+  readable,
+  detect,
+  frame,
+  valid,
+  type Box,
+  type Mark,
+  type Point,
+} from "./photo";
 function usePhoto(file: File) {
   const [url, set] = useState("");
   useEffect(() => {
@@ -82,13 +90,18 @@ export function PhotoPanel({
   const [split, slide] = useState(50),
     [draft, set] = useState(mark);
   const img = useRef<HTMLImageElement>(null),
-    drag = useRef<{ p: Point; i: number } | null>(null);
+    drag = useRef<{ p: Point; i: number; base?: Box; pointer: number } | null>(
+      null,
+    );
   const scan = mode === "문서 스캔",
     mask = mode === "모자이크",
     compare = mode === "비교";
   const [handle, pick] = useState(0);
   const corners = draft.corners || frame,
     box = mask ? draft.mask : draft.crop;
+  const edges = box
+    ? frame.map((p) => ({ x: box.x + p.x * box.w, y: box.y + p.y * box.h }))
+    : [];
   function point(e: PointerEvent) {
     const rect = e.currentTarget.getBoundingClientRect(),
       clip = (v: number) => Math.min(1, Math.max(0, v));
@@ -99,9 +112,20 @@ export function PhotoPanel({
   }
   function move(e: PointerEvent) {
     const link = drag.current;
-    if (!link) return;
+    if (!link || link.pointer !== e.pointerId) return;
     const { p, i } = link,
       q = point(e);
+    if (link.base) {
+      const { x, y, w, h } = link.base;
+      const region = {
+        x: Math.min(1 - w, Math.max(0, x + q.x - p.x)),
+        y: Math.min(1 - h, Math.max(0, y + q.y - p.y)),
+        w,
+        h,
+      };
+      set({ ...draft, [mask ? "mask" : "crop"]: region });
+      return;
+    }
     if (scan)
       set({
         ...draft,
@@ -146,11 +170,19 @@ export function PhotoPanel({
     );
   const ok = scan ? valid(corners) : box && box.w > 0.008 && box.h > 0.008;
   return (
-    <div className="mp-region">
+    <div
+      className="mp-region"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          done();
+        }
+      }}
+    >
       <small>
         {scan
           ? "밝은 문서를 찾거나 네 모서리를 끌어 맞추세요. 스캔은 직접 자르기를 대체해요."
-          : "원본에서 편집할 곳을 드래그하세요. 현재 사진에만 적용돼요."}
+          : "드래그해 선택하고 안쪽을 끌어 이동하거나 모서리로 크기를 조절하세요."}
       </small>
       <div className="mp-sheet">
         <img ref={img} src={src} draggable={false} alt="편집할 원본" />
@@ -215,16 +247,74 @@ export function PhotoPanel({
             if (drag.current) return;
             e.currentTarget.setPointerCapture(e.pointerId);
             const p = point(e);
-            const ds = corners.map((q) => Math.hypot(q.x - p.x, q.y - p.y));
-            drag.current = { p, i: ds.indexOf(Math.min(...ds)) };
+            const rect = e.currentTarget.getBoundingClientRect();
+            const distances = (scan ? corners : edges).map((q) =>
+              Math.hypot((q.x - p.x) * rect.width, (q.y - p.y) * rect.height),
+            );
+            const nearest = Math.min(...distances),
+              i = distances.indexOf(nearest);
+            const resize = !scan && nearest < 18;
+            const inside =
+              !scan &&
+              box &&
+              p.x >= box.x &&
+              p.y >= box.y &&
+              p.x <= box.x + box.w &&
+              p.y <= box.y + box.h;
+            drag.current = {
+              p: resize ? edges[(i + 2) % 4] : p,
+              i,
+              pointer: e.pointerId,
+              base: inside && !resize ? box : undefined,
+            };
+            if (scan) pick(i);
           }}
           onPointerMove={move}
           onPointerUp={(e) => {
+            if (drag.current?.pointer !== e.pointerId) return;
             move(e);
             drag.current = null;
           }}
           onPointerCancel={() => (drag.current = null)}
         >
+          {box && !scan && !mask && (
+            <>
+              <path
+                fillRule="evenodd"
+                fill="#091e32a8"
+                stroke="none"
+                d={
+                  "M0 0 H100 V100 H0 Z M" +
+                  box.x * 100 +
+                  " " +
+                  box.y * 100 +
+                  " h" +
+                  box.w * 100 +
+                  " v" +
+                  box.h * 100 +
+                  " h" +
+                  -box.w * 100 +
+                  " Z"
+                }
+              />
+              {[1 / 3, 2 / 3].map((f) => (
+                <g key={f} strokeOpacity=".65">
+                  <line
+                    x1={box.x * 100}
+                    x2={(box.x + box.w) * 100}
+                    y1={(box.y + f * box.h) * 100}
+                    y2={(box.y + f * box.h) * 100}
+                  />
+                  <line
+                    y1={box.y * 100}
+                    y2={(box.y + box.h) * 100}
+                    x1={(box.x + f * box.w) * 100}
+                    x2={(box.x + f * box.w) * 100}
+                  />
+                </g>
+              ))}
+            </>
+          )}
           {scan ? (
             <polygon
               points={corners.map((p) => p.x * 100 + "," + p.y * 100).join(" ")}
@@ -232,6 +322,7 @@ export function PhotoPanel({
           ) : (
             box && (
               <rect
+                className={mask ? "mp-mask" : undefined}
                 x={box.x * 100}
                 y={box.y * 100}
                 width={box.w * 100}
@@ -240,15 +331,20 @@ export function PhotoPanel({
             )
           )}
         </svg>
-        {scan &&
-          corners.map((p, i) => (
-            <i
-              key={i}
-              data-selected={handle === i}
-              style={{ left: p.x * 100 + "%", top: p.y * 100 + "%" }}
-            />
-          ))}
+        {(scan ? corners : edges).map((p, i) => (
+          <i
+            key={i}
+            data-selected={handle === i}
+            style={{ left: p.x * 100 + "%", top: p.y * 100 + "%" }}
+          />
+        ))}
       </div>
+      {!scan && box && img.current && (
+        <small>
+          선택 영역　{Math.round(img.current.naturalWidth * box.w)} ×{" "}
+          {Math.round(img.current.naturalHeight * box.h)} px
+        </small>
+      )}
       {scan && (
         <>
           <button
@@ -275,18 +371,21 @@ export function PhotoPanel({
           민감한 정보는 모자이크만으로 완전히 가려지지 않을 수 있어요.
         </small>
       )}
-      <div>
-        <button
-          onClick={() => {
-            update({
-              ...mark,
-              [scan ? "corners" : mask ? "mask" : "crop"]: undefined,
-            });
-            done();
-          }}
-        >
-          이 영역 지우기
-        </button>
+      <div className="mp-confirm">
+        <button onClick={done}>취소</button>
+        {(scan ? mark.corners : mask ? mark.mask : mark.crop) && (
+          <button
+            onClick={() => {
+              update({
+                ...mark,
+                [scan ? "corners" : mask ? "mask" : "crop"]: undefined,
+              });
+              done();
+            }}
+          >
+            이 영역 지우기
+          </button>
+        )}
         <button
           disabled={!ok}
           onClick={() => {

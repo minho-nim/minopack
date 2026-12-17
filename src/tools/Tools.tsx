@@ -14,6 +14,7 @@ import { Workbench, FileView } from "./Workbench";
 import { encode } from "./convert";
 import { cleanText } from "./pages.mjs";
 import "./tools.css";
+import "./editor.css";
 
 function TextTool({ value }: { value: string }) {
   const prefs = useDefaults("text");

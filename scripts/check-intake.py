@@ -69,7 +69,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     q.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2,steps=10)
     q.mouse.up()
     q.locator('.mp-intake').wait_for()
-    q.get_by_text('이미지 편집·압축',exact=True).click()
+    q.locator('.mp-intake').get_by_text('이미지 편집·압축',exact=True).click()
     q.get_by_text('프리셋',exact=True).click()
     q.get_by_text('증명사진 7:9',exact=True).first.click()
     q.get_by_text('현재 설정 저장 · 1').click()
