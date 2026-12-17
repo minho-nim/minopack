@@ -1,7 +1,7 @@
 export const original = { crop: "full", turn: 0, mosaic: "off", stamp: "" };
 export type Effects = typeof original;
 export function paint(
-  bitmap: ImageBitmap,
+  bitmap: ImageBitmap | HTMLCanvasElement,
   canvas: HTMLCanvasElement,
   e: Effects,
   width: number,

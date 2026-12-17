@@ -30,7 +30,11 @@ async function withPdf<T>(
     if (!signal.aborted) await task.destroy();
   }
 }
-export async function compact(source: PDFDocument, signal: AbortSignal) {
+export async function compact(
+  source: PDFDocument,
+  signal: AbortSignal,
+  progress: (n: number, t: number) => void,
+) {
   const bytes = await source.save();
   const size = bytes.length;
   return withPdf(new Uint8Array(bytes), signal, async (doc) => {
@@ -39,6 +43,7 @@ export async function compact(source: PDFDocument, signal: AbortSignal) {
     for (let i = 1; i <= doc.numPages; i++) {
       signal.throwIfAborted();
       const page = await doc.getPage(i);
+      progress(i - 1, doc.numPages);
       const { width, height } = page.getViewport({ scale: 1 });
       const viewport = page.getViewport({
         scale: Math.min(1.6, 1800 / Math.max(width, height)),
@@ -142,6 +147,52 @@ export async function extract(file: File, signal: AbortSignal) {
       }
       if (!count) throw Error("추출할 삽입 이미지가 없어요.");
       return zip.generateAsync({ type: "blob" });
+    },
+  );
+}
+export async function pageImages(
+  file: File,
+  format: string,
+  dpi: number,
+  signal: AbortSignal,
+  progress: (n: number, t: number) => void,
+) {
+  const { default: Zip } = await import("jszip"),
+    zip = new Zip();
+  return withPdf(
+    new Uint8Array(await file.arrayBuffer()),
+    signal,
+    async (doc) => {
+      let total = 0;
+      const canvas = document.createElement("canvas");
+      for (let i = 1; i <= doc.numPages; i++) {
+        signal.throwIfAborted();
+        const page = await doc.getPage(i),
+          viewport = page.getViewport({ scale: dpi / 72 });
+        if (
+          viewport.width * viewport.height > 16e6 ||
+          Math.max(viewport.width, viewport.height) > 12000
+        )
+          throw Error("페이지가 너무 커요. 해상도를 낮춰 주세요.");
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        await page.render({ canvas, viewport }).promise;
+        const blob = await encode(canvas, "image/" + format);
+        total += blob.size;
+        if (total > 100 * 1024 * 1024)
+          throw Error("100MB를 넘어요. 쪽 범위를 줄여 주세요.");
+        zip.file(
+          String(i).padStart(3, "0") + (format === "png" ? ".png" : ".jpg"),
+          blob,
+        );
+        page.cleanup();
+        progress(i, doc.numPages);
+      }
+      return new File(
+        [await zip.generateAsync({ type: "blob" })],
+        "pages.zip",
+        { type: "application/zip" },
+      );
     },
   );
 }

@@ -1349,3 +1349,155 @@ body:has(.mp-tools[data-dark="true"]) {
     max-height: 39vh;
   }
 }
+.mp-tools .mp-switch {
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.mp-tools .mp-switch button {
+  padding: 6px 12px;
+}
+.mp-picks,
+.mp-region,
+.mp-region > div,
+.mp-job {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mp-picks {
+  margin: 10px 0;
+}
+.mp-picks button,
+.mp-region button,
+.mp-job button {
+  font-size: 14px;
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 6px 12px;
+  font-weight: 600;
+}
+.mp-picks button[aria-pressed="true"],
+.mp-region button:last-child:not(:disabled) {
+  color: white;
+  background: #175b60;
+}
+.mp-region button:disabled {
+  opacity: 0.5;
+}
+.mp-region {
+  flex-direction: column;
+  padding: 8px 0;
+}
+.mp-region .mp-sheet,
+.mp-wipe > div {
+  display: block;
+  position: relative;
+  max-width: 100%;
+  width: fit-content;
+  margin: 8px auto;
+  touch-action: none;
+  user-select: none;
+}
+.mp-sheet img,
+.mp-wipe img {
+  display: block;
+  max-width: 100%;
+  max-height: 48vh;
+  width: auto;
+  height: auto;
+  pointer-events: none;
+}
+.mp-sheet svg,
+.mp-wipe img:nth-child(2),
+.mp-wipe input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  max-height: none;
+  object-fit: contain;
+}
+.mp-sheet svg {
+  touch-action: none;
+  cursor: crosshair;
+  fill: #00b9b52b;
+  stroke: white;
+  stroke-width: 2px;
+  filter: drop-shadow(0 0 2px #002636);
+}
+.mp-sheet svg > * {
+  vector-effect: non-scaling-stroke;
+}
+.mp-sheet i,
+.mp-wipe i:after {
+  position: absolute;
+  display: block;
+  width: 18px;
+  height: 18px;
+  transform: translate(-50%, -50%);
+  background: white;
+  border: 3px solid #12635c;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.mp-wipe {
+  text-align: center;
+}
+.mp-wipe img:nth-child(2) {
+  background: var(--mat);
+}
+.mp-wipe i {
+  position: absolute;
+  width: 2px;
+  background: white;
+  top: 0;
+  bottom: 0;
+  box-shadow: 0 0 3px #174456;
+}
+.mp-wipe i:after {
+  content: "";
+  top: 50%;
+  width: 25px;
+  height: 25px;
+}
+.mp-wipe input[type="range"] {
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.mp-wipe > div:focus-within {
+  outline: 2px solid #e69739;
+}
+.mp-job {
+  font-size: 13px;
+  margin-top: 12px;
+}
+.mp-job progress {
+  width: 80px;
+  accent-color: #237677;
+}
+.mp-thumbs button[data-position] {
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+.mp-thumbs button[data-target="true"] {
+  outline: 3px solid #df8c3d;
+}
+.mp-thumbs canvas {
+  pointer-events: none;
+}
+@media (max-width: 480px) {
+  .mp-picks button,
+  .mp-tools .mp-switch button {
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+}
+.mp-sheet svg:focus-visible ~ i[data-selected="true"] {
+  background: #ffa833;
+}

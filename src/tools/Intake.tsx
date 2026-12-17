@@ -13,7 +13,8 @@ function choices({ files, text }: Input) {
       ["qr", "QR 코드 만들기"],
     ];
   const images = files.filter(
-    (f) => supported.includes(f.type) || /\.(jpe?g|png|webp)$/i.test(f.name),
+    (f) =>
+      supported.includes(f.type) || /\.(jpe?g|png|webp|hei[cf])$/i.test(f.name),
   );
   const pdfs = files.filter((f) => /\.pdf$/i.test(f.name));
   if (files.length === 1 && /\.xlsx$/i.test(files[0].name))
@@ -67,7 +68,8 @@ export function Intake({ start }: { start: (data: Parcel) => void }) {
     }
     if (epoch.current !== id) return;
     if (!choices(input).length && !input.error)
-      input.error = "JPG, PNG, WebP, PDF, XLSX 또는 TXT 파일을 선택해 주세요.";
+      input.error =
+        "JPG, PNG, WebP, HEIC, PDF, XLSX 또는 TXT 파일을 선택해 주세요.";
     if (desk && !input.error) stage(input);
     else set(input);
   }
@@ -136,7 +138,7 @@ export function Intake({ start }: { start: (data: Parcel) => void }) {
         ref={picker}
         type="file"
         multiple
-        accept=".png,.jpg,.jpeg,.webp,.txt,.pdf,.xlsx"
+        accept=".png,.jpg,.jpeg,.webp,.heic,.heif,.txt,.pdf,.xlsx"
         onChange={(e) => {
           receive(
             Array.from(e.target.files ?? []),

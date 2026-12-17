@@ -1,3 +1,4 @@
+import { readable } from "./photo";
 import { useEffect, useRef, useState } from "react";
 import { Camera, Image } from "lucide-react";
 async function scan(source: CanvasImageSource, w: number, h: number) {
@@ -27,7 +28,7 @@ export function Scanner({
     start(false);
     say("사진 읽는 중…");
     try {
-      const bitmap = await createImageBitmap(file);
+      const bitmap = await createImageBitmap(await readable(file));
       const text = await scan(bitmap, bitmap.width, bitmap.height).finally(() =>
         bitmap.close(),
       );

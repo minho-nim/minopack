@@ -1,3 +1,4 @@
+import { marked, readable, type Mark } from "./photo";
 import { paint, original as defaults, type Effects } from "./effects";
 import { pages } from "./pages.mjs";
 import type { PDFDocument } from "pdf-lib";
@@ -25,11 +26,19 @@ export async function image(
   limit = 0,
   signal?: AbortSignal,
   effects = defaults,
+  mark?: Mark,
 ) {
-  const bitmap = await createImageBitmap(file);
+  const bitmap = await createImageBitmap(await readable(file));
   const canvas = document.createElement("canvas");
   try {
-    paint(bitmap, canvas, effects, width, type === "image/jpeg");
+    signal?.throwIfAborted();
+    paint(
+      mark ? marked(bitmap, mark) : bitmap,
+      canvas,
+      effects,
+      width,
+      type === "image/jpeg",
+    );
     const original = await encode(canvas, type, quality);
     if (!limit || original.size <= limit) return original;
     // Keep pixel dimensions fixed while looking for the highest fitting quality.
@@ -81,7 +90,11 @@ export type Layout = {
   repeat: boolean;
 };
 type Settings = {
+  asPdf: boolean;
   effects: Effects;
+  marks: Map<File, Mark>;
+  dpi: number;
+  pageFormat: string;
   compress: boolean;
   numbered: boolean;
   target: number;
@@ -99,7 +112,8 @@ export async function prepare(
   files: File[],
   settings: Settings,
   signal: AbortSignal,
-) {
+  progress: (n: number, total: number) => void = () => {},
+): Promise<{ items: File[]; download: File }> {
   const { format, width, quality, layout, range, angles } = settings;
   const base = (file: File) =>
     file.name
@@ -118,7 +132,9 @@ export async function prepare(
         settings.target * 1024,
         signal,
         settings.effects,
+        settings.marks.get(file),
       );
+      progress(items.length + 1, files.length);
       const prefix =
         files.length === 1
           ? ""
@@ -126,6 +142,16 @@ export async function prepare(
       const name =
         prefix + base(file) + "-mino." + (format === "jpeg" ? "jpg" : format);
       items.push(new File([blob], name, { type: blob.type }));
+    }
+    if (settings.asPdf) {
+      const pdf = await prepare(
+        "photos",
+        items,
+        { ...settings, asPdf: false, quality: 94 },
+        signal,
+        progress,
+      );
+      return { items, download: pdf.download };
     }
     if (items.length === 1) return { items, download: items[0] };
     const { default: Zip } = await import("jszip");
@@ -148,6 +174,7 @@ export async function prepare(
   } else
     for (const [position, file] of files.entries()) {
       signal.throwIfAborted();
+      progress(position, files.length);
       if (mode === "photos" && !/\.pdf$/i.test(file.name)) {
         await addPage(
           doc,
@@ -179,7 +206,7 @@ export async function prepare(
     }
   if (!doc.getPageCount()) throw Error("저장할 페이지가 없어요.");
   if (settings.compress)
-    doc = await (await import("./pdfExtras")).compact(doc, signal);
+    doc = await (await import("./pdfExtras")).compact(doc, signal, progress);
   if (settings.numbered)
     doc.getPages().forEach((page, i) => {
       const { x, y, width, height } = page.getCropBox();
@@ -202,11 +229,19 @@ export async function prepare(
     base(files[0]) + "-mino.pdf",
     { type: "application/pdf" },
   );
+  signal.throwIfAborted();
+  if (mode === "split" && settings.pageFormat) {
+    const archive = await (
+      await import("./pdfExtras")
+    ).pageImages(download, settings.pageFormat, settings.dpi, signal, progress);
+    return { items: [download], download: archive };
+  }
   if (mode === "split" && settings.separate) {
     const { default: Zip } = await import("jszip");
     const zip = new Zip();
     for (const index of doc.getPageIndices()) {
       signal.throwIfAborted();
+      progress(index, doc.getPageCount());
       const single = await PDFDocument.create();
       const [page] = await single.copyPages(doc, [index]);
       single.addPage(page);

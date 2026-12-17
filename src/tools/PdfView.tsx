@@ -62,6 +62,8 @@ function Paper({
 export function PdfView({ file, edit }: { file: File; edit?: Edit }) {
   const [doc, set] = useState<PDFDocumentProxy>();
   const [zoom, magnify] = useState(false);
+  const drag = useRef<number | null>(null);
+  const [hover, over] = useState<number>();
   const [pos, focus] = useState(0);
   const [error, warn] = useState(false);
   useEffect(() => {
@@ -111,11 +113,11 @@ export function PdfView({ file, edit }: { file: File; edit?: Edit }) {
   const cursor = Math.min(pos, order.length - 1);
   const n = order[cursor];
   const start = Math.floor(cursor / 6) * 6;
-  function move(delta: number) {
+  function move(delta: number, from = cursor) {
     const next = order.slice();
-    next.splice(cursor + delta, 0, ...next.splice(cursor, 1));
+    next.splice(from + delta, 0, ...next.splice(from, 1));
     edit?.select(next.map((i) => i + 1).join(", "));
-    focus(cursor + delta);
+    focus(from + delta);
   }
   return (
     <div className="mp-pdf">
@@ -140,13 +142,51 @@ export function PdfView({ file, edit }: { file: File; edit?: Edit }) {
       </div>
       {edit ? (
         <>
+          <small>쪽을 끌어 순서를 바꾸세요.</small>
           <div className="mp-thumbs">
             {order.slice(start, start + 6).map((page, i) => (
               <button
                 key={page}
                 aria-label={page + 1 + "쪽"}
                 aria-pressed={page === n}
-                onClick={() => focus(start + i)}
+                data-position={start + i}
+                data-target={hover === start + i}
+                onPointerDown={(e) => {
+                  if (!e.isPrimary) return;
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  drag.current = start + i;
+                }}
+                onPointerMove={(e) => {
+                  if (drag.current == null) return;
+                  const target = document
+                    .elementFromPoint(e.clientX, e.clientY)
+                    ?.closest("[data-position]");
+                  over(
+                    target
+                      ? Number(target.getAttribute("data-position"))
+                      : undefined,
+                  );
+                }}
+                onPointerCancel={() => {
+                  drag.current = null;
+                  over(undefined);
+                }}
+                onPointerUp={(e) => {
+                  const from = drag.current;
+                  drag.current = null;
+                  over(undefined);
+                  const target = document
+                    .elementFromPoint(e.clientX, e.clientY)
+                    ?.closest("[data-position]");
+                  if (from !== null && target) {
+                    const to = Number(target.getAttribute("data-position"));
+                    if (from !== to) move(to - from, from);
+                    else focus(to);
+                  }
+                }}
+                onClick={(e) => {
+                  if (!e.detail) focus(start + i);
+                }}
               >
                 <Paper doc={doc} index={page} angle={edit.angles[page] || 0} />
                 {page + 1}쪽

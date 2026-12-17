@@ -1,3 +1,6 @@
+import { PhotoPanel, Privacy } from "./PhotoPanel";
+import { readable, type Mark } from "./photo";
+import { useRef } from "react";
 import { original } from "./effects";
 import { Presets, Editor } from "./Presets";
 import { Extract } from "./Extract";
@@ -32,9 +35,18 @@ export function FileView({
 }) {
   const [url, set] = useState("");
   useEffect(() => {
-    const u = URL.createObjectURL(file);
-    set(u);
-    return () => URL.revokeObjectURL(u);
+    let live = true,
+      u = "";
+    set("");
+    readable(file)
+      .then((blob) => {
+        if (live) set((u = URL.createObjectURL(blob)));
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+      if (u) URL.revokeObjectURL(u);
+    };
   }, [file]);
   return (
     <>
@@ -55,7 +67,13 @@ type Props = {
   initial: File[];
   send: (mode: string, files: File[]) => void;
 };
+// Only file references in this tab. Never serialize or expose names in the URL.
+const paused = new Map<string, File[]>();
 export function Workbench({ mode, initial, send }: Props) {
+  const [resume, offer] = useState(() =>
+    initial.length ? undefined : paused.get(mode),
+  );
+  const [asPdf, bundle] = useState(false);
   const pic = mode === "image",
     excel = mode === "xlsx-to-pdf",
     split = mode === "split",
@@ -66,16 +84,25 @@ export function Workbench({ mode, initial, send }: Props) {
     : merge || split
       ? ".pdf"
       : pic
-        ? ".jpg,.jpeg,.png,.webp"
-        : ".jpg,.jpeg,.png,.webp,.pdf";
+        ? ".jpg,.jpeg,.png,.webp,.heic,.heif"
+        : ".jpg,.jpeg,.png,.webp,.heic,.heif,.pdf";
   const [effects, setEffects] = useState(original),
     [compress, setCompress] = useState(false),
     [numbered, setNumbered] = useState(false);
+  const [marks, mark] = useState(new Map<File, Mark>()),
+    [dpi, resolution] = useState(150),
+    [pageFormat, exportAs] = useState("");
+  const job = useRef<AbortController | null>(null);
+  const [attempt, retry] = useState(0),
+    [progress, report] = useState([0, 0]);
   const prefs = useDefaults(mode);
   const [demo, isDemo] = useState(false);
   const [files, set] = useState(initial),
     [over, drag] = useState(false),
     [message, warn] = useState("");
+  useEffect(() => {
+    if (files.length && !demo) paused.set(mode, files);
+  }, [mode, files, demo]);
   const [layout, configure] = useState<Layout>({
     sheet: "",
     area: "",
@@ -108,6 +135,10 @@ export function Workbench({ mode, initial, send }: Props) {
   const edits = useEdits(
     {
       files,
+      marks,
+      dpi,
+      pageFormat,
+      asPdf,
       effects,
       compress,
       numbered,
@@ -124,6 +155,10 @@ export function Workbench({ mode, initial, send }: Props) {
     },
     (s) => {
       set(s.files);
+      bundle(s.asPdf);
+      mark(s.marks);
+      resolution(s.dpi);
+      exportAs(s.pageFormat);
       setEffects(s.effects);
       setCompress(s.compress);
       setNumbered(s.numbered);
@@ -174,13 +209,20 @@ export function Workbench({ mode, initial, send }: Props) {
     wait(Boolean(ready));
     if (!ready) return;
     const abort = new AbortController();
+    job.current = abort;
+    report([0, files.length]);
     const timer = setTimeout(async () => {
+      if (abort.signal.aborted) return;
       try {
         const out = await prepare(
           mode,
           files,
           {
             target,
+            marks,
+            dpi,
+            pageFormat,
+            asPdf,
             effects,
             compress,
             numbered,
@@ -194,6 +236,9 @@ export function Workbench({ mode, initial, send }: Props) {
             angles,
           },
           abort.signal,
+          (n, t) => {
+            if (!abort.signal.aborted) report([n, t]);
+          },
         );
         if (!abort.signal.aborted) save(out);
       } catch (e) {
@@ -213,6 +258,11 @@ export function Workbench({ mode, initial, send }: Props) {
     };
   }, [
     ready,
+    asPdf,
+    marks,
+    attempt,
+    dpi,
+    pageFormat,
     effects,
     compress,
     numbered,
@@ -230,12 +280,18 @@ export function Workbench({ mode, initial, send }: Props) {
   ]);
   function change(next: File[]) {
     save(undefined);
+    changeView("결과");
     if (!next.length) {
+      paused.delete(mode);
+      offer(undefined);
+      bundle(false);
+      exportAs("");
       isDemo(false);
       setEffects(original);
       setCompress(false);
       setNumbered(false);
     }
+    mark((old) => new Map([...old].filter(([f]) => next.includes(f))));
     set(next);
     warn("");
     focus(0);
@@ -265,6 +321,7 @@ export function Workbench({ mode, initial, send }: Props) {
       return warn("최대 30개, 합계 50MB까지 가능해요.");
     if (merge) setRanges(next.map((_, i) => (demo ? "" : (ranges[i] ?? ""))));
     isDemo(false);
+    offer(undefined);
     change(next);
   }
   function move(i: number, delta: number) {
@@ -278,6 +335,7 @@ export function Workbench({ mode, initial, send }: Props) {
     change(next);
   }
   const [view, changeView] = useState("결과");
+  const editing = pic && ["모자이크", "문서 스캔", "자르기"].includes(view);
   const source = files[index],
     after = result?.items[index];
   const editPages = split && files[0];
@@ -295,7 +353,7 @@ export function Workbench({ mode, initial, send }: Props) {
   ) : pic && source ? (
     <>
       <div role="group" aria-label="사진 비교 방식" className="mp-switch">
-        {["원본", "결과", "나란히"].map((choice) => (
+        {["원본", "결과", "나란히", "비교"].map((choice) => (
           <button
             key={choice}
             aria-pressed={view === choice}
@@ -305,21 +363,44 @@ export function Workbench({ mode, initial, send }: Props) {
           </button>
         ))}
       </div>
-      <div className="mp-compare" data-view={view}>
-        <figure>
-          <FileView file={source} />
-          <figcaption>원본 · {size(source.size)}</figcaption>
-        </figure>
-        <figure>
-          {after ? (
-            <>
-              <FileView file={after} />
-              <figcaption>변환 후 · {size(after.size)}</figcaption>
-            </>
-          ) : (
-            <figcaption>{busy ? "변환 중…" : "미리보기"}</figcaption>
-          )}
-        </figure>
+      {["원본", "결과", "나란히"].includes(view) ? (
+        <div className="mp-compare" data-view={view}>
+          <figure>
+            <FileView file={source} />
+            <figcaption>원본 · {size(source.size)}</figcaption>
+          </figure>
+          <figure>
+            {after ? (
+              <>
+                <FileView file={after} />
+                <figcaption>변환 후 · {size(after.size)}</figcaption>
+              </>
+            ) : (
+              <figcaption>{busy ? "변환 중…" : "미리보기"}</figcaption>
+            )}
+          </figure>
+        </div>
+      ) : (
+        <PhotoPanel
+          key={view + index + source.name + source.lastModified}
+          file={source}
+          after={after}
+          mode={view}
+          mark={marks.get(source) || {}}
+          update={(m) => mark(new Map(marks).set(source, m))}
+          done={() => changeView("결과")}
+        />
+      )}
+      <div className="mp-picks">
+        {["자르기", "모자이크", "문서 스캔"].map((name) => (
+          <button
+            key={name}
+            aria-pressed={view === name}
+            onClick={() => changeView(name)}
+          >
+            {name}
+          </button>
+        ))}
       </div>
     </>
   ) : result ? (
@@ -347,6 +428,31 @@ export function Workbench({ mode, initial, send }: Props) {
       input={
         <>
           {" "}
+          {resume && !files.length && (
+            <small>
+              이 탭에서 선택한 원본만 열어요. 편집 영역은 다시 지정해 주세요.
+            </small>
+          )}
+          {resume && !files.length && (
+            <div className="mp-picks">
+              <button
+                onClick={() => {
+                  change(resume);
+                  offer(undefined);
+                }}
+              >
+                이전 파일 {resume.length}개 이어서 열기
+              </button>
+              <button
+                onClick={() => {
+                  paused.delete(mode);
+                  offer(undefined);
+                }}
+              >
+                잊기
+              </button>
+            </div>
+          )}
           <label
             className="mp-drop"
             data-over={over}
@@ -387,12 +493,34 @@ export function Workbench({ mode, initial, send }: Props) {
                 : split || merge
                   ? "PDF"
                   : pic
-                    ? "JPG · PNG · WebP"
-                    : "JPG · PNG · WebP · PDF"}
+                    ? "JPG · PNG · WebP · HEIC"
+                    : "JPG · PNG · WebP · HEIC · PDF"}
               　{" · "}
               {multi ? "30개 · 합계 " : ""}최대 50MB
             </small>
           </label>
+          {pic && !files.length && (
+            <button
+              type="button"
+              className="mp-action"
+              onClick={() => {
+                const picker = document.createElement("input");
+                picker.type = "file";
+                picker.accept = "image/*";
+                picker.setAttribute("capture", "environment");
+                picker.onchange = () => {
+                  const file = picker.files?.[0];
+                  if (file) {
+                    load([file]);
+                    changeView("문서 스캔");
+                  }
+                };
+                picker.click();
+              }}
+            >
+              문서 촬영 또는 사진으로 스캔
+            </button>
+          )}
           {message && <p role="alert">{message}</p>}
         </>
       }
@@ -467,15 +595,33 @@ export function Workbench({ mode, initial, send }: Props) {
       {pic && (
         <>
           <Presets
-            current={{ format, width, quality, targetKB, crop: effects.crop }}
+            current={{
+              format,
+              width,
+              quality,
+              targetKB,
+              crop: effects.crop,
+              turn: effects.turn,
+              mosaic: effects.mosaic,
+              asPdf,
+              numbered,
+            }}
             apply={(r) => {
               choose(r.format);
               resize(r.width);
               tune(r.quality);
               setTarget(r.targetKB);
-              setEffects({ ...effects, crop: r.crop });
+              setEffects({
+                ...effects,
+                crop: r.crop,
+                turn: r.turn ?? 0,
+                mosaic: r.mosaic ?? "off",
+              });
+              bundle(!!r.asPdf);
+              setNumbered(!!r.numbered);
             }}
           />
+          {source && <Privacy key={index + source.name} file={source} />}
           <Editor value={effects} set={setEffects} />
           <div className="mp-options">
             <label>
@@ -552,12 +698,36 @@ export function Workbench({ mode, initial, send }: Props) {
           <label className="mp-check">
             <input
               type="checkbox"
-              checked={separate}
+              disabled={!!pageFormat}
+              checked={separate && !pageFormat}
               onChange={(e) => setSeparate(e.target.checked)}
             />
             한 쪽씩 나눠 ZIP으로 저장
           </label>
-          {separate && (
+          <label>
+            출력 형식
+            <select
+              value={pageFormat}
+              onChange={(e) => exportAs(e.target.value)}
+            >
+              <option value="">PDF</option>
+              <option value="png">페이지별 PNG · ZIP</option>
+              <option value="jpeg">페이지별 JPG · ZIP</option>
+            </select>
+          </label>
+          {pageFormat && (
+            <label>
+              해상도
+              <select value={dpi} onChange={(e) => resolution(+e.target.value)}>
+                {[96, 150, 300].map((n) => (
+                  <option key={n} value={n}>
+                    {n} dpi
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {separate && !pageFormat && (
             <small>
               편집한 순서대로 001.pdf부터 저장해요. 다음 도구에는 한 문서로
               넘겨요.
@@ -657,7 +827,23 @@ export function Workbench({ mode, initial, send }: Props) {
           </label>
         </div>
       )}
-      {!pic && (
+      {pic && (
+        <label className="mp-check">
+          <input
+            type="checkbox"
+            checked={asPdf}
+            onChange={(e) => bundle(e.target.checked)}
+          />
+          편집 후 A4 PDF로 묶기
+        </label>
+      )}
+      {pic && asPdf && result && (
+        <details className="mp-extra">
+          <summary>최종 PDF 미리보기</summary>
+          <PdfView file={result.download} />
+        </details>
+      )}
+      {(!pic || asPdf) && (
         <label className="mp-check">
           <input
             type="checkbox"
@@ -716,10 +902,40 @@ export function Workbench({ mode, initial, send }: Props) {
         </>
       )}
       <div aria-live="polite">
-        {busy && <p>결과를 만드는 중…</p>}
+        {busy && (
+          <div className="mp-job">
+            <span>
+              처리 중 {progress[1] > 1 ? progress[0] + " / " + progress[1] : ""}
+            </span>
+            <progress
+              aria-label="처리 진행률"
+              value={progress[1] > 1 ? progress[0] : undefined}
+              max={progress[1] || 1}
+            />
+            <button
+              onClick={() => {
+                job.current?.abort();
+                wait(false);
+                fail("작업을 취소했어요.");
+              }}
+            >
+              취소
+            </button>
+          </div>
+        )}
+        {error && (
+          <button className="mp-action" onClick={() => retry(attempt + 1)}>
+            다시 시도
+          </button>
+        )}
         {error && <p role="alert">{error}</p>}
       </div>
-      {result && (
+      {editing && (
+        <p role="status">
+          영역을 적용한 뒤 저장하세요. 결과 탭을 누르면 적용 전으로 돌아가요.
+        </p>
+      )}
+      {result && !editing && (
         <div className="mp-result">
           {pic && (
             <small className="mp-summary">
@@ -735,7 +951,17 @@ export function Workbench({ mode, initial, send }: Props) {
             hide
           />
           {pic ? (
-            link("photos", "변환한 사진을 PDF로")
+            asPdf ? (
+              <button
+                className="mp-next"
+                onClick={() => send("split", [result.download])}
+              >
+                PDF 페이지 편집하기
+                <ArrowRight />
+              </button>
+            ) : (
+              link("photos", "변환한 사진을 PDF로")
+            )
           ) : (
             <>
               {" "}

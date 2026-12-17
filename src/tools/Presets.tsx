@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { original, type Effects } from "./effects";
 export type Recipe = {
+  turn?: number;
+  mosaic?: string;
+  asPdf?: boolean;
+  numbered?: boolean;
   format: string;
   width: string;
   quality: number;
@@ -34,7 +38,21 @@ export function Presets({
           Number.isInteger(r.quality) &&
           r.quality >= 10 &&
           r.quality <= 100
-          ? r
+          ? {
+              width: r.width,
+              format: r.format,
+              quality: r.quality,
+              crop: r.crop,
+              targetKB: r.targetKB,
+              turn: [0, 90, 180, 270].includes(r.turn) ? r.turn : 0,
+              mosaic: ["off", "top", "middle", "bottom", "all"].includes(
+                r.mosaic,
+              )
+                ? r.mosaic
+                : "off",
+              asPdf: r.asPdf === true,
+              numbered: r.numbered === true,
+            }
           : null;
       });
     } catch {
@@ -63,7 +81,10 @@ export function Presets({
           </button>
         ))}
       </div>
-      <small>형식, 크기, 품질, 목표 용량과 자르기 비율을 기억해요.</small>
+      <small>
+        출력 설정과 비율, 회전, 구역 모자이크, PDF 단계를 기억해요. 직접 그린
+        영역과 문구는 제외해요.
+      </small>
       {slots.map((slot, i) => (
         <div className="mp-slot" key={i}>
           {slot ? (
@@ -71,6 +92,7 @@ export function Presets({
               <button onClick={() => apply(slot)}>
                 내 설정 {i + 1} · {slot.format.toUpperCase()}{" "}
                 {slot.width || "원본"}
+                {slot.asPdf ? " → PDF" : ""}
               </button>
               <button onClick={() => write(i, null)}>삭제</button>
             </>
