@@ -1,9 +1,14 @@
+import { PdfPen } from "./PdfPen";
+import { paintNotes, type Notes } from "./pdfInk";
 import { useState, useEffect, useRef } from "react";
 import { ArrowLeft, ArrowRight, RotateCw, Trash2 } from "lucide-react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { pages } from "./pages.mjs";
 
 type Edit = {
+  writing: boolean;
+  notes: Notes;
+  annotate: (v: Notes) => void;
   range: string;
   select: (s: string) => void;
   angles: Record<number, number>;
@@ -13,7 +18,9 @@ function Paper({
   doc,
   index,
   angle,
+  notes,
 }: {
+  notes?: Notes[number];
   doc: PDFDocumentProxy;
   index: number;
   angle: number;
@@ -40,6 +47,13 @@ function Paper({
         const task = page.render({ canvas, viewport });
         cancel = () => task.cancel();
         await task.promise;
+        if (active && notes?.length) {
+          const overlay = document.createElement("canvas");
+          overlay.width = canvas.width;
+          overlay.height = canvas.height;
+          paintNotes(overlay, notes, rotation);
+          canvas.getContext("2d")!.drawImage(overlay, 0, 0);
+        }
         if (active) frame.replaceChildren(canvas);
       })
       .catch(() => {
@@ -49,7 +63,7 @@ function Paper({
       active = false;
       cancel();
     };
-  }, [doc, index, angle]);
+  }, [doc, index, angle, notes]);
   return (
     <div
       className="mp-paper"
@@ -193,7 +207,16 @@ export function PdfView({
           <ArrowRight />
         </button>
       </div>
-      {edit ? (
+      {edit?.writing ? (
+        <PdfPen
+          key={n}
+          doc={doc}
+          index={n}
+          angle={edit.angles[n] || 0}
+          notes={edit.notes[n] || []}
+          update={(items) => edit.annotate({ ...edit.notes, [n]: items })}
+        />
+      ) : edit ? (
         <>
           <div className="page-tools">
             <button
@@ -268,7 +291,12 @@ export function PdfView({
                   if (!e.detail) choose(start + i, e);
                 }}
               >
-                <Paper doc={doc} index={page} angle={edit.angles[page] || 0} />
+                <Paper
+                  doc={doc}
+                  index={page}
+                  angle={edit.angles[page] || 0}
+                  notes={edit.notes[page]}
+                />
                 {page + 1}쪽
               </button>
             ))}

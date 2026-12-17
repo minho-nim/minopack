@@ -1,3 +1,4 @@
+import type { Notes } from "./pdfInk";
 import { Shelf } from "./Shelf";
 import { openProject } from "./project";
 import { paused, forget } from "./drafts";
@@ -93,6 +94,8 @@ export function Workbench({
   const [targetKB, setTarget] = useState(Number(prefs.targetKB ?? 0));
   const [separate, setSeparate] = useState(!!prefs.separate);
   const [turns, setTurns] = useState(new Map<File, number>());
+  const [writing, write] = useState(false),
+    [notes, annotate] = useState<Notes>({});
   const [editPanel, showEditor] = useState(split);
   const [targetRow, targetFile] = useState<number>();
   const [ranges, setRanges] = useState<string[]>([]);
@@ -129,6 +132,7 @@ export function Workbench({
       ranges,
       turns,
       angles,
+      notes,
       layout,
       format,
       targetKB,
@@ -149,6 +153,7 @@ export function Workbench({
       select(s.range);
       setRanges(s.ranges);
       rotate(s.angles);
+      annotate(s.notes ?? {});
       setTurns(s.turns);
       configure(s.layout);
       choose(s.format);
@@ -220,6 +225,7 @@ export function Workbench({
             range,
             turns,
             angles,
+            notes,
           },
           abort.signal,
           (n, t) => {
@@ -264,6 +270,7 @@ export function Workbench({
     range,
     turns,
     angles,
+    notes,
   ]);
   function change(next: File[]) {
     save(undefined);
@@ -288,6 +295,8 @@ export function Workbench({
     if (split) {
       select("");
       rotate({});
+      annotate({});
+      write(false);
     }
     if (excel) {
       options([]);
@@ -500,7 +509,10 @@ export function Workbench({
         }}
       />
     ) : pic && error ? null : editPages && editPanel ? (
-      <PdfView file={files[0]} edit={{ range, select, angles, rotate }} />
+      <PdfView
+        file={files[0]}
+        edit={{ range, select, angles, rotate, notes, annotate, writing }}
+      />
     ) : pic && source ? (
       <>
         {!editing && (
@@ -651,9 +663,26 @@ export function Workbench({
           {message && <p role="alert">{message}</p>}
           {(editPages || (excel && layout.sheet)) && (
             <div className="mp-modes" role="group" aria-label="작업 화면">
-              <button aria-pressed={editPanel} onClick={() => showEditor(true)}>
+              <button
+                aria-pressed={editPanel && !writing}
+                onClick={() => {
+                  write(false);
+                  showEditor(true);
+                }}
+              >
                 {excel ? "셀로 범위 선택" : "페이지 편집"}
               </button>
+              {editPages && (
+                <button
+                  aria-pressed={editPanel && writing}
+                  onClick={() => {
+                    write(true);
+                    showEditor(true);
+                  }}
+                >
+                  서명·필기
+                </button>
+              )}
               <button
                 aria-pressed={!editPanel}
                 onClick={() => showEditor(false)}

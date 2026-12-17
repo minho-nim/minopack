@@ -4,7 +4,12 @@ import { Workspace } from "./Workspace";
 import { ResultBar, FileView, NextStep, size } from "./ResultBar";
 import { useEdits } from "./history";
 import { forget, type Send } from "./drafts";
-import { maskFor, recognize, transparent } from "./visionEngine";
+import { maskFor, recognize } from "./visionEngine";
+import { Cutout } from "./Retouch";
+import { ReadArea } from "./ReadArea";
+import type { Retouch } from "./ink";
+import type { Box } from "./photo";
+import "./precision.css";
 import { encode } from "./convert";
 
 async function sample(ocr: boolean) {
@@ -89,11 +94,18 @@ export function Vision({ mode, initial, continuing, send }: Props) {
     [error, fail] = useState(""),
     [attempt, retry] = useState(0);
   const [warning, warn] = useState("");
+  const [lines, change] = useState<Retouch[]>([]),
+    [bg, background] = useState("");
+  const [area, region] = useState<Box>();
   const edits = useEdits(
-    { file, edge, lang, text, demo },
+    { file, edge, lang, area, text, demo, lines, bg },
     (s) => {
       setFile(s.file);
       adjust(s.edge);
+      region(s.area);
+      change(s.lines ?? []);
+      background(s.bg ?? "");
+      compare(false);
       language(s.lang);
       edit(s.text);
       example(s.demo);
@@ -120,6 +132,9 @@ export function Vision({ mode, initial, continuing, send }: Props) {
     setMask(undefined);
     setPng(undefined);
     adjust(0);
+    change([]);
+    background("");
+    region(undefined);
     compare(false);
   }
   useEffect(() => {
@@ -138,7 +153,7 @@ export function Vision({ mode, initial, continuing, send }: Props) {
     const timer = setTimeout(async () => {
       try {
         if (ocr) {
-          const value = await recognize(file, lang, signal, status);
+          const value = await recognize(file, lang, signal, status, area);
           if (!signal.aborted) {
             edit(value);
             if (!value)
@@ -161,28 +176,7 @@ export function Vision({ mode, initial, continuing, send }: Props) {
       clearTimeout(timer);
       job.abort();
     };
-  }, [file, lang, attempt, ocr]);
-  useEffect(() => {
-    setPng(undefined);
-    if (!mask || !file) return;
-    let active = true;
-    const timer = setTimeout(
-      () =>
-        transparent(file, mask, edge)
-          .then((out) => {
-            if (active) setPng(out);
-          })
-          .catch(() => {
-            if (active)
-              fail("PNG를 만들 수 없어요. 더 작은 사진으로 시도하세요.");
-          }),
-      100,
-    );
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [mask, file, edge]);
+  }, [file, lang, attempt, ocr, area]);
   const result = ocr
     ? text
       ? new File([text], "ocr.txt", { type: "text/plain;charset=utf-8" })
@@ -235,13 +229,37 @@ export function Vision({ mode, initial, continuing, send }: Props) {
       }
       preview={
         file ? (
-          <div
-            className={
-              "mp-vision" + (!ocr && !original && png ? " transparent" : "")
-            }
-          >
-            <FileView file={original || !png ? file : png} />
-          </div>
+          ocr ? (
+            <ReadArea
+              key={file.name + file.lastModified}
+              file={file}
+              area={area}
+              busy={!!message}
+              text={text}
+              edit={edit}
+              read={(box) => {
+                region(box);
+                edit("");
+                retry((v) => v + 1);
+              }}
+            />
+          ) : mask ? (
+            <Cutout
+              file={file}
+              mask={mask}
+              edge={edge}
+              lines={lines}
+              change={change}
+              bg={bg}
+              original={original}
+              output={setPng}
+              fail={fail}
+            />
+          ) : (
+            <div className="mp-vision">
+              <FileView file={file} />
+            </div>
+          )
         ) : null
       }
       output={
@@ -253,23 +271,16 @@ export function Vision({ mode, initial, continuing, send }: Props) {
               <button onClick={() => retry(attempt + 1)}>다시 시도</button>
             </div>
           )}
-          {ocr && file && !message && (
-            <>
-              <label htmlFor="mp-transcript">추출한 글</label>
-              <textarea
-                id="mp-transcript"
-                value={text}
-                onChange={(e) => edit(e.target.value)}
-                spellCheck={false}
-              />
-            </>
-          )}
           {result && (
             <ResultBar
               file={result}
               text={ocr ? text : undefined}
               summary={
-                (ocr ? [...text].length + "자" : "투명 배경") +
+                (ocr
+                  ? [...text].length + "자"
+                  : bg
+                    ? "단색 배경"
+                    : "투명 배경") +
                 " · " +
                 size(result.size)
               }
@@ -321,6 +332,42 @@ export function Vision({ mode, initial, continuing, send }: Props) {
         </>
       ) : (
         <>
+          <strong>배경색</strong>
+          <div className="color-row">
+            {[
+              ["투명", ""],
+              ["흰색", "#ffffff"],
+              ["검정", "#172630"],
+              ["하늘색", "#bcdff5"],
+            ].map(([name, value]) => (
+              <button
+                key={name}
+                disabled={!mask}
+                aria-label={name + " 배경"}
+                title={name}
+                aria-pressed={bg === value}
+                onClick={() => {
+                  background(value);
+                  compare(false);
+                }}
+              >
+                <span
+                  className="checker"
+                  style={value ? { background: value } : {}}
+                />
+              </button>
+            ))}
+            <input
+              aria-label="직접 고른 배경색"
+              disabled={!mask}
+              type="color"
+              value={bg || "#ffffff"}
+              onChange={(e) => {
+                background(e.target.value);
+                compare(false);
+              }}
+            />
+          </div>
           <label>
             가장자리 조절　{edge}
             <input

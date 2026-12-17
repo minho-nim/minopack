@@ -45,6 +45,10 @@ const labels: Record<string, string> = {
   ink: "코드 색상",
   level: "오류 복원",
   edge: "가장자리",
+  lines: "브러시 수정",
+  bg: "배경색",
+  area: "인식 영역",
+  notes: "PDF 필기",
   lang: "인식 언어",
 };
 function action(field: string, current: object, before: object) {

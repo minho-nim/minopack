@@ -1,16 +1,30 @@
 import { readable } from "./photo";
-import { encode } from "./convert";
+import type { Box } from "./photo";
 
 const base = new URL(import.meta.env.BASE_URL + "engines/", location.origin)
   .href;
-export async function scaled(file: File, limit: number) {
+export async function scaled(file: File, limit: number, area?: Box) {
   const img = await createImageBitmap(await readable(file));
   try {
     const canvas = document.createElement("canvas");
-    const ratio = Math.min(1, limit / Math.max(img.width, img.height));
-    canvas.width = Math.max(1, Math.round(img.width * ratio));
-    canvas.height = Math.max(1, Math.round(img.height * ratio));
-    canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const w = img.width * (area?.w ?? 1),
+      h = img.height * (area?.h ?? 1);
+    const ratio = Math.min(1, limit / Math.max(w, h));
+    canvas.width = Math.max(1, Math.round(w * ratio));
+    canvas.height = Math.max(1, Math.round(h * ratio));
+    canvas
+      .getContext("2d")!
+      .drawImage(
+        img,
+        (area?.x ?? 0) * img.width,
+        (area?.y ?? 0) * img.height,
+        w,
+        h,
+        0,
+        0,
+        canvas.width,
+        canvas.height,
+      );
     return canvas;
   } finally {
     img.close();
@@ -22,8 +36,9 @@ export async function recognize(
   lang: string,
   signal: AbortSignal,
   progress: (msg: string) => void,
+  area?: Box,
 ) {
-  const source = await scaled(file, 2800);
+  const source = await scaled(file, 2800, area);
   const ctx = source.getContext("2d")!;
   ctx.globalCompositeOperation = "destination-over";
   ctx.fillStyle = "#fff";
@@ -81,25 +96,4 @@ export async function maskFor(file: File, signal: AbortSignal) {
     signal.removeEventListener("abort", stop);
     stop();
   }
-}
-
-export async function transparent(
-  file: File,
-  mask: Float32Array,
-  edge: number,
-) {
-  const image = await scaled(file, 2560);
-  const small = document.createElement("canvas");
-  small.width = small.height = 320;
-  const brush = small.getContext("2d")!;
-  const alpha = brush.createImageData(320, 320);
-  for (let i = 0; i < mask.length; i++)
-    alpha.data[4 * i + 3] = 255 * ((mask[i] - 0.5) * 1.2 + 0.5 - edge / 100);
-  brush.putImageData(alpha, 0, 0);
-  const ctx = image.getContext("2d")!;
-  ctx.globalCompositeOperation = "destination-in";
-  ctx.drawImage(small, 0, 0, image.width, image.height);
-  return new File([await encode(image, "image/png")], "cutout.png", {
-    type: "image/png",
-  });
 }

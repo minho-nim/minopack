@@ -1,3 +1,4 @@
+import { addNotes, type Notes } from "./pdfInk";
 import { processPhoto } from "./processPhoto";
 import { type Mark } from "./photo";
 import { original as defaults, type Effects } from "./effects";
@@ -78,6 +79,7 @@ type Settings = {
   range: string;
   turns: Map<File, number>;
   angles: Record<number, number>;
+  notes?: Notes;
 };
 export async function prepare(
   mode: string,
@@ -171,12 +173,16 @@ export async function prepare(
           throw Error(file.name + " · " + (e as Error).message);
         }
         const copies = await doc.copyPages(src, indices);
-        copies.forEach((page, i) => {
+        for (const [i, page] of copies.entries()) {
+          signal.throwIfAborted();
+          const notes = settings.notes?.[indices[i]];
+          if (mode === "split" && notes?.length)
+            await addNotes(doc, page, notes);
           const turn = angles[indices[i]];
           if (turn)
             page.setRotation(degrees((page.getRotation().angle + turn) % 360));
           doc.addPage(page);
-        });
+        }
       }
     }
   if (!doc.getPageCount()) throw Error("저장할 페이지가 없어요.");
