@@ -96,6 +96,7 @@ export function SceneryControls({settings,panel,preview}:{
           <button key={mode} aria-pressed={v.motion===mode} onClick={()=>update({motion:mode})}>{label}</button>)}
       </div>
       <button role="switch" aria-checked={v.power} onClick={()=>update({power:!v.power})}>저전력<i/></button>
+      {v.power && <small>12초 동안 조작이 없으면 배경 움직임을 잠시 멈춰요.</small>}
       <p>저전력을 켜면 구름이 멈추고 물결과 빗방울, 눈송이가 줄어들어요.</p>
       <p className="reduce-note">기기에서 동작 줄이기가 켜져 있어요.</p>
     </details>

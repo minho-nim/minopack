@@ -287,6 +287,25 @@ export const Scene = memo(function Scene({
   const pace = settings.motion === "calm" ? .55 : 1;
   const drops = Math.ceil(density.drops * pace * (settings.power ? .4 : 1));
   const panorama = useRef<HTMLDivElement>(null);
+  // Power saving is opt-in. CSS pause preserves the position of each vehicle.
+  useEffect(()=>{
+    if(!settings.power || paused)return;
+    const node=panorama.current!;
+    let timer=0;
+    function wake(){
+      node.removeAttribute("data-resting");
+      clearTimeout(timer);
+      timer=window.setTimeout(()=>node.setAttribute("data-resting",""),12000);
+    }
+    const events=["pointerdown","keydown","wheel","scroll"] as const;
+    for(const name of events)window.addEventListener(name,wake,{passive:true});
+    wake();
+    return ()=>{
+      clearTimeout(timer);
+      node.removeAttribute("data-resting");
+      for(const name of events)window.removeEventListener(name,wake);
+    };
+  },[settings.power,paused]);
   // Probe briefly after the painting settles, never run a permanent JS loop.
   useEffect(()=>{
     const node=panorama.current!;

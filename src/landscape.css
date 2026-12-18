@@ -129,3 +129,11 @@ body[data-sky-preview] :is(.low-sun,.river-shade,.river-glow){transition-duratio
 }
 /* A neutral colour filter still creates a full-screen intermediate surface. */
 .scene .panorama[data-clear] {filter:none}
+
+.scene .panorama[data-resting] * {animation-play-state:paused!important}
+.scene .panorama[data-resting] *, .scene .panorama[data-resting] *::before,
+.scene .panorama[data-resting] *::after {transition:none!important}
+body.at-desk:has(.panorama[data-light-motion]) #studio .interior::before {
+  transition-property:opacity;
+}
+body.at-desk .panorama[data-light-motion] .air::before, body.at-desk .panorama[data-light-motion] .air::after {transition-timing-function:steps(55)}
