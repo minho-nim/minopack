@@ -7,7 +7,7 @@
 <p align="center"><b>한강이 보이는 작업실에서, 내 앱을 한 번에 연다.</b><br>흩어진 개인 앱과 게임을 모아 여는 런처 + 브라우저 안에서 끝나는 간편 도구</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/버전-0.9.6-2f6f8f?style=flat-square" alt="버전 0.9.6">
+  <img src="https://img.shields.io/badge/버전-0.9.7-2f6f8f?style=flat-square" alt="버전 0.9.7">
   <img src="https://img.shields.io/badge/로그인-없음-3b5a4a?style=flat-square" alt="로그인 없음">
   <img src="https://img.shields.io/badge/파일-서버로_안_보냄-41aeb8?style=flat-square" alt="파일을 서버로 보내지 않음">
   <img src="https://img.shields.io/badge/PWA-설치·오프라인-ff9997?style=flat-square" alt="PWA 설치와 오프라인 앱 셸">
