@@ -1,9 +1,22 @@
 import { PdfPen, inheritSignatures } from "./PdfPen";
 import { paintNotes, type Notes } from "./pdfInk";
 import { useState, useEffect, useRef } from "react";
-import { ArrowLeft, ArrowRight, Plus, RotateCw, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Plus,
+  Minus,
+  RotateCw,
+  Trash2,
+} from "lucide-react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { pages } from "./pages.mjs";
+
+function beforeMiddle(e: React.DragEvent, rect: DOMRect) {
+  return window.matchMedia("(max-width:760px)").matches
+    ? e.clientX < rect.left + rect.width / 2
+    : e.clientY < rect.top + rect.height / 2;
+}
 
 type Edit = {
   writing: boolean;
@@ -20,11 +33,13 @@ type Edit = {
   rotate: (a: Record<number, number>) => void;
 };
 function Paper({
+  thumbnail = false,
   doc,
   index,
   angle,
   notes,
 }: {
+  thumbnail?: boolean;
   notes?: Notes[number];
   doc: PDFDocumentProxy;
   index: number;
@@ -43,7 +58,7 @@ function Paper({
         const rotation = (page.rotate + angle) % 360;
         const unit = page.getViewport({ scale: 1, rotation });
         const viewport = page.getViewport({
-          scale: 1050 / Math.max(unit.width, unit.height),
+          scale: (thumbnail ? 320 : 1050) / Math.max(unit.width, unit.height),
           rotation,
         });
         const canvas = document.createElement("canvas");
@@ -59,7 +74,13 @@ function Paper({
           paintNotes(overlay, notes, rotation);
           canvas.getContext("2d")!.drawImage(overlay, 0, 0);
         }
-        if (active) frame.replaceChildren(canvas);
+        if (active) {
+          canvas.style.setProperty(
+            "--ratio",
+            String(canvas.width / canvas.height),
+          );
+          frame.replaceChildren(canvas);
+        }
       })
       .catch(() => {
         if (active) frame.textContent = "이 페이지를 표시하지 못했어요.";
@@ -68,7 +89,7 @@ function Paper({
       active = false;
       cancel();
     };
-  }, [doc, index, angle, notes]);
+  }, [doc, index, angle, notes, thumbnail]);
   return (
     <div
       className="mp-paper"
@@ -87,6 +108,8 @@ export function PdfView({
   edit?: Edit;
   print?: { area: string; margin: number; repeat: boolean };
 }) {
+  const [scale, setScale] = useState(100);
+  const rail = useRef<HTMLDivElement>(null);
   const [direction, setDirection] = useState("");
   const [doc, set] = useState<PDFDocumentProxy>();
   const [columns, resizeGrid] = useState(3);
@@ -113,6 +136,7 @@ export function PdfView({
     let destroy = () => {};
     set(undefined);
     setDirection("");
+    setScale(100);
     warn(false);
     focus(after.current);
     after.current = 0;
@@ -150,8 +174,26 @@ export function PdfView({
       destroy();
     };
   }, [file]);
-  if (error) return <small>미리보기를 만들 수 없어요.</small>;
-  if (!doc) return <small>페이지 불러오는 중…</small>;
+  useEffect(() => {
+    rail.current?.parentElement?.querySelector(".pdf-page")?.scrollTo(0, 0);
+    const list = rail.current;
+    const current = list?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!list || !current) return;
+    const box = list.getBoundingClientRect(),
+      page = current.getBoundingClientRect();
+    if (page.left < box.left) list.scrollLeft += page.left - box.left;
+    else if (page.right > box.right) list.scrollLeft += page.right - box.right;
+    if (page.top < box.top) list.scrollTop += page.top - box.top;
+    else if (page.bottom > box.bottom)
+      list.scrollTop += page.bottom - box.bottom;
+  }, [pos, doc, columns, edit?.range, edit?.writing]);
+  if (error)
+    return (
+      <small role="alert">
+        미리보기를 만들 수 없어요. 암호와 파일 형식을 확인해 주세요.
+      </small>
+    );
+  if (!doc) return <small role="status">페이지 불러오는 중…</small>;
   let order: number[];
   try {
     order = edit?.range.trim()
@@ -260,8 +302,34 @@ export function PdfView({
         >
           <ArrowLeft />
         </button>
-        <span>
-          {cursor + 1} / {order.length}쪽
+        <span aria-live="polite">
+          {edit && !edit.writing ? (
+            <input
+              key={cursor}
+              type="number"
+              min={1}
+              max={order.length}
+              aria-label="이동할 쪽"
+              defaultValue={cursor + 1}
+              onFocus={(e) => e.target.select()}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") e.currentTarget.blur();
+                if (e.key === "Escape") {
+                  e.currentTarget.value = String(cursor + 1);
+                  e.currentTarget.blur();
+                }
+              }}
+              onBlur={(e) => {
+                const v = e.currentTarget.valueAsNumber;
+                if (Number.isInteger(v) && v >= 1 && v <= order.length)
+                  focus(v - 1);
+                else e.currentTarget.value = String(cursor + 1);
+              }}
+            />
+          ) : (
+            cursor + 1
+          )}{" "}
+          / {order.length}쪽
         </span>
         <button
           disabled={cursor === order.length - 1}
@@ -365,129 +433,222 @@ export function PdfView({
                 {order[hover] + 1}쪽 {hover > drag.current ? "뒤" : "앞"}에 삽입
               </small>
             )}
-          <div
-            className="mp-thumbs"
-            data-cols={columns}
-            style={{
-              gridTemplateColumns: "repeat(" + columns + ",minmax(0,1fr))",
-            }}
-          >
-            {order.slice(start, start + groupSize).map((page, i) => (
-              <button
-                key={page}
-                aria-label={page + 1 + "쪽"}
-                aria-pressed={chosen.includes(page)}
-                data-batch={many}
-                data-position={start + i}
-                onDragOver={(e) => {
-                  if (!e.dataTransfer.types.includes("Files")) return;
-                  e.preventDefault();
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  e.currentTarget.dataset.insert =
-                    e.clientX < rect.left + rect.width / 2 ? "before" : "after";
-                }}
-                onDragLeave={(e) => {
-                  if (!e.currentTarget.contains(e.relatedTarget as Node | null))
-                    delete e.currentTarget.dataset.insert;
-                }}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  delete e.currentTarget.dataset.insert;
-                  const items = e.dataTransfer.files;
-                  if (items.length !== 1 || !/\.pdf$/i.test(items[0].name)) {
-                    fail("PDF 파일 하나를 놓아 주세요.");
-                    return;
-                  }
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  void insert(
-                    items[0],
-                    start + i + Number(e.clientX >= rect.left + rect.width / 2),
-                  );
-                }}
-                data-target={hover === start + i}
-                onPointerDown={(e) => {
-                  if (!e.isPrimary) return;
-                  e.currentTarget.setPointerCapture(e.pointerId);
-                  drag.current = start + i;
-                }}
-                onPointerMove={(e) => {
-                  if (drag.current == null) return;
-                  const target = document
-                    .elementFromPoint(e.clientX, e.clientY)
-                    ?.closest("[data-position]");
-                  over(
-                    target
-                      ? Number(target.getAttribute("data-position"))
-                      : undefined,
-                  );
-                }}
-                onPointerCancel={() => {
-                  drag.current = null;
-                  over(undefined);
-                }}
-                onPointerUp={(e) => {
-                  const from = drag.current;
-                  drag.current = null;
-                  over(undefined);
-                  const target = document
-                    .elementFromPoint(e.clientX, e.clientY)
-                    ?.closest("[data-position]");
-                  if (from !== null && target) {
-                    const to = Number(target.getAttribute("data-position"));
-                    if (from !== to) {
-                      if (!many) move(to - from, from);
-                      else if (
-                        chosen.includes(order[from]) &&
-                        !chosen.includes(order[to])
-                      ) {
-                        const group = order.filter((n) => chosen.includes(n));
-                        const rest = order.filter((n) => !chosen.includes(n));
-                        const dest =
-                          rest.indexOf(order[to]) + (to > from ? 1 : 0);
-                        rest.splice(dest, 0, ...group);
-                        edit.select(rest.map((i) => i + 1).join(", "));
-                        focus(dest);
-                      }
-                    } else choose(to, e);
-                  }
-                }}
-                onClick={(e) => {
-                  if (!e.detail) choose(start + i, e);
-                }}
-              >
-                <Paper
-                  doc={doc}
-                  index={page}
-                  angle={edit.angles[page] || 0}
-                  notes={edit.notes[page]}
-                />
-                {page + 1}쪽
-              </button>
-            ))}
-            {!many && start + groupSize >= order.length && (
-              <button
-                type="button"
-                className="pdf-add-tile"
-                disabled={adding}
-                onClick={() => tail.current?.click()}
-              >
-                <Plus size={18} aria-hidden="true" />
-                PDF 추가
-                <input
-                  hidden
-                  aria-label="끝에 붙일 PDF"
-                  ref={tail}
-                  type="file"
-                  accept=".pdf"
-                  onClick={(e) => e.stopPropagation()}
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) void insert(f, order.length);
-                    e.target.value = "";
+          <div className="pdf-worktable">
+            <div
+              ref={rail}
+              role="group"
+              aria-label="페이지 축소판"
+              className="mp-thumbs"
+              data-cols={columns}
+              style={{
+                gridTemplateColumns: "repeat(" + columns + ",minmax(0,1fr))",
+              }}
+            >
+              {order.slice(start, start + groupSize).map((page, i) => (
+                <button
+                  key={page}
+                  aria-label={page + 1 + "쪽"}
+                  aria-pressed={chosen.includes(page)}
+                  data-batch={many}
+                  aria-current={cursor === start + i ? "page" : undefined}
+                  onKeyDown={(e) => {
+                    if (
+                      ![
+                        "ArrowUp",
+                        "ArrowDown",
+                        "ArrowLeft",
+                        "ArrowRight",
+                        "Home",
+                        "End",
+                      ].includes(e.key)
+                    )
+                      return;
+                    e.preventDefault();
+                    const target =
+                      e.key === "Home"
+                        ? 0
+                        : e.key === "End"
+                          ? order.length - 1
+                          : start +
+                            i +
+                            (["ArrowUp", "ArrowLeft"].includes(e.key) ? -1 : 1);
+                    if (target < 0 || target >= order.length) return;
+                    choose(target, e);
+                    requestAnimationFrame(() =>
+                      rail.current
+                        ?.querySelector<HTMLButtonElement>(
+                          '[data-position="' + target + '"]',
+                        )
+                        ?.focus({ preventScroll: true }),
+                    );
                   }}
-                />
-              </button>
-            )}
+                  data-position={start + i}
+                  onDragOver={(e) => {
+                    if (!e.dataTransfer.types.includes("Files")) return;
+                    e.preventDefault();
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    e.currentTarget.dataset.insert = beforeMiddle(e, rect)
+                      ? "before"
+                      : "after";
+                  }}
+                  onDragLeave={(e) => {
+                    if (
+                      !e.currentTarget.contains(e.relatedTarget as Node | null)
+                    )
+                      delete e.currentTarget.dataset.insert;
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    delete e.currentTarget.dataset.insert;
+                    const items = e.dataTransfer.files;
+                    if (items.length !== 1 || !/\.pdf$/i.test(items[0].name)) {
+                      fail("PDF 파일 하나를 놓아 주세요.");
+                      return;
+                    }
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    void insert(
+                      items[0],
+                      start + i + Number(!beforeMiddle(e, rect)),
+                    );
+                  }}
+                  data-target={hover === start + i}
+                  onPointerDown={(e) => {
+                    if (!e.isPrimary) return;
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    drag.current = start + i;
+                  }}
+                  onPointerMove={(e) => {
+                    if (drag.current == null) return;
+                    const target = document
+                      .elementFromPoint(e.clientX, e.clientY)
+                      ?.closest("[data-position]");
+                    over(
+                      target
+                        ? Number(target.getAttribute("data-position"))
+                        : undefined,
+                    );
+                  }}
+                  onPointerCancel={() => {
+                    drag.current = null;
+                    over(undefined);
+                  }}
+                  onPointerUp={(e) => {
+                    const from = drag.current;
+                    drag.current = null;
+                    over(undefined);
+                    const target = document
+                      .elementFromPoint(e.clientX, e.clientY)
+                      ?.closest("[data-position]");
+                    if (from !== null && target) {
+                      const to = Number(target.getAttribute("data-position"));
+                      if (from !== to) {
+                        if (!many) move(to - from, from);
+                        else if (
+                          chosen.includes(order[from]) &&
+                          !chosen.includes(order[to])
+                        ) {
+                          const group = order.filter((n) => chosen.includes(n));
+                          const rest = order.filter((n) => !chosen.includes(n));
+                          const dest =
+                            rest.indexOf(order[to]) + (to > from ? 1 : 0);
+                          rest.splice(dest, 0, ...group);
+                          edit.select(rest.map((i) => i + 1).join(", "));
+                          focus(dest);
+                        }
+                      } else choose(to, e);
+                    }
+                  }}
+                  onClick={(e) => {
+                    if (!e.detail) choose(start + i, e);
+                  }}
+                >
+                  <Paper
+                    thumbnail
+                    doc={doc}
+                    index={page}
+                    angle={edit.angles[page] || 0}
+                    notes={edit.notes[page]}
+                  />
+                  {page + 1}쪽
+                </button>
+              ))}
+              {!many && start + groupSize >= order.length && (
+                <button
+                  type="button"
+                  className="pdf-add-tile"
+                  disabled={adding}
+                  onClick={() => tail.current?.click()}
+                >
+                  <Plus size={18} aria-hidden="true" />
+                  PDF 추가
+                  <input
+                    hidden
+                    aria-label="끝에 붙일 PDF"
+                    ref={tail}
+                    type="file"
+                    accept=".pdf"
+                    onClick={(e) => e.stopPropagation()}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) void insert(f, order.length);
+                      e.target.value = "";
+                    }}
+                  />
+                </button>
+              )}
+            </div>
+            <div className="pdf-reader">
+              <div role="group" aria-label="문서 배율" className="pdf-scale">
+                <button
+                  aria-label="문서 축소"
+                  disabled={scale <= 50}
+                  onClick={() => setScale(scale - 25)}
+                >
+                  <Minus />
+                </button>
+                <button
+                  aria-label="문서 배율 초기화"
+                  onClick={() => setScale(100)}
+                >
+                  {scale}%
+                </button>
+                <button
+                  aria-label="문서 확대"
+                  disabled={scale >= 250}
+                  onClick={() => setScale(scale + 25)}
+                >
+                  <Plus />
+                </button>
+              </div>
+              <div
+                className="pdf-page"
+                tabIndex={0}
+                aria-label="선택한 페이지"
+                role="region"
+                onKeyDown={(e) => {
+                  if (e.key !== "PageDown" && e.key !== "PageUp") return;
+                  e.preventDefault();
+                  focus(
+                    Math.max(
+                      0,
+                      Math.min(
+                        order.length - 1,
+                        cursor + (e.key === "PageDown" ? 1 : -1),
+                      ),
+                    ),
+                  );
+                }}
+              >
+                <div style={{ "--zoom": scale / 100 } as React.CSSProperties}>
+                  <Paper
+                    doc={doc}
+                    index={n}
+                    angle={edit.angles[n] || 0}
+                    notes={edit.notes[n]}
+                  />
+                </div>
+              </div>
+            </div>
           </div>
           <div className="mp-actions">
             {!many && (
