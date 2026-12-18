@@ -312,24 +312,31 @@ export const Scene = memo(function Scene({
     const media=matchMedia("(prefers-reduced-motion: reduce)");
     if(paused || settings.power) return;
     let timer=0, frame=0;
-    function reset(){
+    function cancelProbe(){
       clearTimeout(timer);
       cancelAnimationFrame(frame);
-      node.removeAttribute("data-light-motion");
     }
     function sample(){
-      reset();
-      if(media.matches || document.hidden)return;
+      cancelProbe();
+      if(media.matches || document.hidden || node.hasAttribute("data-light-motion"))return;
+      timer=window.setTimeout(probe,2100);
+    }
+    function probe(){
+      if(document.hidden || document.querySelector("#board[open]"))return;
       const gaps:number[]=[];
       let last=0;
       function tick(now:number){
         if(last)gaps.push(now-last);
         last=now;
         if(gaps.length<40)frame=requestAnimationFrame(tick);
-        else if(slowWindow(gaps.slice(0,20)) && slowWindow(gaps.slice(20)))
+        else if(slowWindow(gaps.slice(0,20)) && slowWindow(gaps.slice(20))){
           node.setAttribute("data-light-motion","");
+        } else {
+          // Catch late stalls without monitoring every animation frame.
+          timer=window.setTimeout(probe,15000);
+        }
       }
-      timer=window.setTimeout(()=>{frame=requestAnimationFrame(tick)},2100);
+      frame=requestAnimationFrame(tick);
     }
     // A desktop may be smooth on the home screen but slower at the desk.
     // Recheck when the scene becomes visible after closing the dashboard.
@@ -346,12 +353,15 @@ export const Scene = memo(function Scene({
       if(event.target instanceof HTMLDialogElement && event.target.id==="board"
         && !node.hasAttribute("data-light-motion"))sample();
     };
+    document.addEventListener("visibilitychange",sample);
     document.addEventListener("close",onClose,true);
     sample();
     window.addEventListener("resize",sample);
     media.addEventListener("change",sample);
     return ()=>{
-      reset();
+      cancelProbe();
+      node.removeAttribute("data-light-motion");
+      document.removeEventListener("visibilitychange",sample);
       observer.disconnect();
       document.removeEventListener("close",onClose,true);
       window.removeEventListener("resize",sample);

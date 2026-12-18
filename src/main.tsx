@@ -14,7 +14,6 @@ import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   BriefcaseBusiness,
-  Wrench,
   LayoutGrid,
   Settings,
   Search,
@@ -495,9 +494,8 @@ function App({update}:{update:ServiceWorker|null}) {
             <kbd>{navigator.userAgent.includes("Mac") ? "⌘ K" : "Ctrl K"}</kbd>
           </form>
           {page === "kit" && !editing && (
-            <a className="icon-button tools-enter" href="#/tools" title="간편 도구">
-              <Wrench aria-hidden="true" />
-              <span>간편 도구</span>
+            <a className="icon-button tools-enter" href="#/tools" aria-label="간편 도구" title="간편 도구">
+              <BriefcaseBusiness aria-hidden="true" />
             </a>
           )}
           <a
