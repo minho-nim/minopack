@@ -61,9 +61,31 @@ function jumpTo(id: string) {
 }
 export function PanelSwitch() {
   const [open, setOpen] = useState(true);
+  const [focusMode, focus] = useState(false);
+  useLayoutEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.repeat || e.isComposing || e.ctrlKey || e.metaKey ||
+          e.altKey || document.querySelector("dialog[open], :popover-open") ||
+          (e.target instanceof Element && e.target.closest("input,textarea,select,[contenteditable]"))) return;
+      if (e.code === "Backslash" && matchMedia("(min-width:761px)").matches) {
+        e.preventDefault();
+        setOpen(value => !value);
+      } else if (e.key === "Escape" && focusMode) {
+        focus(false);
+      }
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown",shortcut);
+  }, [focusMode]);
   return (
     <>
+      <button className="mp-panel-button mp-focus" aria-pressed={focusMode}
+        title={focusMode ? "집중 모드 종료 (Esc)" : "집중 모드"} aria-label="집중 모드"
+        onClick={() => focus(!focusMode)}>
+        {focusMode ? <Minimize2/> : <Maximize2/>}
+      </button>
       <button
+        title="설정 패널 열기·접기 (\\)"
         className="mp-panel-button mp-wide-only"
         aria-controls="mp-properties"
         aria-expanded={open}
@@ -195,7 +217,20 @@ export function Workspace({
       }
     />
   );
-  const [panelWidth, setWidth] = useState(350);
+  const [panelWidth, setWidth] = useState(() => {
+    try {
+      const width = Number(localStorage.getItem("minopack:inspector"));
+      if (width >= 280 && width <= 420) return width;
+    } catch { /* Storage may be blocked. */ }
+    return 350;
+  });
+  useLayoutEffect(() => {
+    const remember = () => {
+      try { localStorage.setItem("minopack:inspector", String(panelWidth)); } catch { /* session only */ }
+    };
+    const timer = window.setTimeout(remember, 180);
+    return () => window.clearTimeout(timer);
+  }, [panelWidth]);
   const swipe = useRef<{ y: number; id: number } | null>(null);
   const [tall, setTall] = useState(false);
   const [loading, setLoading] = useState(false);

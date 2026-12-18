@@ -31,6 +31,7 @@ import "./editor.css";
 import "./otherEditors.css";
 import "./toolSystem.css";
 import "./desk.css";
+import "./bench.css";
 const collator = new Intl.Collator("ko", { numeric: true });
 
 function TextTool({

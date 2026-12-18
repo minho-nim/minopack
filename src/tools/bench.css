@@ -1,0 +1,44 @@
+/* One continuous surface for the editors. The launcher retains the river view. */
+body:has(.mp-tools .mp-work) {background:#17394b}
+#root:has(.mp-tools[data-wide] .mp-work) {
+  margin-inline:auto; width:100%; padding:max(env(safe-area-inset-top),4px) 0 0;
+}
+.mp-tools:has(.mp-work) {
+  --gutter:clamp(16px,2vw,36px);
+  --field:#edf1f1;
+  background:var(--paper);
+  min-height:100dvh;
+}
+.mp-tools[data-dark=true]:has(.mp-work) {--field:#0c1e2a}
+.mp-tools:has(.mp-work)>header {
+  background:#17394b; padding:0 var(--gutter) 4px; text-shadow:none;
+}
+.mp-tools[data-mode] > section:has(.mp-work) {
+  padding:12px var(--gutter) 24px; border-radius:0; box-shadow:none;
+}
+.mp-tools:has(.mp-work) .mp-title {gap:8px; margin-bottom:8px}
+.mp-tools:has(.mp-work) .mp-title h1 {font-size:20px; min-width:0;overflow-wrap:anywhere}
+.mp-tools:has(.mp-work) .mp-title .app-icon {width:32px}
+.mp-tools .mp-focus[aria-pressed=true] {background:var(--action);color:white}
+.mp-tools:has(.mp-focus[aria-pressed=true])>header,
+.mp-tools:has(.mp-focus[aria-pressed=true])>footer {display:none}
+.mp-tools:has(.mp-focus[aria-pressed=true]) .mp-title {margin-bottom:4px}
+.mp-tools:has(.mp-work) .mp-command {margin-inline:calc(-1 * var(--gutter));padding-inline:var(--gutter)}
+.mp-tools .mp-command .mp-edit-title,.mp-tools .mp-preview>.mp-bar small {
+  min-width:0;overflow-wrap:anywhere;
+}
+.mp-tools .mp-preview>.mp-bar button {flex:none}
+.mp-tools .mp-work :is(button,a,summary):focus-visible {outline:2px solid var(--ink);outline-offset:2px}
+.mp-tools .mp-work .mp-compare figure {background:var(--field)}
+.mp-tools .mp-work .mp-preview {min-width:0}
+.mp-tools .mp-work .mp-settings:not([popover]) {overscroll-behavior:contain}
+@media(min-width:1000px) {
+  .mp-tools .mp-work .mp-compare:not([data-view="나란히"]) img {height:clamp(280px,46dvh,700px);object-fit:contain}
+  .mp-tools:has(.mp-focus[aria-pressed=true]) .mp-work .mp-compare:not([data-view="나란히"]) img {height:58dvh}
+}
+@media(max-width:760px) {
+  .mp-tools:has(.mp-work) {--gutter:12px}
+  .mp-tools:has(.mp-work) .mp-title h1 {font-size:17px}
+  .mp-tools .mp-work .mp-command {padding-block:4px}
+  .mp-tools .mp-work .mp-settings[popover] {padding-inline:16px}
+}
