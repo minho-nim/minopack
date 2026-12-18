@@ -364,7 +364,7 @@ function QR({
       sources={text ? [new File([text], "내용.txt")] : []}
       results={output && vector ? [output, vector] : []}
       active={!!text}
-      example={() => edit("https://minho-nim.github.io/minopack/")}
+      example={() => edit(new URL(import.meta.env.BASE_URL, location.origin).href)}
       reset={() => {
         save(undefined);
         setVector(undefined);

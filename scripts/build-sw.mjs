@@ -19,3 +19,8 @@ const response=await fetch(e.request);
 if(response.status===200&&!response.redirected)await c.put(key,response.clone()).catch(()=>{});
 return response}))});`);
 console.log('오프라인 앱 셸 생성:',version);
+
+// Pages consumes _headers during publishing. Never include it in the offline cache.
+if (process.env.CF_PAGES === '1' || process.env.MINOPACK_CF === '1') {
+  await writeFile('dist/_headers', await readFile('scripts/cloudflare-headers'));
+}

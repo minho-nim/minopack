@@ -1,6 +1,6 @@
 {
   "name": "minopack",
-  "version": "0.9.10",
+  "version": "0.9.11",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.mjs",
     "predev": "node scripts/tool-engines.mjs",
-    "prebuild": "node scripts/tool-engines.mjs"
+    "prebuild": "node scripts/tool-engines.mjs",
+    "build:pages": "APP_BASE=/ MINOPACK_CF=1 npm run build"
   },
   "dependencies": {
     "@tesseract.js-data/eng": "^1.0.0",
