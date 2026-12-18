@@ -582,8 +582,19 @@ body[data-still] #studio .interior::before {transition:none}
 #desk-light button:focus-visible{outline:2px solid white}
 
 /* Leave the draggable cloth simulation and its release motion independent. */
-body:has(.panorama[data-light-motion]) #studio :is(.leaf-tip,.desk-sun,.steam path,.fabric),
 #studio:has(dialog[open]) .desk-art :is(.leaf-tip,.desk-sun,.steam path,.fabric) {
   animation-play-state:paused!important;
 }
 #studio:not([data-visible]) .interior::before {transition:none}
+
+/* Avoid large, continuously composited surfaces on a slow desk. Keep the
+   time-of-day tint when the room is dark or the fabric covers the window. */
+body:has(.panorama[data-light-motion]) #studio .desk-art :is(.fabric,.leaf-tip,.desk-sun,.steam path) {
+  animation:none!important;
+}
+body:has(.panorama[data-light-motion]) #studio .desk-art :is(.cast,.linen canvas,.task-lamp,.equipment,.desk-book,.held-mug,.light-pool) {
+  filter:none;
+}
+body[data-no-lamps]:has(.panorama[data-light-motion][data-clear]) #studio .desk-art[data-drawn=false]:not(:has([data-dragging=true])) :is(.interior,.linen,.desk-objects) {
+  filter:none;
+}

@@ -7,6 +7,9 @@ type Lit=Vertex & {warp:number;weft:number;roll:number;light:number;density:numb
 export function linenLight(canvas:HTMLCanvasElement){
   const ctx=canvas.getContext("2d");
   let pixels:ImageData,depth:Float32Array;
+  // Only clear and upload the union of the previous and current fabric.
+  // The open curtain usually occupies a narrow strip at the right edge.
+  let previousLeft=0,leftEdge=0;
   // Fine variation follows the threads in material space, even when folded.
   const fibre=Float32Array.from({length:1024},(_,i)=>.011*Math.sin(i*1.79)+.007*Math.sin(i*.63));
   function triangle(a:Lit,b:Lit,c:Lit){
@@ -15,6 +18,7 @@ export function linenLight(canvas:HTMLCanvasElement){
     if(Math.abs(det)<.001)return;
     const {width,height,data}=pixels;
     const left=Math.max(0,Math.ceil(Math.min(a.x,b.x,c.x)));
+    leftEdge=Math.min(leftEdge,left);
     const right=Math.min(width-1,Math.floor(Math.max(a.x,b.x,c.x)));
     const top=Math.max(0,Math.ceil(Math.min(a.y,b.y,c.y)));
     const bottom=Math.min(height-1,Math.floor(Math.max(a.y,b.y,c.y)));
@@ -63,10 +67,14 @@ export function linenLight(canvas:HTMLCanvasElement){
     const scale=Math.min(.75,600/width,420/height);
     const w=Math.ceil(width*scale),h=Math.ceil(height*scale);
     if(!pixels||pixels.width!==w||pixels.height!==h){
-      canvas.width=w;canvas.height=h;
+      canvas.width=w;canvas.height=h;previousLeft=w;
       pixels=ctx.createImageData(w,h);depth=new Float32Array(w*h);
     }
-    depth.fill(-Infinity);pixels.data.fill(0);
+    leftEdge=w;
+    if(previousLeft<w){
+      for(let row=0;row<h;row++)pixels.data.fill(0,4*(row*w+previousLeft),4*(row+1)*w);
+    }
+    depth.fill(-Infinity);
     const grid:Lit[][]=[];
     // Interpolate through the peaks and valleys before calculating normals.
     // This keeps the highlights rounded even on a widely spread panel.
@@ -174,6 +182,8 @@ export function linenLight(canvas:HTMLCanvasElement){
         }
       }
     }
-    ctx.putImageData(pixels,0,0);
+    const dirtyLeft=Math.min(previousLeft,leftEdge);
+    if(dirtyLeft<w)ctx.putImageData(pixels,0,0,dirtyLeft,0,w-dirtyLeft,h);
+    previousLeft=leftEdge;
   };
 }

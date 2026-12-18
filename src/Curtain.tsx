@@ -109,9 +109,13 @@ export function Curtain({value,change,cycle,still,power,wind,crosswind,wet}:Prop
       button.style.setProperty("--edge",edge.join(","));
       button.style.setProperty("--hint-y",Math.max(28,tail[8].y*.49)+"px");
     }
+    function stop(){
+      studio.removeAttribute("data-cloth-moving");
+      last=0;
+    }
     function tick(now:number){
       frame=0;
-      if(!width||document.hidden||!studio.hasAttribute("data-visible"))return;
+      if(!width||document.hidden||!studio.hasAttribute("data-visible"))return stop();
       const quiet=still||reduced.matches;
       const g=grab.current;
       let waiting=false;
@@ -137,7 +141,7 @@ export function Curtain({value,change,cycle,still,power,wind,crosswind,wet}:Prop
       if(quiet&&!grip){
         mesh.current=createLinen(width,height,fabric.phone,amount,fabric.obstacles);
       }else{
-        elapsed+=Math.min(8,(now-last)*.12);
+        elapsed+=last?Math.min(8,(now-last)*.12):2;
         const steps=quiet?24:Math.floor(elapsed);
         elapsed=quiet?0:elapsed-steps;
         // Interpolate between input samples so the last substep still
@@ -161,12 +165,19 @@ export function Curtain({value,change,cycle,still,power,wind,crosswind,wet}:Prop
       last=now;
       draw();
       if(waiting||(!quiet&&now<until&&(motion>.65||fabric.spread[16]!==amount)))frame=requestAnimationFrame(tick);
+      else stop();
     }
-    function start(){
+    function start(interacting=true){
+      if(interacting && studio.hasAttribute("data-active"))studio.toggleAttribute("data-cloth-moving",true);
       until=performance.now()+(power?1400:2100);
       if(!frame)frame=requestAnimationFrame(tick);
     }
     function resize(){
+      if(document.hidden||!studio.hasAttribute("data-visible")){
+        cancelAnimationFrame(frame);
+        frame=0;
+        return stop();
+      }
       width=cloth.clientWidth;height=cloth.clientHeight;
       const phone=matchMedia("(max-aspect-ratio:1/1)").matches;
       // Measure once per layout change, not on every physics step.
@@ -184,7 +195,7 @@ export function Curtain({value,change,cycle,still,power,wind,crosswind,wet}:Prop
       mesh.current=createLinen(width,height,phone,level.current/100,obstacles);
       keyboard=null;
       if(grab.current){grab.current=null;second.current=null;setPreview(null)}
-      last=0;elapsed=0;start();
+      last=0;elapsed=0;start(false);
     }
     wake.current=start;
     const size=new ResizeObserver(resize);
@@ -194,7 +205,7 @@ export function Curtain({value,change,cycle,still,power,wind,crosswind,wet}:Prop
     document.addEventListener("visibilitychange",resize);
     reduced.addEventListener("change",resize);
     resize();
-    return ()=>{cancelAnimationFrame(frame);size.disconnect();visible.disconnect();
+    return ()=>{stop();cancelAnimationFrame(frame);size.disconnect();visible.disconnect();
       document.removeEventListener("visibilitychange",resize);reduced.removeEventListener("change",resize)};
   },[still,power]);
   function dropKey(){

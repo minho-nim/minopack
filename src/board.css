@@ -218,7 +218,7 @@ html:has(#board[open]) {overflow:hidden}
 }
 
 /* Keep a still view through frosted panels instead of repainting their backdrop. */
-body:is([data-desk-moving],:has(#board[open],#board[data-pulling=true],#studio dialog[open],#studio .curtain[data-dragging=true])) .scene :not(.cloud-band > canvas) {
+body:is([data-desk-moving],:has(#board[open],#board[data-pulling=true],#studio dialog[open],#studio[data-cloth-moving],#studio .curtain[data-dragging=true],#studio .desk-art[data-held],#studio .placement,#desk-light:popover-open)) .scene :not(.cloud-band > canvas) {
   animation-play-state:paused!important;
 }
 

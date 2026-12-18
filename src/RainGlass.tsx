@@ -41,6 +41,9 @@ export function RainGlass({residue,strength,wind,quiet,power,calm}:Props){
         c.drawImage(sprite,x-r,y-r-v*.04,2*r,2*r+v*.04);
       }
     }
+    function covered(){
+      return room.hasAttribute("data-cloth-moving") || room.querySelector("dialog[open]");
+    }
     function frame(){
       const now=performance.now();
       const dt=Math.min(.08,(now-last)/1000);
@@ -63,13 +66,15 @@ export function RainGlass({residue,strength,wind,quiet,power,calm}:Props){
         drops=Array.from({length:limit},bead);
         if(drying)for(const d of drops)d.r*=.65;
       }
+      if(covered() && drops.length){draw();return}
       if(!drying&&!quiet&&!power&&!reduced.matches){last=performance.now();frame()}
       else draw();
     }
     const resize=new ResizeObserver(sync);
     const active=new MutationObserver(sync);
     resize.observe(canvas);
-    active.observe(room,{attributes:true,attributeFilter:["data-active"]});
+    active.observe(room,{attributes:true,attributeFilter:["data-active","data-cloth-moving"]});
+    room.querySelectorAll("dialog").forEach(d=>active.observe(d,{attributes:true,attributeFilter:["open"]}));
     reduced.addEventListener("change",sync);
     document.addEventListener("visibilitychange",sync);
     sync();
