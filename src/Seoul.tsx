@@ -1,3 +1,4 @@
+import {slowWindow} from "./scenePace.mjs";
 import {NightSky,Airliner} from "./NightSky";
 import {Grove} from "./Grove";
 import {openingPlate} from "./launch.mjs";
@@ -286,6 +287,58 @@ export const Scene = memo(function Scene({
   const pace = settings.motion === "calm" ? .55 : 1;
   const drops = Math.ceil(density.drops * pace * (settings.power ? .4 : 1));
   const panorama = useRef<HTMLDivElement>(null);
+  // Probe briefly after the painting settles, never run a permanent JS loop.
+  useEffect(()=>{
+    const node=panorama.current!;
+    const media=matchMedia("(prefers-reduced-motion: reduce)");
+    if(paused || settings.power) return;
+    let timer=0, frame=0;
+    function reset(){
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+      node.removeAttribute("data-light-motion");
+    }
+    function sample(){
+      reset();
+      if(media.matches || document.hidden)return;
+      const gaps:number[]=[];
+      let last=0;
+      function tick(now:number){
+        if(last)gaps.push(now-last);
+        last=now;
+        if(gaps.length<40)frame=requestAnimationFrame(tick);
+        else if(slowWindow(gaps.slice(0,20)) && slowWindow(gaps.slice(20)))
+          node.setAttribute("data-light-motion","");
+      }
+      timer=window.setTimeout(()=>{frame=requestAnimationFrame(tick)},2100);
+    }
+    // A desktop may be smooth on the home screen but slower at the desk.
+    // Recheck when the scene becomes visible after closing the dashboard.
+    let desk=document.body.classList.contains("at-desk");
+    const observer=new MutationObserver(()=>{
+      const next=document.body.classList.contains("at-desk");
+      if(next===desk)return;
+      desk=next;
+      // Carry an already constrained home budget into the heavier desk.
+      if(!desk || !node.hasAttribute("data-light-motion"))sample();
+    });
+    observer.observe(document.body,{attributes:true,attributeFilter:["class"]});
+    const onClose=(event:Event)=>{
+      if(event.target instanceof HTMLDialogElement && event.target.id==="board"
+        && !node.hasAttribute("data-light-motion"))sample();
+    };
+    document.addEventListener("close",onClose,true);
+    sample();
+    window.addEventListener("resize",sample);
+    media.addEventListener("change",sample);
+    return ()=>{
+      reset();
+      observer.disconnect();
+      document.removeEventListener("close",onClose,true);
+      window.removeEventListener("resize",sample);
+      media.removeEventListener("change",sample);
+    };
+  },[paused,settings.power,kind]);
   const rates=motionRates(sky);
   const {drift, angle}=precipitationMotion(sky);
   useLayoutEffect(()=>{
@@ -373,7 +426,7 @@ export const Scene = memo(function Scene({
       data-power={settings.power}
       style={weatherStyle}
     >
-      <div className="panorama" ref={panorama}>
+      <div className="panorama" data-clear={!cloud && !strength || undefined} ref={panorama}>
         <Landscape staticSky={settings.power||settings.motion==="off"} speed={rates.clouds * pace} dayIndex={dayIndex} />
         <Grove phone={portrait} day={dayIndex} snow={snow} moving={!settings.power&&settings.motion==="auto"}/>
         {damp>0 && <><div className="street-surface rain drying"/><div className="after-rain"/></>}

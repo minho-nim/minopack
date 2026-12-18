@@ -218,12 +218,8 @@ html:has(#board[open]) {overflow:hidden}
 }
 
 /* Keep a still view through frosted panels instead of repainting their backdrop. */
-@media (max-width:740px), (hover:none) and (pointer:coarse) {
- body:has(#board[open],#studio dialog[open]) .scene :not(.cloud-band > canvas),
- body:has(#board[open],#studio dialog[open]) .scene *::before,
- body:has(#board[open],#studio dialog[open]) .scene *::after {
-   animation-play-state:paused!important;
- }
+body:is([data-desk-moving],:has(#board[open],#board[data-pulling=true],#studio dialog[open],#studio .curtain[data-dragging=true])) .scene :not(.cloud-band > canvas) {
+  animation-play-state:paused!important;
 }
 
 .board-grid {--board-bg:rgb(13 35 55 / var(--card-alpha))}

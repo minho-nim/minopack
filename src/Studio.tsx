@@ -183,19 +183,25 @@ export function Studio({ updateNotice, weather, sky, damp, power, phase, time, w
     const warmup=window.setTimeout(()=>prepare(true),1800);
     const home = document.getElementById("root")!;
     let previous=-1;
+    let settleTimer=0;
     function sync() {
       const box = node.getBoundingClientRect();
       const progress = Math.max(0, Math.min(1, 1 - box.top / box.height));
       if(progress===previous)return;
       if(previous<=0&&progress>0)prepare(true);
+      if(previous>=0){
+        body.toggleAttribute("data-desk-moving",true);
+        clearTimeout(settleTimer);
+        settleTimer=window.setTimeout(()=>body.removeAttribute("data-desk-moving"),140);
+      }
       previous=progress;
       node.style.setProperty("--arrival",String(progress*progress*(3-2*progress)));
       const active = progress > 0.5;
       const changed = body.classList.contains("at-desk") !== active;
       const transferFocus = changed && document.activeElement !== body;
       body.classList.toggle("at-desk", active);
-      home.inert = active;
-      node.inert = !active;
+      if(home.inert!==active)home.inert=active;
+      if(node.inert===active)node.inert=!active;
       node.toggleAttribute("data-visible", progress > 0);
       body.style.setProperty("--pan", String(progress));
       // Ease the skyline into place as the desk enters the foreground.
@@ -218,6 +224,8 @@ export function Studio({ updateNotice, weather, sky, damp, power, phase, time, w
     window.addEventListener("resize", sync);
     return () => {
       clearTimeout(warmup);
+      clearTimeout(settleTimer);
+      body.removeAttribute("data-desk-moving");
       cancelAnimationFrame(firstFrame);
       window.removeEventListener("scroll", sync);
       window.removeEventListener("resize", sync);

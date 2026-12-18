@@ -115,3 +115,17 @@ body[data-sky-preview] :is(.low-sun,.river-shade,.river-glow){transition-duratio
  radial-gradient(ellipse 16% 66% at var(--glint-x,50%) 66%,#ffc27c70,transparent);
 }
 .reflections{mask-image:linear-gradient(transparent,#000 10% 74%,transparent)}
+
+/* Keep traffic and weather live. On slow displays share a quieter water
+   surface and move cloud banks in small increments on their original clocks. */
+.scene .panorama[data-light-motion] :is(.leaves,.river i,.reflections g,.light-trails .ripple-phase,.wake path,.ferry-shine,.shallows,.breeze) {
+  animation-play-state:paused!important;
+}
+.scene .panorama[data-light-motion] .cloud-band {animation-timing-function:steps(1840)}
+.scene .panorama[data-light-motion] .cloud-band.distant {animation-timing-function:steps(3750)}
+.scene .panorama[data-light-motion] .channel {animation-timing-function:steps(710)}
+.scene .panorama[data-light-motion] :is(.tree-shade,.solar,.amber,.morning-light,.low-sun,.river-glow) {
+  transition-timing-function:steps(60);
+}
+/* A neutral colour filter still creates a full-screen intermediate surface. */
+.scene .panorama[data-clear] {filter:none}

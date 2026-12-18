@@ -580,3 +580,10 @@ body[data-still] #studio .interior::before {transition:none}
 #desk-light input::-moz-range-thumb{background:#fff8ed;width:16px;height:16px;border-radius:50%;border:0}
 #desk-light input:focus-visible{outline:2px solid #c9e6ff;outline-offset:1px}
 #desk-light button:focus-visible{outline:2px solid white}
+
+/* Leave the draggable cloth simulation and its release motion independent. */
+body:has(.panorama[data-light-motion]) #studio :is(.leaf-tip,.desk-sun,.steam path,.fabric),
+#studio:has(dialog[open]) .desk-art :is(.leaf-tip,.desk-sun,.steam path,.fabric) {
+  animation-play-state:paused!important;
+}
+#studio:not([data-visible]) .interior::before {transition:none}
