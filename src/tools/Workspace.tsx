@@ -67,7 +67,7 @@ export function PanelSwitch() {
       if (e.defaultPrevented || e.repeat || e.isComposing || e.ctrlKey || e.metaKey ||
           e.altKey || document.querySelector("dialog[open], :popover-open") ||
           (e.target instanceof Element && e.target.closest("input,textarea,select,[contenteditable]"))) return;
-      if (e.code === "Backslash" && matchMedia("(min-width:761px)").matches) {
+      if (e.code === "Backslash" && document.querySelector(".mp-work[data-active=true]") && matchMedia("(min-width:761px)").matches) {
         e.preventDefault();
         setOpen(value => !value);
       } else if (e.key === "Escape" && focusMode) {

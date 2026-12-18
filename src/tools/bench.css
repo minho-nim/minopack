@@ -20,9 +20,9 @@ body:has(.mp-tools .mp-work) {background:#17394b}
 .mp-tools:has(.mp-work) .mp-title h1 {font-size:20px; min-width:0;overflow-wrap:anywhere}
 .mp-tools:has(.mp-work) .mp-title .app-icon {width:32px}
 .mp-tools .mp-focus[aria-pressed=true] {background:var(--action);color:white}
-.mp-tools:has(.mp-focus[aria-pressed=true])>header,
-.mp-tools:has(.mp-focus[aria-pressed=true])>footer {display:none}
-.mp-tools:has(.mp-focus[aria-pressed=true]) .mp-title {margin-bottom:4px}
+.mp-tools:has(.mp-focus[aria-pressed=true]):has(.mp-work[data-active=true])>header,
+.mp-tools:has(.mp-focus[aria-pressed=true]):has(.mp-work[data-active=true])>footer {display:none}
+.mp-tools:has(.mp-focus[aria-pressed=true]):has(.mp-work[data-active=true]) .mp-title {margin-bottom:4px}
 .mp-tools:has(.mp-work) .mp-command {margin-inline:calc(-1 * var(--gutter));padding-inline:var(--gutter)}
 .mp-tools .mp-command .mp-edit-title,.mp-tools .mp-preview>.mp-bar small {
   min-width:0;overflow-wrap:anywhere;
@@ -34,7 +34,7 @@ body:has(.mp-tools .mp-work) {background:#17394b}
 .mp-tools .mp-work .mp-settings:not([popover]) {overscroll-behavior:contain}
 @media(min-width:1000px) {
   .mp-tools .mp-work .mp-compare:not([data-view="나란히"]) img {height:clamp(280px,46dvh,700px);object-fit:contain}
-  .mp-tools:has(.mp-focus[aria-pressed=true]) .mp-work .mp-compare:not([data-view="나란히"]) img {height:58dvh}
+  .mp-tools:has(.mp-focus[aria-pressed=true]):has(.mp-work[data-active=true]) .mp-work .mp-compare:not([data-view="나란히"]) img {height:58dvh}
 }
 @media(max-width:760px) {
   .mp-tools:has(.mp-work) {--gutter:12px}
