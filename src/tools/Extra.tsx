@@ -504,7 +504,7 @@ export function Extra({
       sources={files}
       results={outputs}
       fileTitle="파일 열기"
-      settingsLater={mode === "zip"}
+      settingsLater={mode === "zip" || scan}
       settingsTitle={
         scan
           ? "스캔 설정"

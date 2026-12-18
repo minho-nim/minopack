@@ -40,6 +40,7 @@ import { LocalAdjust } from "./LocalAdjust";
 import { PdfView } from "./PdfView";
 
 type Props = {
+  route: string;
   mode: string;
   initial: File[];
   continuing: boolean;
@@ -49,13 +50,14 @@ type Props = {
 // Only file references in this tab. Never serialize or expose names in the URL.
 
 export function Workbench({
+  route,
   mode,
   initial,
   send,
   continuing,
   transparent,
 }: Props) {
-  const quick = shortcut(location.hash)?.path;
+  const quick = shortcut(route)?.path;
   const outputType = quick === "pdf-images" ? "png" : "";
   const [resume, offer] = useState(() =>
     initial.length || continuing ? undefined : paused.get(mode),

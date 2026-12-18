@@ -16,7 +16,7 @@ import {
   useMemo,
   type CSSProperties,
 } from "react";
-import { LockKeyhole, ChevronLeft } from "lucide-react";
+import { LockKeyhole, ChevronLeft, Minus, Square, Copy, X } from "lucide-react";
 import { type AppInfo, apps, catalogTool, pdfModes } from "../data";
 import { RiverMark } from "../HomeIdentity";
 import { ToolIcon } from "./ToolIcon";
@@ -32,6 +32,7 @@ import "./otherEditors.css";
 import "./toolSystem.css";
 import "./desk.css";
 import "./bench.css";
+import "./window.css";
 const collator = new Intl.Collator("ko", { numeric: true });
 
 function TextTool({
@@ -463,12 +464,15 @@ function QR({
   );
 }
 export default function Tools({
+  route, minimize,
   app,
   parcel,
   consumed,
   getKit,
   pin,
 }: {
+  route: string;
+  minimize: () => void;
   getKit: () => { recent: string[]; pinned: string[] };
   pin: (id: string, active: boolean) => string[];
   app?: AppInfo;
@@ -479,7 +483,15 @@ export default function Tools({
   const [transfer, carry] = useState<
     Parcel & { resume?: boolean; transparent: boolean }
   >();
-  const quick = shortcut(location.hash);
+  const quick = shortcut(route);
+  const [full, maximize] = useState(false);
+  const frame = useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const node=frame.current;
+    if(!node)return;
+    node.scrollTop=0;
+    node.focus({preventScroll:true});
+  },[route]);
   const entry = app && catalogTool(app);
   const mode = app?.symbol;
   const incoming =
@@ -510,29 +522,29 @@ export default function Tools({
       document.title = old;
     };
   }, [app]);
-  if (!ready) return <p role="status">기기의 작업을 확인하고 있어요…</p>;
+  const controls=<div className="window-controls">
+    <button aria-label="최소화" title="최소화" onClick={minimize}><Minus/></button>
+    <button aria-label={full?"이전 크기로":"최대화"} title={full?"이전 크기로":"최대화"} onClick={()=>maximize(!full)}>
+      {full?<Copy/>:<Square/>}
+    </button>
+    <a href="#/kit" aria-label="창 닫기" title="창 닫기"><X/></a>
+  </div>;
+  if (!ready) return <p className="tool-loading" role="status">기기의 작업을 확인하고 있어요…</p>;
   return (
     <div
-      className="mp-tools"
+      ref={frame}
+      role="region"
+      aria-label={quick?.title ?? entry?.name ?? "간편 도구"}
+      tabIndex={-1}
+      className="mp-tools tool-window"
       data-wide="true"
+      data-fullscreen={full}
       data-mode={mode || "home"}
       data-dark={dark}
       style={{ "--app-color": entry?.color ?? "#19667b" } as CSSProperties}
     >
-      <header>
-        <a href="#/kit">
-          <RiverMark />
-          미노팩
-        </a>
-        {entry && (
-          <a className="mp-home-link" href="#/tools">
-            도구 홈
-          </a>
-        )}
-        <a href="#/apps">
-          <ChevronLeft />
-          전체 앱
-        </a>
+      {!app && <header className="window-home">
+        <a href="#/kit"><RiverMark/>미노팩</a>
         <label className="mp-theme" title="도구 화면 테마">
           {theme === "system" ? <Monitor /> : dark ? <Moon /> : <Sun />}
           <select
@@ -545,7 +557,8 @@ export default function Tools({
             <option value="dark">다크</option>
           </select>
         </label>
-      </header>
+        {controls}
+      </header>}
       <section aria-label="간편 도구">
         {!app || !mode ? (
           <ToolHome
@@ -560,6 +573,7 @@ export default function Tools({
         ) : (
           <>
             <div className="mp-title">
+              <a href="#/tools" className="window-back" aria-label="도구 홈" title="도구 홈"><ChevronLeft/></a>
               <span className="app-icon">
                 <ToolIcon name={quick?.path ?? entry!.symbol!} />
               </span>
@@ -568,6 +582,7 @@ export default function Tools({
                 <ToolPin key={entry.id} app={entry} getKit={getKit} pin={pin} />
               )}
               <PanelSwitch key={mode} />
+              {controls}
             </div>
             <p>{quick?.hint ?? app.description}</p>
             {!quick && pdfModes.includes(mode) && (
@@ -614,6 +629,7 @@ export default function Tools({
               />
             ) : (
               <Workbench
+                route={route}
                 key={quick?.path ?? mode}
                 mode={mode}
                 continuing={continuing}
@@ -629,21 +645,6 @@ export default function Tools({
           <LockKeyhole /> 입력한 내용과 파일은 이 기기에서만 처리해요.
         </footer>
       </section>
-      {app && (
-        <nav aria-label="다른 간편 도구">
-          {apps
-            .filter((a) => a.id.startsWith("tool-"))
-            .map((a) => (
-              <a
-                key={a.id}
-                href={a.url}
-                aria-current={a === entry ? "page" : undefined}
-              >
-                {a.name}
-              </a>
-            ))}
-        </nav>
-      )}
     </div>
   );
 }

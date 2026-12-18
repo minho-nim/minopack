@@ -91,7 +91,7 @@ export function Intake({ start }: { start: (data: Parcel) => void }) {
   useEffect(() => {
     const blocked = () =>
       document.querySelector("dialog[open]") ||
-      document.querySelector(".mp-work");
+      document.querySelector(".topbar[data-window] ~ .mp-tools .mp-work");
     function paste(e: ClipboardEvent) {
       if (
         blocked() ||

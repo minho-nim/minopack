@@ -1,0 +1,100 @@
+/* The scene and dock stay in the same document while an editor is open. */
+body:has(.topbar[data-window]) {overflow:hidden}
+#root:has(.topbar[data-window]) {min-height:0;height:100dvh;padding-block:0}
+.topbar[data-window] + main, .topbar[data-window] .brand,
+#root:has(.topbar[data-window]) > .skip {display:none}
+#root:has(.topbar[data-window]) .scene {filter:blur(3px);scale:1.015}
+.tools-enter[data-running=true] {position:relative}
+.tools-enter[data-running=true]::after {
+  content:"";position:absolute;bottom:5px;left:50%;margin-left:-2px;
+  width:4px;height:4px;border-radius:50%;background:currentColor;
+}
+.tool-loading {position:fixed;inset:40% 0 auto;text-align:center}
+.mp-tools.tool-window[data-mode] {
+  --gutter:clamp(16px,2vw,30px);
+  --roof:max(20px,env(safe-area-inset-top));
+  --floor:calc(var(--dock-edge,24px) + 84px);
+  position:fixed;z-index:32;inset:var(--roof) 0 var(--floor);
+  margin:auto;width:min(1150px,94vw);height:fit-content;min-height:0;
+  max-height:calc(100dvh - var(--roof) - var(--floor));
+  overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  outline:0;border:1px solid #ffffff80;border-radius:22px;
+  background:var(--paper);box-shadow:0 22px 64px #0c2e4954,0 2px 8px #0d304325;
+}
+.tool-window[data-mode] > section[aria-label] {box-shadow:none;background:var(--paper);padding:0 var(--gutter) 18px;border-radius:0}
+.tool-window[data-mode] > section > .mp-title,
+.tool-window[data-mode] > header.window-home {
+  display:flex;align-items:center;gap:2px;flex-wrap:nowrap;
+  background:color-mix(in srgb,var(--paper) 88%,#91c3e4);color:inherit;
+  text-shadow:none;padding:6px 10px;border-bottom:1px solid var(--line);margin-bottom:16px
+}
+.tool-window[data-mode] > section > .mp-title {margin-inline:calc(-1 * var(--gutter))}
+.tool-window[data-mode] .mp-title h1 {font-size:17px;margin:0 0 0 7px;flex:1}
+.tool-window[data-mode] header.window-home a:first-child {margin:0 auto 0 10px;font-size:16px}
+.tool-window .window-controls {display:flex;flex:none;align-items:center}
+.tool-window .window-controls :is(button,a), .tool-window .window-back {
+  display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;color:inherit
+}
+.tool-window .window-controls svg {width:17px;height:17px;stroke-width:1.75}
+.tool-window .window-controls button:nth-child(2) svg {width:14px;height:14px}
+.tool-window .window-back svg {width:20px}
+.tool-window .window-controls :is(button,a):hover,.tool-window .window-back:hover {background:var(--line)}
+.tool-window .window-controls a:hover {background:#b84040;color:white}
+.tool-window .mp-theme {background:transparent;color:inherit}
+.tool-window[data-mode] footer {margin:16px 0 0;padding:0;color:var(--muted)}
+.tool-window[data-mode]:has(.mp-work[data-active=false][data-file=true]) {width:min(620px,94vw)}
+.tool-window[data-mode] .mp-work[data-active=false][data-file=true] .mp-command {
+  order:5;position:static;justify-content:center;margin:0;padding:0;border:0
+}
+.tool-window .mp-work[data-active=false] .mp-input-hint {text-align:center}
+.tool-window[data-mode]:has(.mp-work[data-active=false][data-file=true]) .mp-title + p {text-align:center;margin:22px auto 10px;font-size:16px}
+.tool-window[data-mode] .mp-work[data-active=false] .mp-drop {min-height:180px;border-radius:15px}
+.tool-window[data-mode] .mp-work[data-active=false] .mp-drop svg {display:block;width:32px;height:32px;color:var(--ink)}
+.tool-window[data-mode]:has(.mp-work[data-active=true]) {width:min(1520px,96vw);height:100%;--floor:var(--roof)}
+#root:has(.topbar[data-window]) .tool-window:is([data-fullscreen=true],:has(.mp-focus[aria-pressed=true][aria-label]:not(:disabled)):has(.mp-work[data-active=true])) {
+  inset:0;width:100%;height:100dvh;max-height:none;border:0;border-radius:0;
+  padding-top:env(safe-area-inset-top)
+}
+#root:has(.tool-window:is([data-fullscreen=true],:has(.mp-work[data-active=true]))) .topbar[data-window] .navigation {display:none}
+@media(max-width:760px){
+  .mp-tools.tool-window[data-mode] {
+    --gutter:14px;--roof:max(12px,env(safe-area-inset-top));--floor:calc(var(--dock-edge,24px) + 78px);
+    width:calc(100vw - 16px);margin-bottom:0;border-radius:20px
+  }
+  .tool-window[data-mode] > section > .mp-title {padding:4px;gap:0}
+  .tool-window[data-mode] .mp-title h1 {font-size:15px;line-height:1.25}
+  .tool-window[data-mode] .mp-title .app-icon {width:26px}
+  .tool-window[data-mode]:has(.mp-work[data-active=true]) {
+    width:100%;--floor:0px;border-radius:18px 18px 0 0;border:0
+  }
+  .tool-window[data-mode] .mp-work[data-active=false] .mp-drop {min-height:148px}
+  .tool-window[data-mode]:has(.mp-work[data-active=false][data-file=true]) .mp-title + p {font-size:14px}
+  .tool-window[data-mode] .mp-title .mp-focus {display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+  .tool-window {animation:tool-arrive .22s ease-out}
+  @keyframes tool-arrive {from {opacity:0;translate:0 18px}}
+}
+/* Short viewports keep the window actions in reach while scrolling. */
+.tool-window[data-mode] > header.window-home,
+.tool-window[data-mode] > section > .mp-title {
+  position:sticky;top:0;z-index:9
+}
+.tool-window .mp-command {top:57px}
+.tool-window .mp-source:has(.mp-compare),
+.tool-window .mp-work:has(.mp-inspector .ly) .mp-source {top:121px}
+.tool-window {scroll-padding-block:116px 70px}
+.tool-window:has(.mp-work[data-active=true]) .mp-title {margin-bottom:0}
+.tool-window:has(.mp-focus[aria-pressed=true]):has(.mp-work[data-active=true]) .mp-title :is(.window-controls,.window-back,.mp-pin) {display:none}
+.tool-window:has(.mp-focus[aria-pressed=true]):has(.mp-work[data-active=true]) footer {display:none}
+@media(max-width:760px) {
+  .tool-window .mp-command {top:53px}
+  .tool-window[data-mode] .mp-title h1 {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .tool-window[data-mode] .mp-title:has(+p ~ .mp-work[data-active=true]) .mp-narrow-only {display:none}
+  .tool-window[data-mode] .mp-title {padding-inline:0}
+}
+@media(max-width:359px) {
+  .tool-window[data-mode] .mp-title .app-icon {display:none}
+  .tool-window[data-mode] .mp-title h1 {margin:0;font-size:14px}
+  .tool-window[data-mode] {--gutter:10px}
+}

@@ -36,7 +36,7 @@ export function QuickLaunch({recent,pinned,lastDemo,icon,launch,clear}:Props){
     .filter(a=>!recent.includes(a) && next?.app!==a);
   const sampleFirst=/샘플|데모|둘러보기/.test(key);
   function row(a:AppInfo,hint=a.short,sample=false){
-    return <a key={a.id+sample} href={a.url+(sample?demo.suffix:"")} target="_blank"
+    return <a key={a.id+sample} href={a.url+(sample?demo.suffix:"")} target={a.id.startsWith("tool-") ? undefined : "_blank"}
       rel="noopener noreferrer" onClick={()=>launch(a.id,sample)}>
       {icon(a)}<span><strong>{a.name}</strong><small>{sample?demo.label:hint}</small></span>
       <ArrowUpRight aria-hidden="true"/>

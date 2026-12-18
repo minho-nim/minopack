@@ -1,8 +1,4 @@
 /* One continuous surface for the editors. The launcher retains the river view. */
-body:has(.mp-tools .mp-work) {background:#17394b}
-#root:has(.mp-tools[data-wide] .mp-work) {
-  margin-inline:auto; width:100%; padding:max(env(safe-area-inset-top),4px) 0 0;
-}
 .mp-tools:has(.mp-work) {
   --gutter:clamp(16px,2vw,36px);
   --field:#edf1f1;

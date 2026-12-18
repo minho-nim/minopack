@@ -139,7 +139,7 @@ function UpdateNotice({worker}:{worker:ServiceWorker}) {
   </div>;
 }
 
-function App({update}:{update:ServiceWorker|null}) {
+function App({update,toolOpen,resume}:{update:ServiceWorker|null;toolOpen:boolean;resume?:string}) {
   const panel = usePanel();
   const scenery = useScenery();
   const {motion} = scenery.value;
@@ -186,6 +186,24 @@ function App({update}:{update:ServiceWorker|null}) {
     else window.scrollTo(0,0);
   },[]);
   const initialKit = useRef(kit);
+  useEffect(()=>{
+    function refreshKit(){
+      const current=read();
+      if(loadError || recoveryRaw)return;
+      receivedKit.current=current;
+      setKit(current);
+    }
+    window.addEventListener("minopack-kit",refreshKit);
+    return ()=>window.removeEventListener("minopack-kit",refreshKit);
+  },[]);
+  useEffect(()=>{
+    if(toolOpen) document.querySelector<HTMLDialogElement>("#launcher[open]")?.close();
+  },[toolOpen]);
+  function returnHome(action:()=>void){
+    if(!toolOpen){action();return}
+    window.addEventListener("hashchange",()=>requestAnimationFrame(action),{once:true});
+    location.hash="#/kit";
+  }
   const [view, setView] = useState<"grid" | "list">(readView),
     [pinnedOnly, setPinnedOnly] = useState(false);
   const [restores,resetScene]=useState(0);
@@ -216,12 +234,15 @@ function App({update}:{update:ServiceWorker|null}) {
       setBoardOpen(false);
       setWatch(false);
       scrollPositions.current[lastRoute.current] = document.body.classList.contains("at-desk") ? 0 : window.scrollY;
+      const lastWindow=lastRoute.current.startsWith("#/tools");
       lastRoute.current = location.hash;
       setRoute(location.hash || "#/kit");
       setEditing(false);
       requestAnimationFrame(() => {
         window.scrollTo(0, scrollPositions.current[location.hash] || 0);
-        if (main.current) {
+        if (location.hash==="#/kit" && lastWindow) {
+          document.querySelector<HTMLElement>(".tools-enter")?.focus({preventScroll:true});
+        } else if (main.current && !location.hash.startsWith("#/tools")) {
           main.current.scrollTop=0;
           main.current.focus({ preventScroll: true });
         }
@@ -371,10 +392,10 @@ function App({update}:{update:ServiceWorker|null}) {
     <a
       className={"launch " + cls}
       href={a.url}
-      target="_blank"
+      target={a.id.startsWith("tool-") ? undefined : "_blank"}
       rel="noopener noreferrer"
       onClick={() => launch(a.id)}
-      aria-label={a.name + " 열기 (새 탭)"}
+      aria-label={a.name + (a.id.startsWith("tool-") ? " 열기" : " 열기 (새 탭)")}
     >
       <AppIcon app={a} />
       <span className="app-copy">
@@ -382,7 +403,7 @@ function App({update}:{update:ServiceWorker|null}) {
         <span>{a.short}</span>
         <span className="long-purpose">{a.description}</span>
       </span>
-      <ExternalLink className="external" />
+      {!a.id.startsWith("tool-") && <ExternalLink className="external" />}
     </a>
   );
   const quick = (a: AppInfo) => (
@@ -392,11 +413,11 @@ function App({update}:{update:ServiceWorker|null}) {
       <a
         aria-label={a.name+" 열기 (새 탭)"}
         href={a.url}
-        target="_blank"
+        target={a.id.startsWith("tool-") ? undefined : "_blank"}
         rel="noopener noreferrer"
         onClick={() => launch(a.id)}
       >
-        열기 <ExternalLink />
+        열기 {!a.id.startsWith("tool-") && <ExternalLink />}
       </a>
     </div>
   );
@@ -414,13 +435,13 @@ function App({update}:{update:ServiceWorker|null}) {
         litCity={litCity} dayIndex={dayIndex} skyTime={skyTime} traffic={traffic} damp={damp}
         phase={phase}
         sky={sky}
-        paused={hidden || motion === "off"}
+        paused={hidden || toolOpen || motion === "off"}
       />
-      {page==="kit" && !editing && !watch && <Board enterStudio={()=>moveToStudio(true)} layout={kit.board}
+      {page==="kit" && !toolOpen && !editing && !watch && <Board enterStudio={()=>moveToStudio(true)} layout={kit.board}
         onLayout={board=>setKit(k=>({...k,board}))}
         onSort={pinned=>setKit(k=>({...k,pinned}))}
         open={boardOpen && !error} setOpen={setBoardOpen} recent={recent} phase={phase} panel={panel} pinned={pinned} widget={widget} link={appLink} still={motion==="off"} />}
-      {page==="kit" && !editing && !watch && <Studio recent={recent} folders={kit.folders??[]} saveFolders={folders=>setKit(k=>({...k,folders}))} onPin={id=>toggle(id,true)} onSort={pinned=>{setUndo(null);setKit(k=>({...k,pinned}))}}
+      {page==="kit" && !toolOpen && !editing && !watch && <Studio recent={recent} folders={kit.folders??[]} saveFolders={folders=>setKit(k=>({...k,folders}))} onPin={id=>toggle(id,true)} onSort={pinned=>{setUndo(null);setKit(k=>({...k,pinned}))}}
           calm={motion==="calm"} updateNotice={update && <UpdateNotice worker={update}/>} weather={studioWeather} damp={damp} sky={sky} power={scenery.value.power} phase={phase} time={time} wind={sky.wind} pinned={pinned} link={appLink} still={motion==="off"}/>}
       {watch && <Landmarks train={scenery.value.train}/>}
       {watch && (
@@ -442,13 +463,13 @@ function App({update}:{update:ServiceWorker|null}) {
       >
         본문으로 건너뛰기
       </a>
-      <header className="topbar" data-page={page} data-align={home.align} data-placement={home.placement}
+      <header className="topbar" data-window={toolOpen || undefined} data-page={page} data-align={home.align} data-placement={home.placement}
         data-phase={page==="kit"?phase:undefined} data-rain={page==="kit"&&sky.strength>0?true:undefined} data-size={home.size} data-night={phase==="night" && panel.v.auto}>
         <a className="brand" href="#/kit">
           {page==="kit"?<RiverMark/>:<img src={import.meta.env.BASE_URL + "icons/minopack.svg"} width="28" height="28" alt="" />}
           <span>미노팩</span>
         </a>
-        {page === "kit" && homeClock}
+        {page === "kit" && !toolOpen && homeClock}
         <div className="navigation">
         <nav className="desktop-nav" aria-label="주 메뉴">
           {nav}
@@ -494,7 +515,8 @@ function App({update}:{update:ServiceWorker|null}) {
             <kbd>{navigator.userAgent.includes("Mac") ? "⌘ K" : "Ctrl K"}</kbd>
           </form>
           {page === "kit" && !editing && (
-            <a className="icon-button tools-enter" href="#/tools" aria-label="간편 도구" title="간편 도구">
+            <a className="icon-button tools-enter" href={resume || "#/tools"} data-running={!!resume || toolOpen}
+              aria-label={resume ? "간편 도구 다시 열기" : "간편 도구"} title={resume ? "간편 도구 다시 열기" : "간편 도구"}>
               <BriefcaseBusiness aria-hidden="true" />
             </a>
           )}
@@ -520,12 +542,12 @@ function App({update}:{update:ServiceWorker|null}) {
           >
             <Search /><span className="dock-label">검색</span>
           </a>
-          {page==="kit" && !editing && <button className="icon-button studio-enter" aria-label="작업실" title="작업실" onClick={()=>moveToStudio(true)}><Monitor/><span className="dock-label">작업실</span></button>}
+          {page==="kit" && !editing && <button className="icon-button studio-enter" aria-label="작업실" title="작업실" onClick={()=>returnHome(()=>moveToStudio(true))}><Monitor/><span className="dock-label">작업실</span></button>}
           <button
             className="icon-button"
             aria-label="배경 감상"
             title="배경 감상"
-            onClick={() => setWatch(true)}
+            onClick={() => returnHome(()=>setWatch(true))}
           >
             <Eye /><span className="dock-label">풍경</span>
           </button>
@@ -615,7 +637,7 @@ function App({update}:{update:ServiceWorker|null}) {
                 </a>}
                 {next && <div className="related">
                   <h2>이어서 하기</h2>
-                  <a href={next.app.url} target="_blank" rel="noopener noreferrer" onClick={()=>launch(next.app.id)}>
+                  <a href={next.app.url} target={next.app.id.startsWith("tool-") ? undefined : "_blank"} rel="noopener noreferrer" onClick={()=>launch(next.app.id)}>
                     <AppIcon app={next.app}/><span>{next.app.name} · {next.label}</span><ArrowRight/>
                   </a>
                 </div>}
@@ -624,12 +646,12 @@ function App({update}:{update:ServiceWorker|null}) {
                 <a
                   className="button primary"
                   href={detail.url}
-                  target="_blank"
+                  target={detail.id.startsWith("tool-") ? undefined : "_blank"}
                   rel="noopener noreferrer"
                   onClick={() => launch(detail.id)}
                 >
                   앱 열기
-                  <ExternalLink />
+                  {!detail.id.startsWith("tool-") && <ExternalLink />}
                 </a>
                 <button className="button" onClick={() => toggle(detail.id)}>
                   {kit.pinned.includes(detail.id) ? <Check /> : <Plus />}
@@ -637,7 +659,7 @@ function App({update}:{update:ServiceWorker|null}) {
                     ? "내 앱에 담았어요"
                     : "내 앱에 담기"}
                 </button>
-                <p>기존 앱을 새 탭으로 열어요.</p>
+                <p>{detail.id.startsWith("tool-") ? "미노팩 안에서 열어요." : "기존 앱을 새 탭으로 열어요."}</p>
               </aside>
             </div>
           </>
@@ -654,7 +676,7 @@ function App({update}:{update:ServiceWorker|null}) {
             <div className="page-heading">
               <div>
                 <h1><RiverMark/>내 앱</h1>
-                {!editing && recent[0] && <a className="resume-app" target="_blank" rel="noopener noreferrer"
+                {!editing && recent[0] && <a className="resume-app" target={recent[0].id.startsWith("tool-") ? undefined : "_blank"} rel="noopener noreferrer"
                   href={recent[0].url+(kit.lastDemo?demo.suffix:"")}
                   onClick={()=>launch(recent[0].id,kit.lastDemo)}>
                   <History aria-hidden="true"/><span>다시 열기</span><strong>{kit.lastDemo?"Valumin 샘플":recent[0].name}</strong>
@@ -1108,6 +1130,7 @@ function pinTool(id:string,active:boolean) {
   const pinned=current.pinned.filter(item=>item!==id);
   if(active)pinned.push(id);
   localStorage.setItem(KEY,JSON.stringify({...current,pinned}));
+  window.dispatchEvent(new Event("minopack-kit"));
   return pinned;
 }
 function Root(){
@@ -1136,25 +1159,36 @@ function Root(){
   },[]);
   const [parcel,send]=useState<Parcel>();
   const [hash,change]=useState(location.hash);
-  const app=toolEditors.find(a=>a.id==="tool-"+(shortcut(hash)?.mode??hash.slice(8)) && hash.startsWith("#/tools/"));
+  const [parked,park]=useState<string>();
+  const showing=hash==="#/tools" || hash.startsWith("#/tools/");
+  const route=showing ? hash : parked;
+  const app=route && route.startsWith("#/tools/") ? toolEditors.find(a=>a.id==="tool-"+(shortcut(route)?.mode??route.slice(8))) : undefined;
+  useEffect(()=>{
+    if(showing)park(undefined);
+  },[hash,showing]);
   useEffect(()=>{
     if(!app)return;
     window.scrollTo(0,0);
     const entry=catalogTool(app);if(!apps.includes(entry))return;
     const k=read();
     if(k.recent[0]===entry.id||loadError||recoveryRaw)return;
-    try{localStorage.setItem(KEY,JSON.stringify({...k,recent:opened(k.recent,entry.id),lastDemo:false}))}catch{}
+    try{localStorage.setItem(KEY,JSON.stringify({...k,recent:opened(k.recent,entry.id),lastDemo:false}));window.dispatchEvent(new Event("minopack-kit"))}catch{}
   },[app]);
   useEffect(()=>{
     const update=()=>change(location.hash);
     window.addEventListener("hashchange",update);
     return ()=>window.removeEventListener("hashchange",update);
   },[]);
-  const home=hash==="#/tools"||hash==="#/tools/";
-  const intake=<Intake key={hash} start={data=>{send(data);location.hash="#/tools/"+data.mode}}/>;
-  if(!home&&!hash.startsWith("#/tools/"))return <><App update={update}/>{intake}</>;
-
-  return home||app?<React.Suspense fallback={<p>도구 여는 중…</p>}><Tools getKit={read} pin={pinTool} app={app} parcel={parcel} consumed={()=>send(undefined)}/>{home&&intake}</React.Suspense>
-    :<a href="#/apps">도구를 찾지 못했어요. 전체 앱 보기</a>
+  const home=route==="#/tools"||route==="#/tools/";
+  return <>
+    <App update={update} toolOpen={showing} resume={!showing ? parked : undefined}/>
+    {(!showing || home) && <Intake key={hash} start={data=>{send(data);location.hash="#/tools/"+data.mode}}/>}
+    {route && <React.Activity mode={showing ? "visible" : "hidden"}>
+      {home||app ? <React.Suspense fallback={<p className="tool-loading" role="status">도구 여는 중…</p>}>
+        <Tools route={route} minimize={()=>{park(route);location.hash="#/kit"}}
+          getKit={read} pin={pinTool} app={app} parcel={parcel} consumed={()=>send(undefined)}/>
+      </React.Suspense> : <a className="tool-loading" href="#/apps">도구를 찾지 못했어요. 전체 앱 보기</a>}
+    </React.Activity>}
+  </>
 }
 createRoot(document.getElementById("root")!).render(<Root />);
