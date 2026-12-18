@@ -1,5 +1,12 @@
 import type { Effects } from "./effects";
-import { drafts, forget, remember, timelines, type Frame } from "./drafts";
+import {
+  examples,
+  drafts,
+  forget,
+  remember,
+  timelines,
+  type Frame,
+} from "./drafts";
 import { useLayoutEffect, useRef, useState } from "react";
 export type HistoryControls = {
   mode: string;
@@ -101,6 +108,13 @@ export function useEdits<T extends object>(
   useLayoutEffect(() => {
     const first = !initialized.current;
     initialized.current = true;
+    const sample = examples.get(mode);
+    if (first && resume && sample && !drafts.has(mode)) {
+      track.current = { frames: sample.frames, at: sample.at };
+      pending.current = true;
+      restore(sample.data as T);
+      return;
+    }
     if (first && resume && drafts.has(mode)) {
       const data = drafts.get(mode)!;
       track.current = timelines.get(mode) ?? {
@@ -161,6 +175,8 @@ export function useEdits<T extends object>(
       last.current = { field, time: now };
     }
     loadingCopy.current = false;
+    if (!empty && "demo" in current && current.demo)
+      examples.set(mode, { data: current, frames: t.frames, at: t.at });
     if (active && !empty) remember(mode, current, t.frames, t.at);
     refresh((n) => n + 1);
   });

@@ -1,7 +1,7 @@
 import "./polish.css";
 import { Extra } from "./Extra";
 import { shortcut } from "./shortcuts";
-import { useDesk, recovered, drafts, type Send } from "./drafts";
+import { useDesk, drafts, examples, type Send } from "./drafts";
 import { workSwitch } from "./Desk";
 import { Vision } from "./Vision";
 import type { Parcel } from "./Intake";
@@ -33,6 +33,8 @@ import "./toolSystem.css";
 import "./desk.css";
 import "./bench.css";
 import "./window.css";
+import { useWindowMotion } from "./windowMotion";
+import { WindowList, openWindow, closeWindow, lastRoute } from "./WindowList";
 const collator = new Intl.Collator("ko", { numeric: true });
 
 function TextTool({
@@ -464,7 +466,8 @@ function QR({
   );
 }
 export default function Tools({
-  route, minimize,
+  route,
+  minimize,
   app,
   parcel,
   consumed,
@@ -483,15 +486,24 @@ export default function Tools({
   const [transfer, carry] = useState<
     Parcel & { resume?: boolean; transparent: boolean }
   >();
+  const { ready } = useDesk();
   const quick = shortcut(route);
   const [full, maximize] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
-  useEffect(()=>{
-    const node=frame.current;
-    if(!node)return;
-    node.scrollTop=0;
-    node.focus({preventScroll:true});
-  },[route]);
+  useEffect(() => {
+    const node = frame.current;
+    if (!node) return;
+    node.scrollTop = 0;
+    node.focus({ preventScroll: true });
+  }, [route, ready]);
+  const { bar, fold, resize, center } = useWindowMotion(
+    frame,
+    route,
+    full,
+    maximize,
+    minimize,
+    ready,
+  );
   const entry = app && catalogTool(app);
   const mode = app?.symbol;
   const incoming =
@@ -500,16 +512,25 @@ export default function Tools({
       : mode === transfer?.mode
         ? transfer
         : undefined;
-  const { ready } = useDesk();
+  useEffect(() => {
+    if (mode) openWindow(mode, route);
+  }, [mode, route]);
   const continuing =
     !!(transfer?.resume && transfer.mode === mode) ||
-    !!(mode && !incoming && recovered.has(mode));
+    !!(mode && !incoming && (examples.has(mode) || drafts.has(mode)));
   useEffect(() => {
     if (ready && parcel && parcel.mode === mode) consumed();
   }, [parcel, mode, ready]);
   function send(mode: string, files: File[], text = "", resume = false) {
+    if (
+      !resume &&
+      (files.length || text) &&
+      drafts.has(mode) &&
+      !confirm("이 도구의 기존 작업을 전달한 내용으로 바꿀까요?")
+    )
+      return;
     carry({ mode, files, text, resume, transparent: app?.symbol === "cutout" });
-    location.hash = "#/tools/" + mode;
+    location.hash = resume ? lastRoute(mode) : "#/tools/" + mode;
   }
   useEffect(() => {
     carry(undefined);
@@ -522,14 +543,44 @@ export default function Tools({
       document.title = old;
     };
   }, [app]);
-  const controls=<div className="window-controls">
-    <button aria-label="최소화" title="최소화" onClick={minimize}><Minus/></button>
-    <button aria-label={full?"이전 크기로":"최대화"} title={full?"이전 크기로":"최대화"} onClick={()=>maximize(!full)}>
-      {full?<Copy/>:<Square/>}
-    </button>
-    <a href="#/kit" aria-label="창 닫기" title="창 닫기"><X/></a>
-  </div>;
-  if (!ready) return <p className="tool-loading" role="status">기기의 작업을 확인하고 있어요…</p>;
+  const controls = (
+    <div className="window-controls">
+      <WindowList
+        mode={mode}
+        resume={(key) => send(key, [], "", true)}
+        center={() => {
+          center();
+          maximize(false);
+        }}
+      />
+      <button aria-label="최소화" title="최소화" onClick={fold}>
+        <Minus />
+      </button>
+      <button
+        aria-label={full ? "이전 크기로" : "최대화"}
+        title={full ? "이전 크기로" : "최대화"}
+        onClick={() => maximize(!full)}
+      >
+        {full ? <Copy /> : <Square />}
+      </button>
+      <a
+        href="#/kit"
+        onClick={() => {
+          if (mode) closeWindow(mode, route);
+        }}
+        aria-label="창 닫기"
+        title="창 닫기"
+      >
+        <X />
+      </a>
+    </div>
+  );
+  if (!ready)
+    return (
+      <p className="tool-loading" role="status">
+        기기의 작업을 확인하고 있어요…
+      </p>
+    );
   return (
     <div
       ref={frame}
@@ -543,22 +594,28 @@ export default function Tools({
       data-dark={dark}
       style={{ "--app-color": entry?.color ?? "#19667b" } as CSSProperties}
     >
-      {!app && <header className="window-home">
-        <a href="#/kit"><RiverMark/>미노팩</a>
-        <label className="mp-theme" title="도구 화면 테마">
-          {theme === "system" ? <Monitor /> : dark ? <Moon /> : <Sun />}
-          <select
-            aria-label="도구 화면 테마"
-            value={theme}
-            onChange={(e) => chooseTheme(e.target.value)}
-          >
-            <option value="system">기기 설정</option>
-            <option value="light">라이트</option>
-            <option value="dark">다크</option>
-          </select>
-        </label>
-        {controls}
-      </header>}
+      {!app && (
+        <header className="window-home" {...bar}>
+          <a href="#/kit">
+            <RiverMark />
+            미노팩
+          </a>
+          <label className="mp-theme" title="도구 화면 테마">
+            {theme === "system" ? <Monitor /> : dark ? <Moon /> : <Sun />}
+            <select
+              aria-label="도구 화면 테마"
+              value={theme}
+              onChange={(e) => chooseTheme(e.target.value)}
+            >
+              <option value="system">기기 설정</option>
+              <option value="light">라이트</option>
+              <option value="dark">다크</option>
+            </select>
+          </label>
+          {controls}
+        </header>
+      )}
+      <div className="win-grip" aria-hidden="true" {...resize} />
       <section aria-label="간편 도구">
         {!app || !mode ? (
           <ToolHome
@@ -572,8 +629,15 @@ export default function Tools({
           />
         ) : (
           <>
-            <div className="mp-title">
-              <a href="#/tools" className="window-back" aria-label="도구 홈" title="도구 홈"><ChevronLeft/></a>
+            <div className="mp-title" {...bar}>
+              <a
+                href="#/tools"
+                className="window-back"
+                aria-label="도구 홈"
+                title="도구 홈"
+              >
+                <ChevronLeft />
+              </a>
               <span className="app-icon">
                 <ToolIcon name={quick?.path ?? entry!.symbol!} />
               </span>
@@ -603,41 +667,41 @@ export default function Tools({
             <workSwitch.Provider
               value={{ mode, open: (key) => send(key, [], "", true) }}
             >
-            {["scan", "zip", "csv", "json"].includes(mode) ? (
-              <Extra
-                key={mode}
-                mode={mode}
-                initial={incoming}
-                continuing={continuing}
-                send={send}
-              />
-            ) : mode === "text" ? (
-              <TextTool
-                send={send}
-                continuing={continuing}
-                value={incoming?.text ?? ""}
-              />
-            ) : mode === "qr" ? (
-              <QR continuing={continuing} send={send} initial={incoming} />
-            ) : mode === "cutout" || mode === "ocr" ? (
-              <Vision
-                key={mode}
-                mode={mode}
-                initial={incoming?.files[0]}
-                continuing={continuing}
-                send={send}
-              />
-            ) : (
-              <Workbench
-                route={route}
-                key={quick?.path ?? mode}
-                mode={mode}
-                continuing={continuing}
-                transparent={!!transfer?.transparent}
-                initial={incoming?.files ?? []}
-                send={send}
-              />
-            )}
+              {["scan", "zip", "csv", "json"].includes(mode) ? (
+                <Extra
+                  key={mode}
+                  mode={mode}
+                  initial={incoming}
+                  continuing={continuing}
+                  send={send}
+                />
+              ) : mode === "text" ? (
+                <TextTool
+                  send={send}
+                  continuing={continuing}
+                  value={incoming?.text ?? ""}
+                />
+              ) : mode === "qr" ? (
+                <QR continuing={continuing} send={send} initial={incoming} />
+              ) : mode === "cutout" || mode === "ocr" ? (
+                <Vision
+                  key={mode}
+                  mode={mode}
+                  initial={incoming?.files[0]}
+                  continuing={continuing}
+                  send={send}
+                />
+              ) : (
+                <Workbench
+                  route={route}
+                  key={quick?.path ?? mode}
+                  mode={mode}
+                  continuing={continuing}
+                  transparent={!!transfer?.transparent}
+                  initial={incoming?.files ?? []}
+                  send={send}
+                />
+              )}
             </workSwitch.Provider>
           </>
         )}

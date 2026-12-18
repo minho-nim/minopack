@@ -5,7 +5,7 @@ import { shortcut } from "./shortcuts";
 import type { Notes } from "./pdfInk";
 import { Shelf } from "./Shelf";
 import { openProject } from "./project";
-import { drafts, paused, forget } from "./drafts";
+import { paused, forget } from "./drafts";
 import { ExcelArea } from "./ExcelArea";
 import { LayerPanel } from "./LayerPanel";
 import { Layers } from "lucide-react";
@@ -408,11 +408,6 @@ export function Workbench({
       const target = items.every((f) => /\.pdf$/i.test(f.name))
         ? "merge"
         : "photos";
-      if (
-        drafts.has(target) &&
-        !confirm("진행 중인 작업을 새 파일로 바꿀까요?")
-      )
-        return;
       send(target, items);
       return;
     }
@@ -569,11 +564,11 @@ export function Workbench({
               <NextStep onClick={() => send("photos", result.items)}>
                 변환한 사진을 PDF로
               </NextStep>
-              {after && (
-                <NextStep onClick={() => send("cutout", [after])}>
-                  선택한 사진 배경 제거
-                </NextStep>
-              )}
+              {after && <>
+                <NextStep onClick={() => send("cutout", [after])}>배경 제거</NextStep>
+                <NextStep onClick={() => send("ocr", [after])}>글자 추출</NextStep>
+              </>}
+              <NextStep onClick={() => send("zip", result.items)}>ZIP으로 보내기</NextStep>
             </>
           ) : (
             <>

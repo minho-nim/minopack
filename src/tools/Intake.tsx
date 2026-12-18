@@ -245,7 +245,9 @@ export function Intake({ start }: { start: (data: Parcel) => void }) {
               choices(data).map(([mode, label]) => (
                 <button
                   key={mode}
-                  onClick={() => {
+                  onClick={async () => {
+                    const {drafts} = await import("./drafts");
+                    if (drafts.has(mode) && !confirm("기존 작업을 새 내용으로 바꿀까요?")) return;
                     dialog.current?.close();
                     start({ mode, files: data.files, text: data.text });
                   }}

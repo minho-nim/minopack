@@ -3,7 +3,7 @@ body:has(.topbar[data-window]) {overflow:hidden}
 #root:has(.topbar[data-window]) {min-height:0;height:100dvh;padding-block:0}
 .topbar[data-window] + main, .topbar[data-window] .brand,
 #root:has(.topbar[data-window]) > .skip {display:none}
-#root:has(.topbar[data-window]) .scene {filter:blur(3px);scale:1.015}
+#root:has(.topbar[data-window]) .scene {filter:blur(2px);scale:1.015}
 .tools-enter[data-running=true] {position:relative}
 .tools-enter[data-running=true]::after {
   content:"";position:absolute;bottom:5px;left:50%;margin-left:-2px;
@@ -36,7 +36,7 @@ body:has(.topbar[data-window]) {overflow:hidden}
   display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;color:inherit
 }
 .tool-window .window-controls svg {width:17px;height:17px;stroke-width:1.75}
-.tool-window .window-controls button:nth-child(2) svg {width:14px;height:14px}
+.tool-window .window-controls > button:nth-of-type(3) svg {width:14px;height:14px}
 .tool-window .window-back svg {width:20px}
 .tool-window .window-controls :is(button,a):hover,.tool-window .window-back:hover {background:var(--line)}
 .tool-window .window-controls a:hover {background:#b84040;color:white}
@@ -55,7 +55,7 @@ body:has(.topbar[data-window]) {overflow:hidden}
   inset:0;width:100%;height:100dvh;max-height:none;border:0;border-radius:0;
   padding-top:env(safe-area-inset-top)
 }
-#root:has(.tool-window:is([data-fullscreen=true],:has(.mp-work[data-active=true]))) .topbar[data-window] .navigation {display:none}
+#root:has(.tool-window:is([data-fullscreen=true],:has(.mp-work[data-active=true]))) .topbar[data-window] .navigation {visibility:hidden;pointer-events:none}
 @media(max-width:760px){
   .mp-tools.tool-window[data-mode] {
     --gutter:14px;--roof:max(12px,env(safe-area-inset-top));--floor:calc(var(--dock-edge,24px) + 78px);
@@ -70,10 +70,6 @@ body:has(.topbar[data-window]) {overflow:hidden}
   .tool-window[data-mode] .mp-work[data-active=false] .mp-drop {min-height:148px}
   .tool-window[data-mode]:has(.mp-work[data-active=false][data-file=true]) .mp-title + p {font-size:14px}
   .tool-window[data-mode] .mp-title .mp-focus {display:none}
-}
-@media(prefers-reduced-motion:no-preference){
-  .tool-window {animation:tool-arrive .22s ease-out}
-  @keyframes tool-arrive {from {opacity:0;translate:0 18px}}
 }
 /* Short viewports keep the window actions in reach while scrolling. */
 .tool-window[data-mode] > header.window-home,
@@ -97,4 +93,73 @@ body:has(.topbar[data-window]) {overflow:hidden}
   .tool-window[data-mode] .mp-title .app-icon {display:none}
   .tool-window[data-mode] .mp-title h1 {margin:0;font-size:14px}
   .tool-window[data-mode] {--gutter:10px}
+}
+
+/* The paper stays opaque. Only the title picks up the time of day. */
+.topbar[data-window] ~ .tool-window {--sky-tint:#a2cce2;--bank-tint:#87b9ae}
+.topbar[data-phase=morning] ~ .tool-window {--sky-tint:#ecc799;--bank-tint:#b4cdd7}
+.topbar[data-phase=sunset] ~ .tool-window {--sky-tint:#ecb592;--bank-tint:#beb2df}
+.topbar[data-phase=night] ~ .tool-window {--sky-tint:#7790bb;--bank-tint:#729da5}
+.tool-window[data-mode] > section > .mp-title,
+.tool-window[data-mode] > header.window-home {
+  background:linear-gradient(110deg,color-mix(in srgb,var(--sky-tint) 29%,var(--paper)),color-mix(in srgb,var(--bank-tint) 13%,var(--paper)));
+  touch-action:none;user-select:none;cursor:grab
+}
+.tool-window[data-mode] .window-controls>button,.tool-window[data-mode] .window-controls>a,
+.tool-window[data-mode] .window-back {border-radius:12px}
+.tool-window[data-mode] .mp-title .app-icon {border-radius:10px;overflow:hidden}
+.tool-window[data-mode] .mp-title .mp-symbol {width:100%}
+.tool-window .win-switch {position:relative}
+.tool-window .win-switch small {
+ position:absolute;right:3px;top:3px;background:var(--action);color:white;
+ font-size:10px;border-radius:10px;min-width:15px;line-height:15px
+}
+.tool-window[data-mode] .win-picker {
+  padding:6px;max-width:calc(100vw - 24px);width:350px;max-height:75dvh;overflow:auto;
+  color:inherit;background:var(--paper);margin:auto;
+  border:1px solid var(--line);border-radius:19px;box-shadow:0 20px 55px #0c2e4938;
+  text-align:left;font-weight:500;cursor:auto
+}
+.win-picker::backdrop {background:#10283f47}
+.tool-window .win-picker-title {display:flex;align-items:center;justify-content:space-between;padding:0 0 0 13px;font-weight:700;font-size:17px}
+.tool-window .win-picker h3 {padding:12px 14px 4px;margin:4px 0;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.tool-window[data-mode] .win-picker>div>:is(button,a){
+ width:100%;height:auto;min-height:48px;display:flex;align-items:center;justify-content:start;
+ gap:12px;text-align:left;padding:7px 14px;border-radius:10px;font-size:15px;
+ background:transparent;color:inherit
+}
+.tool-window[data-mode] .win-picker>div>:is(button,a):hover {background:var(--mat)}
+.tool-window .win-picker .mp-symbol {flex:0 0 32px;max-width:32px}
+.win-picker button span:last-child {min-width:0}
+.win-picker small {display:block;color:var(--muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%}
+.tool-window .win-grip {display:none}
+@media(min-width:761px){
+ #root .mp-tools.tool-window[data-mode][data-placed] {
+    margin:0;inset:var(--win-top) auto auto var(--win-left);width:var(--win-width);
+    max-height:none;height:var(--win-height)
+ }
+ .tool-window[data-moving] {cursor:grabbing;user-select:none}
+ .tool-window:not([data-animating]):not([data-fullscreen=true]):not(:has(.mp-focus[aria-pressed=true])) .win-grip {
+   display:block;position:fixed;left:var(--grip-x);top:var(--grip-y);width:24px;height:24px;
+   cursor:nwse-resize;touch-action:none;z-index:21;color:var(--muted)
+ }
+ .win-grip:after {
+   content:"";position:absolute;inset:2px 8px 8px 2px;
+   background:linear-gradient(135deg,transparent 46%,currentColor 47% 54%,transparent 55% 70%,currentColor 71% 78%,transparent 79%);opacity:.65
+ }
+}
+@media(max-width:760px){
+ .tool-window[data-mode] > section > .mp-title,.tool-window[data-mode] > header.window-home {padding-top:10px}
+ .tool-window .mp-title:before,.tool-window .window-home:before {
+   content:"";position:absolute;top:5px;left:calc(50% - 17px);width:34px;height:3px;
+   border-radius:4px;background:currentColor;opacity:.25
+ }
+ .tool-window .mp-command {top:59px}
+ .tool-window[data-mode] .window-controls>:is(button,a) {border-radius:50%}
+ .tool-window[data-mode] .mp-title .window-back {display:none}
+ .tool-window[data-mode] > section > .mp-title {padding-inline:11px 3px}
+}
+@media(max-width:370px) {
+ .tool-window[data-mode] .mp-title .mp-pin {display:none}
+ .tool-window[data-mode] header.window-home a:first-child {font-size:0;gap:0}
 }

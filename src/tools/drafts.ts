@@ -6,6 +6,11 @@ export const paused = new Map<string, File[]>();
 export const recovered = new Set<string>();
 export const copies = new Map<string, object>();
 export type Frame = { data: object; label: string };
+// Example edits must never enter the opt-in recovery database.
+export const examples = new Map<
+  string,
+  { data: object; frames: Frame[]; at: number }
+>();
 export const timelines = new Map<string, { frames: Frame[]; at: number }>();
 const listeners = new Set<() => void>();
 let revision = 0;
@@ -171,6 +176,7 @@ export function remember(
 ) {
   const added = !drafts.has(mode);
   const restored = recovered.has(mode);
+  examples.delete(mode);
   drafts.delete(mode);
   drafts.set(mode, current);
   timelines.set(mode, { frames, at });
@@ -186,6 +192,7 @@ export function checkpoint(mode: string) {
   notify();
 }
 export function forget(mode: string) {
+  examples.delete(mode);
   drafts.delete(mode);
   paused.delete(mode);
   timelines.delete(mode);

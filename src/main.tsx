@@ -1158,6 +1158,7 @@ function Root(){
         .catch(() => {});
   },[]);
   const [parcel,send]=useState<Parcel>();
+  const [intakeId,newIntake]=useState(0);
   const [hash,change]=useState(location.hash);
   const [parked,park]=useState<string>();
   const showing=hash==="#/tools" || hash.startsWith("#/tools/");
@@ -1182,10 +1183,10 @@ function Root(){
   const home=route==="#/tools"||route==="#/tools/";
   return <>
     <App update={update} toolOpen={showing} resume={!showing ? parked : undefined}/>
-    {(!showing || home) && <Intake key={hash} start={data=>{send(data);location.hash="#/tools/"+data.mode}}/>}
+    {(!showing || home) && <Intake key={hash} start={data=>{newIntake(id=>id+1);send(data);location.hash="#/tools/"+data.mode}}/>}
     {route && <React.Activity mode={showing ? "visible" : "hidden"}>
       {home||app ? <React.Suspense fallback={<p className="tool-loading" role="status">도구 여는 중…</p>}>
-        <Tools route={route} minimize={()=>{park(route);location.hash="#/kit"}}
+        <Tools key={intakeId} route={route} minimize={()=>{park(route);location.hash="#/kit"}}
           getKit={read} pin={pinTool} app={app} parcel={parcel} consumed={()=>send(undefined)}/>
       </React.Suspense> : <a className="tool-loading" href="#/apps">도구를 찾지 못했어요. 전체 앱 보기</a>}
     </React.Activity>}
