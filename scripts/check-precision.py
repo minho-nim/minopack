@@ -52,6 +52,8 @@ with sync_playwright() as p:
         q.get_by_label("작업 배율").select_option("1")
         shot('cutout')
         print(width,"brush and background OK")
+        workers = []
+        q.on("worker", lambda w: workers.append(w.url) if w.url.endswith("/worker.min.js") else None)
         sample("ocr")
         assert '2026' in q.get_by_label("추출한 글").input_value()
         click('영역 선택')
@@ -59,6 +61,7 @@ with sync_playwright() as p:
         click('선택 영역 읽기')
         text=download().read_text()
         assert "2026" in text and "Studio" not in text,text
+        assert len(workers) == 1, workers
         shot('ocr')
         print(width,"OCR OK",text)
         sample("split")

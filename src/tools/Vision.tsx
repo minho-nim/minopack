@@ -5,7 +5,7 @@ import { Workspace } from "./Workspace";
 import { ResultBar, FileView, NextStep, size } from "./ResultBar";
 import { useEdits } from "./history";
 import { forget, type Send } from "./drafts";
-import { maskFor, recognize } from "./visionEngine";
+import { maskFor, createReaderSession } from "./visionEngine";
 import { Cutout } from "./Retouch";
 import { ReadArea } from "./ReadArea";
 import type { Retouch } from "./ink";
@@ -96,6 +96,11 @@ export function Vision({ mode, initial, continuing, send }: Props) {
     [message, status] = useState(""),
     [error, fail] = useState(""),
     [attempt, retry] = useState(0);
+  const session = useMemo(
+    () => createReaderSession(lang, status),
+    [file, lang, mode],
+  );
+  useEffect(() => session.close, [session]);
   const [warning, warn] = useState("");
   const [lines, change] = useState<Retouch[]>([]),
     [bg, background] = useState("");
@@ -160,7 +165,7 @@ export function Vision({ mode, initial, continuing, send }: Props) {
     const timer = setTimeout(async () => {
       try {
         if (ocr) {
-          const value = await recognize(file, lang, signal, status, area);
+          const value = await session.recognize(file, signal, area);
           if (!signal.aborted) {
             edit(value);
             if (!value)
@@ -183,7 +188,7 @@ export function Vision({ mode, initial, continuing, send }: Props) {
       clearTimeout(timer);
       job.abort();
     };
-  }, [file, lang, attempt, ocr, area]);
+  }, [file, session, attempt, ocr, area]);
   const result = useMemo(
     () =>
       ocr

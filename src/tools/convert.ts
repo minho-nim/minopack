@@ -91,6 +91,8 @@ type Settings = {
   angles: Record<number, number>;
   notes?: Notes;
 };
+// Only copy pages from this source. All edits belong to the new document.
+const sources = new WeakMap<File, Promise<PDFDocument>>();
 export async function prepare(
   mode: string,
   files: File[],
@@ -215,7 +217,16 @@ export async function prepare(
           (layout.margin * 72) / 25.4,
         );
       } else {
-        const src = await PDFDocument.load(await file.arrayBuffer());
+        let source = sources.get(file);
+        if (!source) {
+          source = file.arrayBuffer().then((bytes) => PDFDocument.load(bytes));
+          if (mode === "split") {
+            sources.set(file, source);
+            source.catch(() => sources.delete(file));
+          }
+        }
+        const src = await source;
+        signal.throwIfAborted();
         const selection = mode === "split" ? range : settings.ranges[position];
         let indices: number[];
         try {
@@ -238,6 +249,7 @@ export async function prepare(
         }
       }
     }
+  signal.throwIfAborted();
   if (!doc.getPageCount()) throw Error("저장할 페이지가 없어요.");
   if (settings.compress)
     doc = await (await import("./pdfExtras")).compact(doc, signal, progress);

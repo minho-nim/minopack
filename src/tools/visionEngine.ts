@@ -31,29 +31,54 @@ export async function scaled(file: File, limit: number, area?: Box) {
   }
 }
 
-export async function recognize(
-  file: File,
+// Hold one idle worker only while the same file and language stay open.
+export function createReaderSession(
   lang: string,
-  signal: AbortSignal,
   progress: (msg: string) => void,
-  area?: Box,
 ) {
-  const source = await scaled(file, 2800, area);
-  const ctx = source.getContext("2d")!;
-  ctx.globalCompositeOperation = "destination-over";
-  ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, source.width, source.height);
-  const worker = await reader(lang, signal, progress);
-  const stop = () => void worker.terminate();
-  try {
-    signal.throwIfAborted();
-    signal.addEventListener("abort", stop, { once: true });
-    const { data } = await worker.recognize(source);
-    return data.text.trim();
-  } finally {
-    signal.removeEventListener("abort", stop);
-    stop();
+  let idle: Awaited<ReturnType<typeof reader>> | undefined;
+  let timer: number | undefined;
+  let current: AbortSignal | undefined;
+  function report(message: string) {
+    if (current && !current.aborted) progress(message);
   }
+  function close() {
+    window.clearTimeout(timer);
+    void idle?.terminate();
+    idle = undefined;
+  }
+  async function recognize(file: File, signal: AbortSignal, area?: Box) {
+    const source = await scaled(file, 2800, area);
+    signal.throwIfAborted();
+    const ctx = source.getContext("2d")!;
+    ctx.globalCompositeOperation = "destination-over";
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, source.width, source.height);
+    window.clearTimeout(timer);
+    current = signal;
+    const worker = idle ?? (await reader(lang, signal, report));
+    idle = undefined;
+    let stopped = false;
+    const stop = () => {
+      if (!stopped) void worker.terminate();
+      stopped = true;
+    };
+    try {
+      signal.throwIfAborted();
+      signal.addEventListener("abort", stop, { once: true });
+      const { data } = await worker.recognize(source);
+      signal.throwIfAborted();
+      idle = worker;
+      timer = window.setTimeout(close, 30000);
+      return data.text.trim();
+    } catch (error) {
+      stop();
+      throw error;
+    } finally {
+      signal.removeEventListener("abort", stop);
+    }
+  }
+  return { recognize, close };
 }
 
 export async function maskFor(file: File, signal: AbortSignal) {
@@ -69,18 +94,19 @@ export async function maskFor(file: File, signal: AbortSignal) {
   const worker = new Worker(new URL("./cutout.worker.ts", import.meta.url), {
     type: "module",
   });
-  const stop = () => worker.terminate();
-  signal.addEventListener("abort", stop, { once: true });
+  let cancel: () => void = () => {};
   try {
     return await new Promise<Float32Array>((resolve, reject) => {
+      cancel = () => reject(signal.reason);
+      signal.addEventListener("abort", cancel, { once: true });
       worker.onmessage = ({ data }) =>
         data.mask ? resolve(data.mask) : reject(Error(data.error));
       worker.onerror = reject;
       worker.postMessage({ pixels, base }, [pixels.buffer]);
     });
   } finally {
-    signal.removeEventListener("abort", stop);
-    stop();
+    signal.removeEventListener("abort", cancel);
+    worker.terminate();
   }
 }
 
@@ -99,7 +125,7 @@ export async function reader(
     langPath: root.slice(0, -1),
     cacheMethod: "none",
     logger: (m) => {
-      if (!signal.aborted && m.status === "recognizing text")
+      if (m.status === "recognizing text")
         progress("글자 읽는 중 " + Math.round(m.progress * 100) + "%");
     },
     errorHandler: () => {},

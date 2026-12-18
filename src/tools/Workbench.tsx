@@ -235,6 +235,7 @@ export function Workbench({
       active = false;
     };
   }, [files, excel]);
+  const lastInput = useRef<File[]>([]);
   useEffect(() => {
     save(undefined);
     fail("");
@@ -243,6 +244,10 @@ export function Workbench({
     const abort = new AbortController();
     job.current = abort;
     report([0, files.length]);
+    // Start new files immediately. Debounce repeated slider and pen edits.
+    const delay =
+      lastInput.current !== files ? 0 : mode === "split" ? 140 : 220;
+    lastInput.current = files;
     const timer = setTimeout(async () => {
       if (abort.signal.aborted) return;
       try {
@@ -288,7 +293,7 @@ export function Workbench({
       } finally {
         if (!abort.signal.aborted) wait(false);
       }
-    }, 300);
+    }, delay);
     return () => {
       abort.abort();
       clearTimeout(timer);

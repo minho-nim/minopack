@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { point, stroke, type Retouch } from "./ink";
+import { appendSamples, point, stroke, type Retouch } from "./ink";
 import { scaled } from "./visionEngine";
 import { encode } from "./convert";
 import { Eraser, Brush, Hand } from "lucide-react";
@@ -270,15 +270,19 @@ export function Cutout({
                 box.scrollTo(g.x - e.clientX, g.y - e.clientY);
                 return;
               }
-              g.line.points.push(point(e));
-              apply({ ...g.line, points: g.line.points.slice(-2) });
+              const start = appendSamples(g.line, e);
+              if (start === g.line.points.length) return;
+              apply({ ...g.line, points: g.line.points.slice(start - 1) });
               paint();
             }}
             onPointerUp={(e) => {
               const g = gesture.current;
               if (!g || e.pointerId !== g.id) return;
               gesture.current = null;
-              if (mode !== "이동") change([...lines, g.line]);
+              if (mode !== "이동") {
+                appendSamples(g.line, e);
+                change([...lines, g.line]);
+              }
             }}
             onLostPointerCapture={(e) => {
               if (gesture.current?.id === e.pointerId) {
