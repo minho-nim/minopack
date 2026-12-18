@@ -99,7 +99,8 @@ function validate({
   check(Array.isArray(mark.layers) && range(mark.layers.length, 1, 16));
   function stroke(s: Stroke) {
     check(
-      color(s.color) &&
+      (s.restore === undefined || typeof s.restore === "boolean") &&
+        color(s.color) &&
         range(s.width, 0.001, 300) &&
         Array.isArray(s.points) &&
         s.points.every(

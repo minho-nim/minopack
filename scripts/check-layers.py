@@ -74,6 +74,8 @@ with sync_playwright() as p:
   edit()
   click("마스크")
   drag(.1,.15,.9,.15)
+  click("부분 복원")
+  drag(.2,.15,.35,.15)
   click("타원")
   q.get_by_label("레이어 색").fill("#ff0000")
   drag(.5,.5,.3,.5)
@@ -88,6 +90,7 @@ with sync_playwright() as p:
   click('적용')
   img=download()
   assert img.getpixel((400,75))[3]==0
+  assert img.getpixel((220,75))==(0,0,255,255)
   assert img.getpixel((240,250))==(255,0,0,255)
   assert img.getpixel((640,250))==(255,255,0,255)
   assert img.getpixel((400,400))==(0,255,0,255)
@@ -95,7 +98,7 @@ with sync_playwright() as p:
   assert download().getpixel((400,75))[3]==255
   click("다시 실행")
   assert download().getpixel((400,75))[3]==0
-  q.locator(".desk-actions button").last.click()
+  q.get_by_label("작업 메뉴",exact=True).click();q.locator('[data-desk="자동 복구"]').click()
   click("자동 복구 켜기")
   q.get_by_text("자동 복구 켜짐",exact=True).wait_for()
   q.reload()

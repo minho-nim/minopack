@@ -85,6 +85,7 @@ export function LayerPanel({
   const { stack, index } = state,
     selected = stack[index];
   const [mode, select] = useState<"move" | "ink" | "mask">("move");
+  const [restoreMask, setRestoreMask] = useState(false);
   const [weight, resize] = useState(4),
     [color, tint] = useState("#ffbf53");
   const [base, store] = useState<ImageBitmap>(),
@@ -405,6 +406,7 @@ export function LayerPanel({
             assets.current,
             p,
             e.pointerType === "touch",
+            e.altKey ? index : 0,
           )
         : index;
     if (
@@ -448,6 +450,7 @@ export function LayerPanel({
         mode === "move"
           ? undefined
           : {
+              restore: mode === "mask" && restoreMask,
               points: [local(p)],
               color: selected.color,
               width: (weight * 100) / selected.scale,
@@ -507,7 +510,8 @@ export function LayerPanel({
             540) %
             360) -
           180;
-        if (snap && Math.abs(angle - Math.round(angle / 45) * 45) < 4)
+        if (e.shiftKey) angle = Math.round(angle / 15) * 15;
+        else if (snap && !e.altKey && Math.abs(angle - Math.round(angle / 45) * 45) < 4)
           angle = Math.round(angle / 45) * 45;
         l = { ...l, angle };
       } else
@@ -582,10 +586,13 @@ export function LayerPanel({
             }
         return Math.max(-0.5, Math.min(0.5, pos));
       };
+      const dx = p.x - g.start.x, dy = p.y - g.start.y;
+      const vertical = Math.abs(dy * rect.height) > Math.abs(dx * rect.width);
+      guide.current = [null, null];
       l = {
         ...l,
-        x: align(l.x + p.x - g.start.x, rect.width, 0),
-        y: align(l.y + p.y - g.start.y, rect.height, 1),
+        x: e.shiftKey && vertical ? l.x : align(l.x + dx, rect.width, 0),
+        y: e.shiftKey && !vertical ? l.y : align(l.y + dy, rect.height, 1),
       };
     }
     const next = g.path ? replace(l) : transformSelection(g.target, l);
@@ -608,6 +615,15 @@ export function LayerPanel({
     remove = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     function key(e: KeyboardEvent) {
+      if (e.key === "Escape" && drag.current) {
+        e.preventDefault();
+        const id = drag.current.id;
+        drag.current = undefined;
+        guide.current = [null, null];
+        if (canvas.current?.hasPointerCapture(id)) canvas.current.releasePointerCapture(id);
+        schedule(stack);
+        return;
+      }
       if (
         e.defaultPrevented ||
         e.altKey ||
@@ -778,12 +794,16 @@ export function LayerPanel({
         )}
         <button
           disabled={locked}
-          aria-pressed={mode === "mask"}
-          onClick={() => select("mask")}
+          aria-pressed={mode === "mask" && !restoreMask}
+          onClick={() => {select("mask");setRestoreMask(false)}}
         >
           <Eraser />
           마스크
         </button>
+        {mode === "mask" && (
+          <button disabled={locked} aria-pressed={restoreMask}
+            onClick={() => setRestoreMask(!restoreMask)}>부분 복원</button>
+        )}
         {viewport.percent !== 100 && (
           <button aria-label="화면 배율 초기화" onClick={viewport.reset}>
             {viewport.percent}%
@@ -808,7 +828,7 @@ export function LayerPanel({
         {locked
           ? "잠금을 풀고 레이어를 표시하면 편집할 수 있어요."
           : mode === "mask"
-            ? "문지른 부분을 숨겨요. 투명하게 저장하려면 PNG를 선택하세요."
+            ? restoreMask ? "브러시로 문질러 숨긴 부분을 복원하세요." : "문지른 부분을 숨겨요. 투명하게 저장하려면 PNG를 선택하세요."
             : mode === "ink"
               ? "사진 위에 손가락이나 마우스로 그리세요."
               : index
@@ -1281,7 +1301,7 @@ export function LayerPanel({
             실행
           </p>
           <p>
-            방향키 이동 · Shift로 10배 이동 · Delete 삭제 · F 전체 화면 · 0 배율
+            Alt+클릭으로 아래 레이어 선택 · Shift+드래그로 가로·세로 이동 또는 15° 회전 · Alt로 맞춤 해제 · Esc로 드래그 취소 · 방향키 이동 · Shift로 10배 이동 · Delete 삭제 · F 전체 화면 · 0 배율
             초기화
           </p>
         </details>

@@ -3,7 +3,7 @@ import { surface, type Surface, type Context } from "./surface";
 import type { Point } from "./photo";
 
 export type Kind = "base" | "photo" | "text" | "rect" | "ellipse" | "brush";
-export type Stroke = { points: Point[]; width: number; color: string };
+export type Stroke = { restore?: boolean; points: Point[]; width: number; color: string };
 export type Layer = {
   kind: Kind;
   blend?:
@@ -65,6 +65,29 @@ function stroke(ctx: Context, line: Stroke, w: number, h: number) {
   ctx.moveTo(first.x * w, first.y * h);
   for (const p of line.points) ctx.lineTo(p.x * w, p.y * h);
   ctx.stroke();
+}
+// Subtract restoration strokes from the mask, never paint over the photo.
+// Use the destination size so hit testing only needs a tiny probe surface.
+function applyMask(ctx: Context, lines: Stroke[], w: number, h: number) {
+  ctx.globalCompositeOperation = "destination-out";
+  if (!lines.some(line => line.restore)) {
+    for (const line of lines) stroke(ctx, line, w, h);
+    return;
+  }
+  const mask = surface();
+  mask.width = ctx.canvas.width;
+  mask.height = ctx.canvas.height;
+  const ink = mask.getContext("2d")!;
+  ink.setTransform(ctx.getTransform());
+  for (const line of lines) {
+    ink.globalCompositeOperation = line.restore ? "destination-out" : "source-over";
+    stroke(ink, line, w, h);
+  }
+  ctx.save();
+  ctx.resetTransform();
+  ctx.drawImage(mask, 0, 0);
+  ctx.restore();
+  mask.width = mask.height = 1;
 }
 function draw(
   ctx: Context,
@@ -173,7 +196,7 @@ export function composite(
   if (!base?.visible) ctx.clearRect(0, 0, w, h);
   else {
     ctx.globalCompositeOperation = "destination-out";
-    for (const line of base.mask) stroke(ctx, line, w, h);
+    applyMask(ctx, base.mask, w, h);
     ctx.globalAlpha = 1 - base.alpha / 100;
     ctx.fillRect(0, 0, w, h);
   }
@@ -193,7 +216,7 @@ export function composite(
       tmp.save();
       draw(tmp, l, w, h, images);
       tmp.globalCompositeOperation = "destination-out";
-      for (const line of l.mask) stroke(tmp, line, w, h);
+      applyMask(tmp, l.mask, w, h);
       tmp.restore();
       ctx.drawImage(scratch, 0, 0);
     } else {
@@ -218,6 +241,7 @@ export function pickLayer(
   images: Map<File, ImageBitmap>,
   p: Point,
   touch: boolean,
+  below = 0,
 ) {
   const w = canvas.width,
     h = canvas.height;
@@ -230,7 +254,10 @@ export function pickLayer(
   const probe = document.createElement("canvas");
   probe.width = probe.height = 2 * r + 1;
   const ctx = probe.getContext("2d", { willReadFrequently: true })!;
-  for (let i = stack.length - 1; i > 0; i--) {
+  // Alt-click starts below the current layer, then wraps to the top.
+  let i = below || stack.length;
+  for (let step = 1; step < stack.length; step++) {
+    if (--i === 0) i = stack.length - 1;
     const l = stack[i];
     if (l.locked || !l.visible || !l.alpha) continue;
     ctx.clearRect(0, 0, probe.width, probe.height);
@@ -238,7 +265,7 @@ export function pickLayer(
     ctx.translate(r - Math.floor(p.x * w), r - Math.floor(p.y * h));
     draw(ctx, l, w, h, images, true);
     ctx.globalCompositeOperation = "destination-out";
-    for (const line of l.mask) stroke(ctx, line, w, h);
+    applyMask(ctx, l.mask, w, h);
     ctx.restore();
     const pixels = ctx.getImageData(0, 0, probe.width, probe.height).data;
     for (let j = 3; j < pixels.length; j += 4) if (pixels[j] > 16) return i;

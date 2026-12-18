@@ -108,7 +108,7 @@ export function QuickMenu({
       popover="auto"
       className="mp-quick"
       role="group"
-      aria-label="작업 메뉴"
+      aria-label="캔버스 바로 가기"
     >
       {actions.map(([title, key, act, disabled]) => (
         <button
