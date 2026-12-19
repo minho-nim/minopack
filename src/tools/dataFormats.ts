@@ -1,4 +1,3 @@
-import type JSZip from "jszip";
 export function parseTable(text: string, sep: string) {
   const rows: string[][] = [];
   let field = "",
@@ -84,60 +83,4 @@ export function formatJSON(text: string, spaces: number) {
       throw Error("정리한 결과가 너무 커요. 들여쓰기를 줄이세요.");
   }
   return out;
-}
-export async function zipFiles(files: File[]) {
-  const { default: Zip } = await import("jszip");
-  const zip = new Zip();
-  const used = new Set<string>();
-  for (const f of files) {
-    const stem = f.name.replace(/[\\/]/g, "_").replace(/^\.+$/, "file");
-    let name = stem,
-      i = 1;
-    while (used.has(name)) name = ++i + "-" + stem;
-    used.add(name);
-    zip.file(name, f);
-  }
-  return new File(
-    [await zip.generateAsync({ type: "blob", compression: "DEFLATE" })],
-    "묶음.zip",
-    { type: "application/zip" },
-  );
-}
-export async function unzip(file: File, signal: AbortSignal) {
-  const { default: Zip } = await import("jszip");
-  const zip = await Zip.loadAsync(file);
-  const entries = Object.values(zip.files).filter((f) => !f.dir);
-  if (!entries.length || entries.length > 200)
-    throw Error("ZIP은 파일이 1~200개인 경우에 열 수 있어요.");
-  let bytes = 0;
-  const results: File[] = [];
-  for (const entry of entries) {
-    signal.throwIfAborted();
-    const chunks: BlobPart[] = [];
-    await new Promise<void>((resolve, reject) => {
-      const stream = (
-        entry as JSZip.JSZipObject & {
-          internalStream(
-            type: "uint8array",
-          ): JSZip.JSZipStreamHelper<Uint8Array>;
-        }
-      ).internalStream("uint8array");
-      stream
-        .on("data", (chunk) => {
-          bytes += chunk.length;
-          if (bytes > 100 * 1024 * 1024 || signal.aborted) {
-            stream.pause();
-            reject(Error("압축을 푼 크기는 합계 100MB까지 지원해요."));
-            return;
-          }
-          chunks.push(new Uint8Array(chunk));
-        })
-        .on("error", reject)
-        .on("end", () => resolve())
-        .resume();
-    });
-    const name = entry.name.replace(/[\\/]/g, "_");
-    results.push(new File(chunks, name, { type: "application/octet-stream" }));
-  }
-  return results;
 }

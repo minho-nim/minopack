@@ -1,7 +1,13 @@
 import { readable } from "./photo";
 import { useEffect, useRef, useState } from "react";
 import { Camera, Image } from "lucide-react";
-async function scan(source: CanvasImageSource, w: number, h: number) {
+import { fileJob } from "./fileJob";
+async function scan(
+  source: CanvasImageSource,
+  w: number,
+  h: number,
+  signal?: AbortSignal,
+) {
   const canvas = document.createElement("canvas");
   const scale = Math.min(1, 1600 / Math.max(w, h));
   canvas.width = Math.max(1, w * scale);
@@ -9,30 +15,83 @@ async function scan(source: CanvasImageSource, w: number, h: number) {
   const ctx = canvas.getContext("2d")!;
   ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
   const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  if (signal) {
+    signal.throwIfAborted();
+    return fileJob<string | undefined>(
+      new Worker(new URL("./qr.worker.ts", import.meta.url), {
+        type: "module",
+      }),
+      { pixels: pixels.data, width: canvas.width, height: canvas.height },
+      signal,
+      undefined,
+      [pixels.data.buffer],
+    );
+  }
   const { default: decode } = await import("jsqr");
   return decode(pixels.data, canvas.width, canvas.height)?.data;
 }
 export function Scanner({
   initial,
+  active,
+  open,
+  value,
   read,
 }: {
   initial?: File;
+  active: boolean;
+  open: () => void;
+  value: string;
   read: (text: string) => void;
 }) {
   const [camera, start] = useState(false),
     [notice, say] = useState("");
   const video = useRef<HTMLVideoElement>(null);
   const count = useRef(0);
+  const pending = useRef<AbortController | null>(null);
+  // Manual input takes precedence over an older photo or camera request.
+  const previous = useRef(value);
+  useEffect(() => {
+    if (previous.current === value) return;
+    previous.current = value;
+    if (pending.current || camera) {
+      pending.current?.abort();
+      pending.current = null;
+      count.current++;
+      start(false);
+      say("");
+    }
+  }, [value, camera]);
+  useEffect(() => {
+    if (!active) {
+      count.current++;
+      pending.current?.abort();
+      pending.current = null;
+      start(false);
+      say("");
+    }
+  }, [active]);
   async function photo(file: File) {
+    open();
     const id = ++count.current;
+    pending.current?.abort();
+    const task = new AbortController();
+    pending.current = task;
     start(false);
     say("사진 읽는 중…");
     try {
       const bitmap = await createImageBitmap(await readable(file));
-      const text = await scan(bitmap, bitmap.width, bitmap.height).finally(() =>
-        bitmap.close(),
-      );
+      if (task.signal.aborted) {
+        bitmap.close();
+        return;
+      }
+      const text = await scan(
+        bitmap,
+        bitmap.width,
+        bitmap.height,
+        task.signal,
+      ).finally(() => bitmap.close());
       if (id !== count.current) return;
+      pending.current = null;
       if (text) read(text);
       say(
         text
@@ -40,12 +99,16 @@ export function Scanner({
           : "QR 코드를 찾지 못했어요.",
       );
     } catch {
-      if (id === count.current) say("사진을 읽을 수 없어요.");
+      if (id === count.current) {
+        pending.current = null;
+        say("사진을 읽을 수 없어요.");
+      }
     }
   }
   useEffect(() => {
     if (initial) photo(initial);
     return () => {
+      pending.current?.abort();
       count.current++;
     };
   }, []);
@@ -117,6 +180,8 @@ export function Scanner({
         </label>
         <button
           onClick={() => {
+            pending.current?.abort();
+            pending.current = null;
             count.current++;
             say("");
             start(!camera);

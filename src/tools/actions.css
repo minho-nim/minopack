@@ -1,0 +1,457 @@
+/* Shared document surface, mode selectors and export sheet. */
+.mp-tools.tool-window .mp-work {
+  --wash: color-mix(in srgb, var(--mat) 67%, var(--paper));
+  --rim: color-mix(in srgb, var(--ink) 15%, transparent);
+  row-gap: 10px;
+}
+.tool-window[data-mode]
+  > section:has(.mp-work[data-active="true"])
+  > .mp-title {
+  margin-bottom: 0;
+}
+.tool-window[data-mode] .mp-work[data-active="true"] .mp-command {
+  border-top: 0;
+  margin-block: 0;
+  padding-block: 5px;
+}
+.tool-window .mp-work .mp-primary a[download] {
+  border-radius: 10px;
+  padding-inline: 16px;
+  white-space: nowrap;
+}
+.tool-window .mp-work .mp-preview > .mp-bar small {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.tool-window .mp-work .mp-preview > .mp-bar {
+  min-height: 44px;
+  margin: 0;
+}
+.tool-window .mp-work .mp-source {
+  min-width: 0;
+  scroll-margin-top: 16px;
+}
+.tool-window .mp-work .mp-source .mp-preview {
+  margin-top: 0;
+}
+.tool-window .mp-work :is(.mp-modes, .mp-studio .mp-switch, .print-quick) {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 3px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--wash);
+  padding: 4px;
+  margin: 0 0 6px;
+}
+.tool-window
+  .mp-work
+  :is(.mp-modes, .mp-studio .mp-switch, .print-quick)
+  button {
+  min-height: 42px;
+  flex: 1 1 0;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 550;
+  padding: 0 6px;
+  color: var(--muted);
+  white-space: nowrap;
+  background: transparent;
+}
+.tool-window .mp-work :is(.mp-modes, .mp-studio .mp-switch) button svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.85;
+}
+.tool-window
+  .mp-work
+  :is(.mp-modes, .mp-studio .mp-switch, .print-quick)
+  button[aria-pressed="true"] {
+  background: var(--paper);
+  box-shadow: 0 2px 4px #12273a0b;
+  border-color: var(--rim);
+  color: var(--ink);
+  font-weight: 700;
+}
+.tool-window .mp-work .print-quick {
+  background: none;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+}
+.tool-window .mp-work .print-quick strong {
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+.tool-window .mp-work .print-quick button {
+  flex: none;
+  min-width: 48px;
+}
+.tool-window .mp-work .mp-compare {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.tool-window .mp-work .mp-compare img {
+  pointer-events: none;
+}
+.tool-window .mp-work .mp-editbar button {
+  border-radius: 9px;
+}
+.tool-window .mp-work .mp-follow {
+  margin-block: 0;
+  gap: 3px 12px;
+  justify-content: start;
+}
+.tool-window .mp-work .mp-follow button {
+  font-size: 13px;
+  font-weight: 550;
+}
+.tool-window .mp-work .mp-export {
+  border-bottom: 1px solid var(--rim);
+  padding-block: 10px;
+}
+.tool-window .mp-work .mp-summary {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.tool-window .mp-work .mp-output :is(.save-head, .save-confirm) {
+  display: none;
+}
+.tool-window .mp-work .mp-output:popover-open {
+  position: fixed;
+  inset: auto 0 0;
+  box-sizing: border-box;
+  margin: 0 auto;
+  width: min(100%, 520px);
+  max-height: 82dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: inherit;
+  background: var(--paper);
+  padding: 8px 18px calc(18px + env(safe-area-inset-bottom));
+  border: none;
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -12px 42px #0b253220;
+}
+.mp-output::backdrop {
+  background: #0b21375c;
+}
+.tool-window .mp-work .mp-output:popover-open .save-head,
+.tool-window .mp-work .mp-output:popover-open .save-confirm {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.save-head button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.tool-window .mp-work .mp-output:popover-open .save-confirm {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 10px;
+  background: var(--action);
+  color: white;
+  margin-block: 12px;
+  gap: 8px;
+  justify-content: center;
+  font-weight: bold;
+}
+.tool-window .mp-work .text-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+.text-heading strong {
+  margin-right: auto;
+}
+.tool-window .mp-work .text-heading .mp-open-text {
+  margin: 0;
+}
+.compare-text {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding-inline: 10px;
+  border-radius: 9px;
+}
+.compare-text[aria-pressed="true"] {
+  background: var(--action);
+  color: white;
+}
+.line-diff {
+  max-height: 42vh;
+  overflow: auto;
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: left;
+}
+.line-diff > div {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) minmax(0, 1fr);
+  border-bottom: 1px solid var(--line);
+}
+.line-diff b {
+  font-size: 12px;
+  color: var(--muted);
+  align-self: center;
+}
+.line-diff :is(del, ins) {
+  padding: 7px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.line-diff del {
+  background: #db654a20;
+  text-decoration-color: #d96353;
+}
+.line-diff ins {
+  background: #3fa98020;
+  text-decoration: none;
+}
+.tool-window .mp-work .mp-inks {
+  margin-block: 2px;
+}
+.tool-window .mp-work .mp-inks button[aria-pressed="true"] {
+  outline: 2px solid var(--ink);
+  outline-offset: -3px;
+  border-radius: 50%;
+}
+.tool-window .mp-work .mp-inks span {
+  height: 30px;
+  width: 30px;
+  margin: auto;
+}
+.tool-window .mp-work .mp-scanner {
+  margin: 4px 0 10px;
+}
+.tool-window .mp-work .mp-scanner :is(button, label) {
+  background: var(--paper);
+}
+.tool-window .mp-work .scan-layout {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.scan-layout > div {
+  min-width: 0;
+}
+.scan-layout > div > strong {
+  display: block;
+  text-align: left;
+  font-size: 14px;
+  padding: 8px 0;
+}
+.scan-layout .scan-thumb {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+.tool-window .scan-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.tool-window .mp-work .extra-files > div {
+  gap: 3px;
+  min-height: 64px;
+  padding: 4px 0;
+}
+.tool-window .mp-work .extra-files button {
+  border-radius: 8px;
+  min-width: 40px;
+}
+.tool-window .mp-work .extra-files button:disabled {
+  opacity: 0.3;
+}
+.tool-window .mp-work .extra-files button svg {
+  width: 17px;
+}
+.tool-window .mp-work .extra-files span {
+  text-align: left;
+  margin-inline: 5px;
+}
+.tool-window .mp-work .extra-files a {
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: var(--mat);
+}
+.tool-window .mp-work .selected-pages {
+  align-self: center;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.brush-footprint {
+  position: absolute;
+  top: 0;
+  left: 0;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1.5px solid white;
+  box-shadow:
+    0 0 0 1px #102537,
+    inset 0 0 0 1px #102537;
+  pointer-events: none;
+}
+.tool-window .mp-work .read-box {
+  background: #17a89d0d;
+  border-color: #11c9bd;
+  outline: 1px solid white;
+}
+.tool-window .mp-work .read-box::before,
+.tool-window .mp-work .read-box::after {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--action);
+  border-radius: 50%;
+  background: white;
+}
+.read-box::before {
+  top: -6px;
+  left: -6px;
+}
+.read-box::after {
+  bottom: -6px;
+  right: -6px;
+}
+@media (hover: hover) {
+  .tool-window
+    .mp-work
+    :is(.mp-modes, .mp-switch, .print-quick, .extra-files, .mp-editbar)
+    button:not(:disabled):hover {
+    background: var(--mat);
+    color: var(--ink);
+  }
+}
+@media (min-width: 1000px) {
+  .tool-window .mp-work .mp-settings:not([popover]) {
+    top: 120px;
+    max-height: calc(100dvh - 165px);
+  }
+  .tool-window[data-mode="text"] .mp-work .mp-source textarea {
+    min-height: clamp(140px, 20dvh, 300px);
+  }
+  .tool-window .mp-work .mp-studio .mp-switch {
+    max-width: 470px;
+    margin: 0 auto 10px;
+  }
+  .tool-window .mp-work .mp-preview:has(.scan-layout) {
+    container-type: inline-size;
+  }
+}
+@container (min-width:720px) {
+  .tool-window .mp-work .scan-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(310px, 40%);
+  }
+}
+@media (max-width: 760px) {
+  .tool-window .mp-work .studio-dock button.studio-save:not(:disabled) {
+    background: var(--action);
+    color: white;
+  }
+  .tool-window .mp-work .studio-dock button:disabled {
+    opacity: 0.5;
+    background: none;
+  }
+  .tool-window .mp-work .mp-command .mp-primary a[download] {
+    padding-inline: 12px;
+  }
+  .tool-window .mp-work .mp-command {
+    min-height: 52px;
+  }
+  .tool-window .mp-work .mp-preview > .mp-bar button {
+    font-size: 13px;
+  }
+  .tool-window .mp-work .mp-output .mp-export {
+    gap: 6px;
+  }
+  .tool-window .mp-work .mp-output .mp-filename {
+    flex: 1 1 180px;
+  }
+  .tool-window .mp-work .mp-modes button {
+    gap: 4px;
+    padding: 0 2px;
+    font-size: 13px;
+  }
+  .tool-window .mp-work .mp-modes button svg {
+    height: 15px;
+    width: 15px;
+  }
+  .tool-window .mp-work .mp-actions {
+    margin-top: 4px;
+  }
+  .tool-window .mp-work .mp-actions button {
+    flex-direction: row;
+    min-height: 44px;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .tool-window .mp-work .mp-pdf .pdf-reader {
+    height: clamp(212px, 32dvh, 405px);
+  }
+  .tool-window .mp-work .mp-pdf .pdf-worktable {
+    gap: 3px;
+  }
+  .tool-window
+    .mp-work
+    .mp-pdf
+    .pdf-worktable
+    .mp-thumbs[data-cols="3"]
+    .mp-paper
+    canvas {
+    height: 50px;
+  }
+  .tool-window .mp-work .mp-settings[popover] {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  .tool-window .mp-work .mp-editbar {
+    scrollbar-width: thin;
+  }
+  .tool-window .mp-work .mp-editbar button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 370px) {
+  .tool-window .mp-work .mp-modes button svg {
+    display: none;
+  }
+  .tool-window .mp-work .mp-actions button svg {
+    display: none;
+  }
+  .tool-window .mp-work .extra-files > div {
+    gap: 0;
+  }
+  .tool-window .mp-work .extra-files button {
+    min-width: 36px;
+  }
+}
+@media (max-width: 760px) {
+  .tool-window .mp-work .pdf-worktable .mp-thumbs[data-cols="3"] {
+    grid-auto-columns: calc(25% - 6px);
+  }
+  .tool-window .mp-work .mp-studio .mp-editbar.mp-editbar button {
+    flex: 1 0 49px;
+    padding: 0 2px;
+  }
+}

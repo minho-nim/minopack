@@ -46,11 +46,26 @@ function Paper({
   angle: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(
+    !thumbnail || typeof IntersectionObserver === "undefined",
+  );
+  useEffect(() => {
+    if (!thumbnail || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setNear(entry.isIntersecting),
+      { rootMargin: "320px" },
+    );
+    observer.observe(ref.current!);
+    return () => observer.disconnect();
+  }, [thumbnail]);
   useEffect(() => {
     let active = true;
     let cancel = () => {};
     const frame = ref.current!;
-    frame.replaceChildren();
+    // Keep the CSS-sized slot in the rail while releasing distant canvases.
+    if (thumbnail) frame.replaceChildren(document.createElement("canvas"));
+    else frame.replaceChildren();
+    if (!near) return;
     doc
       .getPage(index + 1)
       .then(async (page) => {
@@ -89,7 +104,7 @@ function Paper({
       active = false;
       cancel();
     };
-  }, [doc, index, angle, notes, thumbnail]);
+  }, [doc, index, angle, notes, thumbnail, near]);
   return (
     <div
       className="mp-paper"
@@ -624,6 +639,8 @@ export function PdfView({
                 className="pdf-page"
                 tabIndex={0}
                 aria-label="선택한 페이지"
+                title="두 번 누르면 확대하거나 원래 크기로 돌아가요"
+                onDoubleClick={() => setScale(scale === 100 ? 175 : 100)}
                 role="region"
                 onKeyDown={(e) => {
                   if (e.key !== "PageDown" && e.key !== "PageUp") return;
@@ -651,6 +668,9 @@ export function PdfView({
             </div>
           </div>
           <div className="mp-actions">
+            {many && (
+              <output className="selected-pages">{chosen.length}쪽 선택</output>
+            )}
             {!many && (
               <>
                 <button disabled={!cursor} onClick={() => move(-1)}>

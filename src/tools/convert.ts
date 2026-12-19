@@ -199,7 +199,7 @@ export async function prepare(
   let doc = await PDFDocument.create();
   if (mode === "xlsx-to-pdf") {
     const { table } = await import("./table");
-    await table(doc, files[0], layout, signal);
+    await table(doc, files[0], layout, signal, progress);
   } else
     for (const [position, file] of files.entries()) {
       signal.throwIfAborted();
@@ -236,6 +236,7 @@ export async function prepare(
         } catch (e) {
           throw Error(file.name + " · " + (e as Error).message);
         }
+        signal.throwIfAborted();
         const copies = await doc.copyPages(src, indices);
         for (const [i, page] of copies.entries()) {
           signal.throwIfAborted();
@@ -246,6 +247,14 @@ export async function prepare(
           if (turn)
             page.setRotation(degrees((page.getRotation().angle + turn) % 360));
           doc.addPage(page);
+          if (
+            mode === "split" &&
+            (i % 16 === 0 || notes?.length || i === copies.length - 1)
+          ) {
+            progress(i + 1, copies.length);
+            if (i < copies.length - 1)
+              await new Promise((resolve) => setTimeout(resolve, 0));
+          }
         }
       }
     }

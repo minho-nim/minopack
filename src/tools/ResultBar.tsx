@@ -2,7 +2,7 @@ import { useContext } from "react";
 import { createPortal } from "react-dom";
 import { exportSlot } from "./workflow";
 import { useState, useEffect, type ReactNode } from "react";
-import { Download, ArrowRight, Copy, Share2 } from "lucide-react";
+import { Download, ArrowRight, Copy, Share2, X } from "lucide-react";
 import { readable } from "./photo";
 export function size(n: number) {
   return n >= 1048576
@@ -112,7 +112,19 @@ export function ResultBar({
   const [notice, say] = useState("");
   useEffect(() => say(""), [text]);
   return (
-    <div className="mp-output">
+    <div className="mp-output" role="group" aria-label="내보내기">
+      <div className="save-head">
+        <strong>내보내기</strong>
+        <button
+          className="save-close"
+          aria-label="내보내기 닫기"
+          onClick={(e) =>
+            e.currentTarget.closest<HTMLElement>(".mp-output")?.hidePopover()
+          }
+        >
+          <X size={19} />
+        </button>
+      </div>
       {slot &&
         createPortal(
           <div className="mp-result">
@@ -156,6 +168,18 @@ export function ResultBar({
           {alternate && <FileView file={alternate} download />}
         </div>
       </div>
+      <button
+        className="save-confirm"
+        onClick={(e) => {
+          const link = slot?.querySelector<HTMLAnchorElement>("a[download]");
+          if (!link) return;
+          link.click();
+          e.currentTarget.closest<HTMLElement>(".mp-output")?.hidePopover();
+        }}
+      >
+        <Download size={17} />
+        {file.name.split(".").pop()?.toUpperCase()} 저장
+      </button>
       {notice && <small role="status">{notice}</small>}
       <div className="mp-follow" role="group" aria-label="이어서 작업">
         {children}

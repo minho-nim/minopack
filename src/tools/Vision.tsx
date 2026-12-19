@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useRef, useEffect, useMemo, useState } from "react";
 import { named } from "./names";
 import { UploadCloud } from "lucide-react";
 import { Workspace } from "./Workspace";
@@ -96,6 +96,7 @@ export function Vision({ mode, initial, continuing, send }: Props) {
     [message, status] = useState(""),
     [error, fail] = useState(""),
     [attempt, retry] = useState(0);
+  const job = useRef<AbortController | null>(null);
   const session = useMemo(
     () => createReaderSession(lang, status),
     [file, lang, mode],
@@ -156,8 +157,9 @@ export function Vision({ mode, initial, continuing, send }: Props) {
       fail("");
       return;
     }
-    const job = new AbortController();
-    const signal = job.signal;
+    const controller = new AbortController();
+    const signal = controller.signal;
+    job.current = controller;
     status(ocr ? "문자 인식 준비 중…" : "배경 분석 중…");
     fail("");
     setMask(undefined);
@@ -186,7 +188,7 @@ export function Vision({ mode, initial, continuing, send }: Props) {
     }, 80);
     return () => {
       clearTimeout(timer);
-      job.abort();
+      controller.abort();
     };
   }, [file, session, attempt, ocr, area]);
   const result = useMemo(
@@ -237,6 +239,26 @@ export function Vision({ mode, initial, continuing, send }: Props) {
       }
       toolbar={
         <>
+          {message && (
+            <div className="mp-job">
+              <span role="status">{message}</span>
+              <button
+                onClick={() => {
+                  job.current?.abort();
+                  status("");
+                  fail("작업을 취소했어요.");
+                }}
+              >
+                취소
+              </button>
+            </div>
+          )}
+          {error && (
+            <div className="mp-sequence">
+              <p role="alert">{error}</p>
+              <button onClick={() => retry(attempt + 1)}>다시 시도</button>
+            </div>
+          )}
           {warning && <p role="alert">{warning}</p>}
           {file && !ocr && (
             <div className="mp-modes">
@@ -289,13 +311,6 @@ export function Vision({ mode, initial, continuing, send }: Props) {
       }
       output={
         <>
-          {message && <p role="status">{message}</p>}
-          {error && (
-            <div className="mp-sequence">
-              <p role="alert">{error}</p>
-              <button onClick={() => retry(attempt + 1)}>다시 시도</button>
-            </div>
-          )}
           {result && (
             <ResultBar
               file={result}

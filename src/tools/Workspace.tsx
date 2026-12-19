@@ -1,6 +1,6 @@
 import "./studio.css";
 import { usePreviewZoom } from "./usePreviewZoom";
-import { PanelTop, Files } from "lucide-react";
+import { PanelTop, Download } from "lucide-react";
 import { QuickMenu } from "./QuickMenu";
 import { exportSlot, useWorkflow } from "./workflow";
 import "./workflow.css";
@@ -566,23 +566,26 @@ export function Workspace({
             <Redo2 />
             다시
           </button>
-          {fileTitle && (
-            <button
-              onClick={() =>
-                root.current
-                  ?.querySelector<HTMLButtonElement>(
-                    ".desk-actions button[data-desk='파일']",
-                  )
-                  ?.click()
-              }
-            >
-              <Files />
-              파일함
-            </button>
-          )}
-          <button onClick={() => jumpTo("mp-properties")}>
+          <button aria-controls="mp-properties" onClick={() => jumpTo("mp-properties")}>
             <SlidersHorizontal />
             설정
+          </button>
+          <button className="studio-save" disabled={!results?.length}
+            onClick={()=>{
+              const output=root.current?.querySelector<HTMLElement>(".mp-output");
+              if(output && typeof output.showPopover==="function"){
+                output.setAttribute("popover","auto");
+                output.ontoggle=()=>{if(!output.matches(":popover-open"))output.removeAttribute("popover");};
+                output.showPopover();
+                output.querySelector<HTMLElement>(".save-close")?.focus({preventScroll:true});
+              } else {
+                const files=output ?? root.current?.querySelector<HTMLElement>(".extra-files");
+                files?.scrollIntoView({block:"start"});
+                files?.querySelector("a")?.focus({preventScroll:true});
+              }
+            }}>
+            <Download/>
+            내보내기
           </button>
         </div>
       )}

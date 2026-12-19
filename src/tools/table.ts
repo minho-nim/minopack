@@ -3,10 +3,28 @@ import type { PDFDocument } from "pdf-lib";
 import { bounds } from "./pages.mjs";
 import { addPage, encode, type Layout } from "./convert";
 
-async function read(file: File) {
+const books = new WeakMap<File, ReturnType<typeof load>>();
+function read(file: File) {
+  let pending = books.get(file);
+  if (!pending) {
+    pending = load(file);
+    books.set(file, pending);
+    pending.catch(() => books.delete(file));
+  }
+  return pending;
+}
+async function load(file: File) {
   const book = new Workbook();
   await book.xlsx.load(await file.arrayBuffer());
-  return book.worksheets.filter((s) => s.state === "visible");
+  // ExcelJS getRow/getCell allocate missing cells, so preserve source bounds.
+  return book.worksheets
+    .filter((s) => s.state === "visible")
+    .map((sheet) => ({
+      sheet,
+      name: sheet.name,
+      rows: sheet.rowCount,
+      columns: sheet.columnCount,
+    }));
 }
 export async function sheets(file: File) {
   return (await read(file)).map((s) => s.name);
@@ -40,15 +58,18 @@ export async function table(
   file: File,
   layout: Layout,
   signal: AbortSignal,
+  progress: (n: number, total: number) => void,
 ) {
   const name = layout.sheet;
-  const sheet = (await read(file)).find((s) => s.name === name);
-  if (!sheet?.actualRowCount) throw Error("비어 있는 시트예요.");
+  const source = (await read(file)).find((s) => s.name === name);
+  if (!source?.sheet.actualRowCount) throw Error("비어 있는 시트예요.");
+  const { sheet } = source;
   const { left, top, right, bottom } = bounds(
     layout.area,
-    sheet.columnCount,
-    sheet.rowCount,
+    source.columns,
+    source.rows,
   );
+  signal.throwIfAborted();
   const cols = Array.from({ length: right - left + 1 }, (_, i) =>
     sheet.getColumn(i + left),
   ).filter((c) => !c.hidden);
@@ -80,7 +101,11 @@ export async function table(
   let header: ImageData | undefined;
   start();
   for (let i = top; i <= bottom; i++) {
-    signal.throwIfAborted();
+    if ((i - top) % 32 === 0) {
+      progress(i - top, bottom - top + 1);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      signal.throwIfAborted();
+    }
     const row = sheet.getRow(i);
     if (row.hidden) continue;
     let x = 0;
@@ -93,11 +118,14 @@ export async function table(
         "19px sans-serif";
       g.font = font;
       const lines = [""];
-      for (const ch of c.isMerged && c.master !== c ? "" : value(c)) {
-        if (g.measureText(lines[lines.length - 1] + ch).width > width - 16)
-          lines.push("");
-        lines[lines.length - 1] += ch;
-      }
+      const text = c.isMerged && c.master !== c ? "" : value(c);
+      if (g.measureText(text).width <= width - 16) lines[0] = text;
+      else
+        for (const ch of text) {
+          if (g.measureText(lines[lines.length - 1] + ch).width > width - 16)
+            lines.push("");
+          lines[lines.length - 1] += ch;
+        }
       return { c, width, font, lines };
     });
     const h = Math.max(36, ...cells.map((c) => c.lines.length * 25 + 12));
@@ -141,19 +169,20 @@ export async function table(
       header = g.getImageData(0, y, canvas.width, h);
     y += h;
   }
+  progress(bottom - top + 1, bottom - top + 1);
   if (y === 54) throw Error("보이는 행이 없어요.");
   await addPage(doc, await encode(canvas), wide, inset);
 }
 
 // Keep the interactive sheet small. The address field supports the entire sheet.
 export async function grid(file: File, name: string) {
-  const sheet = (await read(file)).find((s) => s.name === name);
-  if (!sheet?.actualRowCount) throw Error("비어 있는 시트예요.");
-  const columns = Array.from(
-    { length: Math.min(sheet.columnCount, 24) },
-    (_, i) => sheet.getColumn(i + 1),
+  const source = (await read(file)).find((s) => s.name === name);
+  if (!source?.sheet.actualRowCount) throw Error("비어 있는 시트예요.");
+  const { sheet } = source;
+  const columns = Array.from({ length: Math.min(source.columns, 24) }, (_, i) =>
+    sheet.getColumn(i + 1),
   ).filter((c) => !c.hidden);
-  const rows = Array.from({ length: Math.min(sheet.rowCount, 50) }, (_, i) =>
+  const rows = Array.from({ length: Math.min(source.rows, 50) }, (_, i) =>
     sheet.getRow(i + 1),
   ).filter((r) => !r.hidden);
   if (!columns.length || !rows.length)
@@ -170,6 +199,6 @@ export async function grid(file: File, name: string) {
       n: row.number,
       cells: columns.map((c) => value(row.getCell(c.number)).slice(0, 150)),
     })),
-    limited: sheet.rowCount > 50 || sheet.columnCount > 24,
+    limited: source.rows > 50 || source.columns > 24,
   };
 }

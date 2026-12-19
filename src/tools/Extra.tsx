@@ -7,13 +7,17 @@ import {
   UploadCloud,
   Plus,
   FileArchive,
+  RotateCw,
+  ArchiveRestore,
+  FilePlus2,
 } from "lucide-react";
 import { Workspace } from "./Workspace";
 import { ResultBar, FileView, NextStep, size } from "./ResultBar";
 import { useEdits } from "./history";
 import type { Parcel } from "./Intake";
 import type { Send } from "./drafts";
-import { csv, formatJSON, parseTable, zipFiles, unzip } from "./dataFormats";
+import { fileJob } from "./fileJob";
+import { csv, formatJSON, parseTable } from "./dataFormats";
 import { encode } from "./convert";
 import { PdfView } from "./PdfView";
 
@@ -23,6 +27,7 @@ const blank = {
   sep: ",",
   spaces: 2,
   lang: "kor+eng",
+  rotations: new Map<File, number>(),
   auto: false,
   lighten: false,
   extract: false,
@@ -81,6 +86,12 @@ export function Extra({
     [busy, report] = useState(""),
     [attempt, retry] = useState(0),
     [page, turn] = useState(0);
+  const turns = useMemo(
+    () => s.rotations ?? new Map<File, number>(),
+    [s.rotations],
+  );
+  const scanCache = useRef<import("./SearchPdf").ScanCache>(new Map());
+  const job = useRef<AbortController | null>(null);
   const [raw, showRaw] = useState(false);
   const ticket = useRef(0);
   const active = !!(files.length || text);
@@ -138,7 +149,14 @@ export function Extra({
           next.some((f) => !/\.(png|jpe?g|webp|hei[cf])$/i.test(f.name))
         )
           throw Error("JPG, PNG, WebP 또는 HEIC 사진을 선택하세요.");
-        patch({ files: next, extract: unpacking, demo: example });
+        patch({
+          files: next,
+          extract: unpacking,
+          demo: example,
+          rotations: new Map(
+            [...turns].filter(([file]) => next.includes(file)),
+          ),
+        });
       }
       turn(0);
     } catch (e) {
@@ -195,39 +213,60 @@ export function Extra({
     if (plain) return;
     const controller = new AbortController(),
       signal = controller.signal;
+    job.current = controller;
     save([]);
     fail("");
     report("");
-    if (!files.length) return;
+    if (!files.length) {
+      scanCache.current.clear();
+      return;
+    }
     const progress = (v: string) => {
       if (!signal.aborted) report(v);
     };
     progress(
       scan ? "글자 인식 준비 중…" : extract ? "압축 푸는 중…" : "압축 중…",
     );
-    const timer = setTimeout(async () => {
-      try {
-        const out = scan
-          ? [
-              await (
-                await import("./SearchPdf")
-              ).searchable(files, lang, auto, lighten, signal, progress),
-            ]
-          : extract
-            ? await unzip(files[0], signal)
-            : [await zipFiles(files)];
-        if (!signal.aborted) save(out);
-      } catch (e) {
-        if (!signal.aborted) fail(safeMessage(e));
-      } finally {
-        progress("");
-      }
-    }, 280);
+    const timer = setTimeout(
+      async () => {
+        try {
+          const out = scan
+            ? [
+                await (
+                  await import("./SearchPdf")
+                ).searchable(
+                  files,
+                  lang,
+                  auto,
+                  lighten,
+                  signal,
+                  progress,
+                  scanCache.current,
+                  turns,
+                ),
+              ]
+            : await fileJob<File[]>(
+                new Worker(new URL("./archive.worker.ts", import.meta.url), {
+                  type: "module",
+                }),
+                { files, extract },
+                signal,
+                progress,
+              );
+          if (!signal.aborted) save(out);
+        } catch (e) {
+          if (!signal.aborted) fail(safeMessage(e));
+        } finally {
+          progress("");
+        }
+      },
+      scan ? 140 : 40,
+    );
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [files, auto, lang, lighten, extract, plain, scan, attempt]);
+  }, [files, turns, auto, lang, lighten, extract, plain, scan, attempt]);
   const outputs = plain ? (parsed.file ? [parsed.file] : []) : result;
   const out = outputs[0];
   const rows = parsed.rows;
@@ -454,7 +493,16 @@ export function Extra({
     <div className="extra-files">
       {(extract ? outputs : files).map((f, i) => (
         <div key={i}>
-          {scan ? <FileView file={f} /> : <FileArchive size={18} />}
+          {scan ? (
+            <div
+              className="scan-thumb"
+              style={{ transform: "rotate(" + (turns.get(f) || 0) + "deg)" }}
+            >
+              <FileView file={f} />
+            </div>
+          ) : (
+            <FileArchive size={18} />
+          )}
           <span>
             {i + 1}. {f.name}
             <small>{size(f.size)}</small>
@@ -463,6 +511,22 @@ export function Extra({
             <FileView file={f} download />
           ) : (
             <>
+              {scan && (
+                <button
+                  aria-label={i + 1 + "번 사진 회전"}
+                  title="오른쪽으로 90도 회전"
+                  onClick={() =>
+                    patch({
+                      rotations: new Map(turns).set(
+                        f,
+                        ((turns.get(f) || 0) + 90) % 360,
+                      ),
+                    })
+                  }
+                >
+                  <RotateCw />
+                </button>
+              )}
               <button
                 aria-label={i + 1 + "번 위로"}
                 disabled={!i}
@@ -550,13 +614,56 @@ export function Extra({
           : json
             ? "JSON"
             : scan
-              ? "스캔 결과"
+              ? "스캔 · " + files.length + "쪽"
               : extract
                 ? "압축 해제 · " + outputs.length + "개"
-                : "압축할 파일"
+                : "압축할 파일 · " +
+                  files.length +
+                  "개 · " +
+                  size(files.reduce((n, f) => n + f.size, 0))
       }
       toolbar={
         <>
+          {zip && (
+            <div className="mp-modes" role="group" aria-label="ZIP 작업">
+              <button
+                aria-pressed={!extract}
+                onClick={(e) => {
+                  e.currentTarget
+                    .closest(".mp-work")
+                    ?.querySelector<HTMLInputElement>(".mp-drop input")
+                    ?.click();
+                }}
+              >
+                <FilePlus2 />
+                파일 압축
+              </button>
+              <button
+                aria-pressed={extract}
+                onClick={() => {
+                  if (
+                    files.length === 1 &&
+                    /\.zip$/i.test(files[0].name) &&
+                    !extract
+                  ) {
+                    patch({ extract: true });
+                    return;
+                  }
+                  const picker = document.createElement("input");
+                  picker.type = "file";
+                  picker.accept = ".zip";
+                  picker.onchange = () => {
+                    if (picker.files?.[0])
+                      void load([picker.files[0]], false, true);
+                  };
+                  picker.click();
+                }}
+              >
+                <ArchiveRestore />
+                ZIP 열기
+              </button>
+            </div>
+          )}
           {(error || jobError || parsed.problem) && (
             <p role="alert">
               {error || jobError || parsed.problem}{" "}
@@ -566,8 +673,17 @@ export function Extra({
             </p>
           )}
           {busy && (
-            <div className="mp-job" role="status">
-              {busy}
+            <div className="mp-job">
+              <span role="status">{busy}</span>
+              <button
+                onClick={() => {
+                  job.current?.abort();
+                  report("");
+                  fail("작업을 취소했어요.");
+                }}
+              >
+                취소
+              </button>
             </div>
           )}
         </>
@@ -589,13 +705,19 @@ export function Extra({
           </>
         ) : active ? (
           scan && out ? (
-            <PdfView file={out} />
+            <div className="scan-layout">
+              <PdfView file={out} />
+              <div>
+                <strong>쪽 순서와 회전</strong>
+                {listing}
+              </div>
+            </div>
           ) : (
             listing
           )
         ) : null
       }
-      list={scan && out ? listing : null}
+      list={null}
       output={
         out && !extract ? (
           <ResultBar

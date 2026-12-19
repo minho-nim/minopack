@@ -13,13 +13,12 @@ export function valid(points: Point[]) {
     return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 0.002;
   });
 }
-export function detect(image: HTMLImageElement) {
+export function detect(image: HTMLImageElement | HTMLCanvasElement) {
+  const w0 = "naturalWidth" in image ? image.naturalWidth : image.width;
+  const h0 = "naturalHeight" in image ? image.naturalHeight : image.height;
   const c = surface();
   c.width = 240;
-  c.height = Math.max(
-    1,
-    Math.min(360, Math.round((240 * image.naturalHeight) / image.naturalWidth)),
-  );
+  c.height = Math.max(1, Math.min(360, Math.round((240 * h0) / w0)));
   const ctx = c.getContext("2d")!;
   ctx.drawImage(image, 0, 0, c.width, c.height);
   const pixels = ctx.getImageData(0, 0, c.width, c.height).data;

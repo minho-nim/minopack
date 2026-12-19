@@ -471,7 +471,16 @@ export function LayerPanel({
     }
     let l = g.initial;
     if (g.path) {
-      g.path.points.push(local(p));
+      const samples = e.nativeEvent.getCoalescedEvents?.() ?? [];
+      const rect = e.currentTarget.getBoundingClientRect();
+      for (const pt of [...samples, e.nativeEvent]) {
+        const next = local({
+          x: (pt.clientX - rect.left) / rect.width,
+          y: (pt.clientY - rect.top) / rect.height,
+        });
+        const last = g.path.points.at(-1);
+        if (last?.x !== next.x || last.y !== next.y) g.path.points.push(next);
+      }
       const key = mode === "mask" ? "mask" : "lines";
       l = { ...l, [key]: [...l[key], g.path] };
     } else if (g.handle) {

@@ -97,6 +97,21 @@ export function Cutout({
   const [tool, select] = useState<"이동" | "지우기" | "복원">("이동");
   const [size, resize] = useState(6),
     [zoom, scale] = useState(1);
+  const ring = useRef<HTMLSpanElement>(null);
+  function track(e: React.PointerEvent<HTMLCanvasElement>) {
+    const el = ring.current;
+    if (!el) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const width = (Math.min(rect.width, rect.height) * size) / 100;
+    el.style.width = width + "px";
+    el.style.transform =
+      "translate(" +
+      (e.clientX - rect.left - width / 2) +
+      "px," +
+      (e.clientY - rect.top - width / 2) +
+      "px)";
+    el.hidden = false;
+  }
   const viewport = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null),
     layer = useRef<HTMLCanvasElement | null>(null);
@@ -119,7 +134,15 @@ export function Cutout({
       live = false;
     };
   }, [file]);
+  const pendingPaint = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(pendingPaint.current), []);
+  function schedulePaint() {
+    if (!pendingPaint.current)
+      pendingPaint.current = requestAnimationFrame(paint);
+  }
   function paint() {
+    cancelAnimationFrame(pendingPaint.current);
+    pendingPaint.current = 0;
     const c = canvas.current,
       m = layer.current;
     if (!image || !m || !c) return;
@@ -241,6 +264,7 @@ export function Cutout({
               opacity: original ? 0 : 1,
             }}
             onPointerDown={(e) => {
+              track(e);
               if (!image || gesture.current || e.button !== 0 || !layer.current)
                 return;
               if (mode === "이동" && e.pointerType === "touch") return;
@@ -262,7 +286,11 @@ export function Cutout({
                 paint();
               }
             }}
+            onPointerLeave={() => {
+              if (ring.current) ring.current.hidden = true;
+            }}
             onPointerMove={(e) => {
+              track(e);
               const g = gesture.current;
               if (!g || e.pointerId !== g.id) return;
               const box = e.currentTarget.parentElement!.parentElement!;
@@ -273,9 +301,11 @@ export function Cutout({
               const start = appendSamples(g.line, e);
               if (start === g.line.points.length) return;
               apply({ ...g.line, points: g.line.points.slice(start - 1) });
-              paint();
+              schedulePaint();
             }}
             onPointerUp={(e) => {
+              if (ring.current && e.pointerType !== "mouse")
+                ring.current.hidden = true;
               const g = gesture.current;
               if (!g || e.pointerId !== g.id) return;
               gesture.current = null;
@@ -291,6 +321,14 @@ export function Cutout({
               }
             }}
           />
+          {mode !== "이동" && (
+            <span
+              hidden
+              aria-hidden="true"
+              className="brush-footprint"
+              ref={ring}
+            />
+          )}
           {original && image && (
             <canvas
               aria-label="원본 사진"

@@ -8,7 +8,7 @@ import { openProject } from "./project";
 import { paused, forget } from "./drafts";
 import { ExcelArea } from "./ExcelArea";
 import { LayerPanel } from "./LayerPanel";
-import { Layers } from "lucide-react";
+import { Layers, PenLine, PanelsTopLeft, Eye, Table2, FlipHorizontal } from "lucide-react";
 import { TonePanel } from "./TonePanel";
 import { neutral } from "./tone";
 import { Sun, GripVertical } from "lucide-react";
@@ -107,6 +107,7 @@ export function Workbench({
   const [turns, setTurns] = useState(new Map<File, number>());
   const [writing, write] = useState(false),
     [notes, annotate] = useState<Notes>({});
+  const [peek, setPeek] = useState(false);
   const [editPanel, showEditor] = useState(split);
   const [targetRow, targetFile] = useState<number>();
   const [ranges, setRanges] = useState<string[]>([]);
@@ -472,7 +473,8 @@ export function Workbench({
         {busy && (
           <div className="mp-job">
             <span>
-              처리 중 {progress[1] > 1 ? progress[0] + " / " + progress[1] : ""}
+              {excel ? "표 변환 중" : split ? "PDF 편집 중" : "처리 중"}{" "}
+              {progress[1] > 1 ? progress[0] + " / " + progress[1] : ""}
             </span>
             <progress
               aria-label="처리 진행률"
@@ -660,7 +662,7 @@ export function Workbench({
                 aria-pressed={view === choice}
                 onClick={() => changeView(choice)}
               >
-                {choice}
+                {choice === "비교" ? <><FlipHorizontal size={15}/>비교</> : choice}
               </button>
             ))}
           </div>
@@ -713,7 +715,14 @@ export function Workbench({
             }}
           />
         ) : ["원본", "결과", "나란히"].includes(view) ? (
-          <div className="mp-compare" data-view={view}>
+          <div className="mp-compare" data-view={peek ? "원본" : view}
+            onPointerDown={e=>{
+              if(view!=="결과"||e.button!==0||!after) return;
+              e.currentTarget.setPointerCapture(e.pointerId);
+              setPeek(true);
+            }}
+            onPointerUp={()=>setPeek(false)} onLostPointerCapture={()=>setPeek(false)}
+            onPointerCancel={()=>setPeek(false)} onContextMenu={e=>e.preventDefault()}>
             <figure>
               <FileView file={source} />
               <figcaption>원본 · {size(source.size)}</figcaption>
@@ -777,17 +786,6 @@ export function Workbench({
         !editing &&
         !error && (
           <div className="mp-editbar" role="group" aria-label="사진 편집">
-            <button onClick={() => changeView("레이어")}>
-              <Layers />
-              레이어
-            </button>
-            <button onClick={() => changeView("색 보정")}>
-              <Sun />색 보정
-            </button>
-            <button onClick={() => changeView("부분 보정")}>
-              <Lasso />
-              부분 보정
-            </button>
             <button onClick={() => changeView("자르기")}>
               <Crop />
               자르기
@@ -802,9 +800,20 @@ export function Workbench({
               <RotateCw />
               {files.length > 1 ? "전체 회전" : "회전"}
             </button>
+            <button onClick={() => changeView("색 보정")}>
+              <Sun />색 보정
+            </button>
+            <button onClick={() => changeView("부분 보정")}>
+              <Lasso />
+              부분 보정
+            </button>
             <button onClick={() => changeView("모자이크")}>
               <Grid2X2 />
               모자이크
+            </button>
+            <button onClick={() => changeView("레이어")}>
+              <Layers />
+              레이어
             </button>
             <button onClick={() => changeView("문서 스캔")}>
               <ScanLine />
@@ -826,6 +835,12 @@ export function Workbench({
         <>
           {" "}
           {message && <p role="alert">{message}</p>}
+          {excel && layout.sheet && !editPanel && <div className="print-quick" role="group" aria-label="인쇄 미리보기 설정">
+            <strong>{layout.sheet}</strong>
+            {(["auto","portrait","landscape"] as const).map((dir,i)=>
+              <button key={dir} aria-pressed={layout.direction===dir} onClick={()=>configure({...layout,direction:dir})}>{["자동","세로","가로"][i]}</button>)}
+            {layout.area && <button onClick={()=>configure({...layout,area:""})}>전체 범위</button>}
+          </div>}
           {(editPages || (excel && layout.sheet)) && (
             <div className="mp-modes" role="group" aria-label="작업 화면">
               <button
@@ -835,7 +850,7 @@ export function Workbench({
                   showEditor(true);
                 }}
               >
-                {excel ? "셀로 범위 선택" : "쪽 편집"}
+                {excel ? <Table2/> : <PanelsTopLeft/>}{excel ? "셀로 범위 선택" : "쪽 편집"}
               </button>
               {editPages && (
                 <button
@@ -845,21 +860,21 @@ export function Workbench({
                     showEditor(true);
                   }}
                 >
-                  서명·필기
+                  <PenLine/>서명·필기
                 </button>
               )}
               <button
                 aria-pressed={!editPanel}
                 onClick={() => showEditor(false)}
               >
-                출력 미리보기
+                <Eye/>출력 미리보기
               </button>
             </div>
           )}
         </>
       }
       settingsTitle={
-        colors ? "색상 팔레트" : joining ? "이어붙이기 설정" : undefined
+        excel ? "인쇄 설정" : split ? "PDF 저장 설정" : colors ? "색상 팔레트" : joining ? "이어붙이기 설정" : undefined
       }
       output={
         colors ? (
@@ -900,7 +915,7 @@ export function Workbench({
       status={
         (demo ? "예제 · " : "") +
         (pic
-          ? editing
+          ? !editing && view==="결과" && after ? "누르고 있는 동안 원본 보기" : editing
             ? view
             : source?.name || "사진"
           : (split || excel) && editPanel

@@ -19,7 +19,28 @@ export function ReadArea({
 }) {
   const [selecting, select] = useState(false);
   const [draft, set] = useState<Box>();
-  const drag = useRef<{ id: number; from: Point } | null>(null);
+  const drag = useRef<{ id: number; from: Point; previous?: Box } | null>(null);
+  function resize(e: React.PointerEvent<HTMLDivElement>) {
+    if (drag.current?.id !== e.pointerId) return;
+    const a = drag.current.from,
+      b = point(e),
+      w = Math.abs(a.x - b.x),
+      h = Math.abs(a.y - b.y);
+    const old = drag.current.previous;
+    if (old) {
+      set({
+        ...old,
+        x: Math.max(0, Math.min(1 - old.w, old.x + b.x - a.x)),
+        y: Math.max(0, Math.min(1 - old.h, old.y + b.y - a.y)),
+      });
+      return;
+    }
+    set(
+      w > 0.01 && h > 0.01
+        ? { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w, h }
+        : undefined,
+    );
+  }
   const box = selecting ? draft : area;
   return (
     <>
@@ -27,6 +48,9 @@ export function ReadArea({
         {selecting ? (
           <>
             <button onClick={() => select(false)}>취소</button>
+            <button disabled={!draft} onClick={() => set(undefined)}>
+              다시 선택
+            </button>
             <button
               className="ink-primary"
               disabled={!draft}
@@ -80,31 +104,54 @@ export function ReadArea({
                 onPointerDown={(e) => {
                   if (drag.current || e.button !== 0) return;
                   e.currentTarget.setPointerCapture(e.pointerId);
-                  drag.current = { id: e.pointerId, from: point(e) };
-                  set(undefined);
+                  const from = point(e);
+                  if (draft) {
+                    const { width, height } =
+                      e.currentTarget.getBoundingClientRect();
+                    const a = { x: draft.x, y: draft.y },
+                      b = { x: draft.x + draft.w, y: draft.y + draft.h };
+                    const near = (p: Point) =>
+                      Math.hypot(
+                        (from.x - p.x) * width,
+                        (from.y - p.y) * height,
+                      ) < 14;
+                    if (near(a) || near(b)) {
+                      drag.current = { id: e.pointerId, from: near(a) ? b : a };
+                      return;
+                    }
+                  }
+                  const inside =
+                    draft &&
+                    from.x >= draft.x &&
+                    from.x <= draft.x + draft.w &&
+                    from.y >= draft.y &&
+                    from.y <= draft.y + draft.h;
+                  drag.current = {
+                    id: e.pointerId,
+                    from,
+                    previous: inside ? draft : undefined,
+                  };
+                  if (!inside) set(undefined);
                 }}
-                onPointerMove={(e) => {
-                  if (drag.current?.id !== e.pointerId) return;
-                  const a = drag.current.from,
-                    b = point(e),
-                    w = Math.abs(a.x - b.x),
-                    h = Math.abs(a.y - b.y);
-                  set(
-                    w > 0.01 && h > 0.01
-                      ? { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w, h }
-                      : undefined,
-                  );
-                }}
+                onPointerMove={resize}
+                onPointerUp={resize}
+                onPointerCancel={() => set(area)}
                 onLostPointerCapture={() => {
                   drag.current = null;
                 }}
               />
             )}
           </div>
-          {selecting && <small>읽을 부분을 대각선으로 드래그하세요.</small>}
+          {selecting && (
+            <small>
+              {draft
+                ? "안쪽을 끌어 이동하고 모서리로 크기를 조절하세요."
+                : "읽을 부분을 대각선으로 드래그하세요."}
+            </small>
+          )}
         </div>
         <label>
-          추출한 글
+          추출한 글 {text && <small> · {text.split("\n").length}줄</small>}
           <textarea
             id="mp-transcript"
             aria-label="추출한 글"

@@ -5,6 +5,7 @@ import { useDesk, drafts, examples, type Send } from "./drafts";
 import { workSwitch } from "./Desk";
 import { Vision } from "./Vision";
 import type { Parcel } from "./Intake";
+import { QrCode, ScanLine, FileDiff } from "lucide-react";
 import { Scanner } from "./Scanner";
 import { useDefaults, useRemember, useToolTheme } from "./preferences";
 import { Moon, Sun, Monitor } from "lucide-react";
@@ -25,7 +26,8 @@ import { Workspace, PanelSwitch } from "./Workspace";
 import { ResultBar, FileView, NextStep, size as fileSize } from "./ResultBar";
 import { Workbench } from "./Workbench";
 import { encode } from "./convert";
-import { cleanText } from "./pages.mjs";
+import { fileJob } from "./fileJob";
+import { processText, type TextOptions } from "./textProcess";
 import "./tools.css";
 import "./editor.css";
 import "./otherEditors.css";
@@ -33,9 +35,63 @@ import "./toolSystem.css";
 import "./desk.css";
 import "./bench.css";
 import "./window.css";
+import "./actions.css";
 import { useWindowMotion } from "./windowMotion";
 import { WindowList, openWindow, closeWindow, lastRoute } from "./WindowList";
-const collator = new Intl.Collator("ko", { numeric: true });
+type Cleaned = ReturnType<typeof processText>;
+function useTextOutput(options: TextOptions): {
+  result?: Cleaned;
+  error?: string;
+} {
+  const [finished, finish] = useState<{
+    options: TextOptions;
+    result?: Cleaned;
+    error?: string;
+  }>();
+  // Keep short edits synchronous. Never expose a stale download while typing.
+  const large =
+    options.input.length > 32000 ||
+    (options.find &&
+      options.input.length * options.replacement.length > 1_000_000);
+  const immediate = useMemo(
+    () => (large ? undefined : processText(options)),
+    [options, large],
+  );
+  useEffect(() => {
+    if (!large) {
+      finish(undefined);
+      return;
+    }
+    const job = new AbortController();
+    const id = setTimeout(async () => {
+      try {
+        const result = await fileJob<Cleaned>(
+          new Worker(new URL("./text.worker.ts", import.meta.url), {
+            type: "module",
+          }),
+          options,
+          job.signal,
+        );
+        if (!job.signal.aborted) finish({ options, result });
+      } catch (e) {
+        if (!job.signal.aborted)
+          finish({
+            options,
+            error: e instanceof Error ? e.message : "글을 정리할 수 없어요.",
+          });
+      }
+    }, 100);
+    return () => {
+      clearTimeout(id);
+      job.abort();
+    };
+  }, [large, options]);
+  return immediate
+    ? { result: immediate }
+    : finished?.options === options
+      ? finished
+      : {};
+}
 
 function TextTool({
   value,
@@ -46,6 +102,7 @@ function TextTool({
   send: Send;
   continuing: boolean;
 }) {
+  const [diff, compare] = useState(false);
   const intake = useRef(0);
   const [fileError, showError] = useState("");
   async function loadText(files: File[]) {
@@ -99,22 +156,30 @@ function TextTool({
     !input && !find && !replacement,
     { mode: "text", resume: continuing, active: !!input },
   );
-  const cleaned: string = cleanText(input, spaces, unique, {
-    find,
-    replacement,
-    skipBlank,
-  });
-  const output = useMemo(
-    () =>
-      sort
-        ? cleaned
-            .split("\n")
-            .sort((a, b) =>
-              sort === "asc" ? collator.compare(a, b) : collator.compare(b, a),
-            )
-            .join("\n")
-        : cleaned,
-    [cleaned, sort],
+  const options = useMemo(
+    () => ({ input, spaces, unique, find, replacement, skipBlank, sort }),
+    [input, spaces, unique, find, replacement, skipBlank, sort],
+  );
+  const { result, error } = useTextOutput(options);
+  const output = result?.output ?? "";
+  const changes = useMemo(() => {
+    if (!diff || !result) return [];
+    const source = input.split(/\r?\n/),
+      target = output.split("\n");
+    const changed = [];
+    for (
+      let i = 0;
+      i < Math.max(source.length, target.length) && changed.length < 101;
+      i++
+    ) {
+      if (source[i] !== target[i])
+        changed.push({ line: i + 1, old: source[i], next: target[i] });
+    }
+    return changed;
+  }, [diff, input, result, output]);
+  const original = useMemo(
+    () => (input ? [new File([input], "원문.txt")] : []),
+    [input],
   );
   const txt = useMemo(
     () =>
@@ -126,7 +191,7 @@ function TextTool({
       receive={loadText}
       fill={edit}
       edits={edits}
-      sources={input ? [new File([input], "원문.txt")] : []}
+      sources={original}
       results={output ? [txt] : []}
       active={!!input}
       example={() => {
@@ -136,6 +201,7 @@ function TextTool({
       }}
       reset={() => {
         order("");
+        compare(false);
         edit("");
         search("");
         replace("");
@@ -147,7 +213,7 @@ function TextTool({
           <ResultBar
             file={txt}
             text={output}
-            summary={[...output].length + "자 · " + fileSize(txt.size)}
+            summary={result?.after + "자 · " + fileSize(txt.size)}
           >
             <NextStep
               disabled={!output || input === output}
@@ -170,27 +236,64 @@ function TextTool({
           </ResultBar>
         )
       }
-      status="정리 결과"
+      status={diff ? "원문 → 결과 · 줄별 비교" : "정리 결과"}
       input={
         <div onChange={() => say("")}>
           {fileError && <p role="alert">{fileError}</p>}
-          <label className="mp-open-text">
-            TXT 열기
-            <input
-              type="file"
-              accept=".txt"
-              onChange={(e) => {
-                if (e.target.files?.length)
-                  void loadText(Array.from(e.target.files));
-                e.target.value = "";
-              }}
-            />
-          </label>
+          <div className="text-heading">
+            <strong>원문</strong>
+            <label className="mp-open-text">
+              TXT 열기
+              <input
+                type="file"
+                accept=".txt"
+                onChange={(e) => {
+                  if (e.target.files?.length)
+                    void loadText(Array.from(e.target.files));
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            {input && (
+              <button
+                className="compare-text"
+                aria-pressed={diff}
+                onClick={() => compare(!diff)}
+              >
+                <FileDiff size={16} />
+                {diff ? "결과 보기" : "변경 비교"}
+              </button>
+            )}
+          </div>
           <textarea
             aria-label="원문"
             spellCheck={false}
             placeholder="정리할 텍스트를 붙여넣으세요"
             value={input}
+            onPaste={(e) => {
+              const raw = e.clipboardData.getData("text/plain");
+              if (raw.length < 32000) return;
+              // Insert large multiline pastes once instead of editing line by line.
+              e.preventDefault();
+              const field = e.currentTarget;
+              const chunk = raw.replace(/\r\n?/g, "\n");
+              const start = field.selectionStart;
+              const end = field.selectionEnd;
+              intake.current++;
+              showError("");
+              say("");
+              edit(input.slice(0, start) + chunk + input.slice(end));
+              const caret = start + chunk.length;
+              requestAnimationFrame(() => {
+                if (
+                  field === document.activeElement &&
+                  field.value.length ===
+                    input.length + chunk.length - (end - start)
+                ) {
+                  field.setSelectionRange(caret, caret);
+                }
+              });
+            }}
             onChange={(e) => {
               intake.current++;
               showError("");
@@ -230,17 +333,54 @@ function TextTool({
         input ? (
           <>
             {" "}
-            <textarea
-              aria-label="정리 결과"
-              spellCheck={false}
-              readOnly
-              value={output}
-              placeholder="정리한 글이 여기에 보여요"
-            />
-            <p role="status">
-              원문 {[...input].length}자 → {[...output].length}자 · 공백 제외{" "}
-              {[...output.replace(/\s/g, "")].length}자　{notice}
-            </p>
+            {diff && result ? (
+              <div
+                className="line-diff"
+                aria-label="줄별 변경 내용"
+                role="region"
+                tabIndex={0}
+              >
+                {changes.length === 0 && <p>원문과 같아요.</p>}
+                {changes.slice(0, 100).map((change) => (
+                  <div key={change.line}>
+                    <b>{change.line}행</b>
+                    <del>
+                      {change.old === undefined ? "—" : change.old || "빈 줄"}
+                    </del>
+                    <ins>
+                      {change.next === undefined ? "—" : change.next || "빈 줄"}
+                    </ins>
+                  </div>
+                ))}
+                {changes.length > 100 && (
+                  <small>처음 100개 변경만 표시해요.</small>
+                )}
+              </div>
+            ) : (
+              <textarea
+                aria-label="정리 결과"
+                spellCheck={false}
+                readOnly
+                value={output}
+                placeholder="정리한 글이 여기에 보여요"
+              />
+            )}
+            {error ? (
+              <p role="alert">{error}</p>
+            ) : (
+              <p role="status">
+                {result
+                  ? "원문 " +
+                    result.before +
+                    "자 → " +
+                    result.after +
+                    "자 · 공백 제외 " +
+                    result.compact +
+                    "자　" +
+                    notice
+                  : "글을 정리하고 있어요…"}
+              </p>
+            )}
           </>
         ) : null
       }
@@ -271,9 +411,7 @@ function TextTool({
               />
             </label>
           </div>
-          {find && (
-            <small>일치하는 부분 {input.split(find).length - 1}곳</small>
-          )}
+          {find && result && <small>일치하는 부분 {result.matches}곳</small>}
         </details>
       </div>{" "}
       <label>
@@ -303,6 +441,7 @@ function QR({
   initial?: Parcel;
   send: Send;
 }) {
+  const [reading, setReading] = useState(!!initial?.files.length);
   const prefs = useDefaults("qr");
   const [pixels, size] = useState(Number(prefs.pixels ?? 1024)),
     [level, correct] = useState<"L" | "M" | "Q" | "H">(
@@ -335,6 +474,7 @@ function QR({
       try {
         const canvas = document.createElement("canvas");
         const qr = await import("qrcode");
+        if (!current) return;
         const options = {
           width: pixels,
           margin: 4,
@@ -342,8 +482,11 @@ function QR({
           errorCorrectionLevel: level,
         };
         await qr.toCanvas(canvas, text, options);
-        const blob = await encode(canvas, "image/png");
-        const svg = await qr.toString(text, { ...options, type: "svg" });
+        if (!current) return;
+        const [blob, svg] = await Promise.all([
+          encode(canvas, "image/png"),
+          qr.toString(text, { ...options, type: "svg" }),
+        ]);
         if (current) {
           save(new File([blob], "QR 코드.png", { type: blob.type }));
           setVector(new File([svg], "QR 코드.svg", { type: "image/svg+xml" }));
@@ -351,7 +494,7 @@ function QR({
       } catch {
         if (current) warn("내용을 줄여 주세요.");
       }
-    }, 200);
+    }, 110);
     return () => {
       current = false;
       clearTimeout(id);
@@ -364,7 +507,10 @@ function QR({
       sources={text ? [new File([text], "내용.txt")] : []}
       results={output && vector ? [output, vector] : []}
       active={!!text}
-      example={() => edit(new URL(import.meta.env.BASE_URL, location.origin).href)}
+      example={() => {
+        setReading(false);
+        edit(new URL(import.meta.env.BASE_URL, location.origin).href);
+      }}
       reset={() => {
         save(undefined);
         setVector(undefined);
@@ -393,34 +539,60 @@ function QR({
         </>
       }
       toolbar={
-        <div className="mp-inks" role="group" aria-label="QR 색상">
-          <strong>코드 색상</strong>
-          {[
-            ["검정", "#000000"],
-            ["남색", "#173654"],
-            ["청록", "#125658"],
-            ["자주", "#653553"],
-          ].map(([name, hex]) => (
-            <button
-              key={hex}
-              aria-label={name}
-              title={name}
-              aria-pressed={ink === hex}
-              onClick={() => color(hex)}
-            >
-              <span style={{ background: hex }}>{ink === hex ? "✓" : ""}</span>
-            </button>
-          ))}
+        <div hidden={reading && !text}>
+          <div className="mp-inks" role="group" aria-label="QR 색상">
+            <strong>코드 색상</strong>
+            {[
+              ["검정", "#000000"],
+              ["남색", "#173654"],
+              ["청록", "#125658"],
+              ["자주", "#653553"],
+            ].map(([name, hex]) => (
+              <button
+                key={hex}
+                aria-label={name}
+                title={name}
+                aria-pressed={ink === hex}
+                onClick={() => color(hex)}
+              >
+                <span style={{ background: hex }}>
+                  {ink === hex ? "✓" : ""}
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
       }
       status={"QR 코드 · " + pixels + " px"}
       input={
         <>
-          <Scanner initial={initial?.files[0]} read={edit} />
+          <div className="mp-modes" role="group" aria-label="QR 작업">
+            <button aria-pressed={!reading} onClick={() => setReading(false)}>
+              <QrCode />
+              QR 만들기
+            </button>
+            <button aria-pressed={reading} onClick={() => setReading(true)}>
+              <ScanLine />
+              QR 읽기
+            </button>
+          </div>
+          <div hidden={!reading}>
+            <Scanner
+              initial={initial?.files[0]}
+              active={reading}
+              open={() => setReading(true)}
+              read={edit}
+              value={text}
+            />
+          </div>
           <textarea
             aria-label="QR 코드 내용"
             spellCheck={false}
-            placeholder="링크나 문장을 입력하세요"
+            placeholder={
+              reading
+                ? "읽은 내용을 여기서 확인하고 수정하세요"
+                : "링크나 문장을 입력하세요"
+            }
             value={text}
             onChange={(e) => edit(e.target.value)}
           />
