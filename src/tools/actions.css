@@ -493,22 +493,14 @@
   background: var(--mat);
   color: var(--ink);
 }
-/* QR: 와이파이 입력 (qr-code-generator.com·QRCode Monkey의 WiFi 유형과 같은 형식) */
+/* QR: qr-code-generator.com·QRCode Monkey처럼 위에서 종류를 고르고 입력하면 바로 바뀜 */
+.mp-tools .qr-kind {
+  margin: 8px 0;
+}
 .mp-tools .qr-wifi {
-  margin-top: 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  padding: 0 12px;
-}
-.mp-tools .qr-wifi summary {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  font-weight: 600;
-  cursor: pointer;
-}
-.mp-tools .qr-wifi[open] {
-  padding-bottom: 12px;
+  padding: 12px;
 }
 .mp-tools .qr-wifi .mp-options {
   display: grid;
@@ -518,19 +510,61 @@
   display: grid;
   gap: 4px;
 }
-.mp-tools .qr-wifi > button {
-  margin-top: 12px;
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: 999px;
-  background: var(--action);
-  color: white;
-}
-.mp-tools .qr-wifi > button:disabled {
-  opacity: 0.5;
-}
 .mp-tools .qr-wifi small {
   display: block;
   margin-top: 8px;
   color: var(--muted);
+}
+/* 압축 결과: TinyPNG·Squoosh처럼 줄어든 비율을 바로 보여 준다 */
+.mp-tools .mp-saved {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--action);
+  color: white;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 20px;
+}
+/* 배경 제거: remove.bg처럼 배경 고르기를 사진 바로 위에 */
+.mp-tools .cutout-bg {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.mp-tools .cutout-bg > strong {
+  font-size: 13px;
+  flex: none;
+}
+.mp-tools .cutout-bg .color-row {
+  margin: 0;
+}
+/* 텍스트 정리: 사람인·잡코리아 글자수 세기처럼 숫자를 칸으로 크게 */
+.mp-tools .text-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0 4px;
+}
+.mp-tools .text-stats > div {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+.mp-tools .text-stats dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.mp-tools .text-stats dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 480px) {
+  .mp-tools .text-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

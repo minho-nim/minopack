@@ -563,6 +563,11 @@ export function Workbench({
                   : files.length) + "개 · "}
               {size(files.reduce((n, f) => n + f.size, 0))} →{" "}
               {size(result.download.size)}
+              {pic && !asPdf && (() => {
+                const before = files.reduce((n, f) => n + f.size, 0),
+                  saved = Math.round((1 - result.download.size / before) * 100);
+                return saved > 0 ? <b className="mp-saved">{saved}% 줄었어요</b> : null;
+              })()}
             </>
           }
         >
@@ -731,7 +736,7 @@ export function Workbench({
               {after ? (
                 <>
                   <FileView file={after} />
-                  <figcaption>변환 후 · {size(after.size)}<span className="mp-was"> (원본 {size(source.size)})</span></figcaption>
+                  <figcaption>변환 후 · {size(after.size)}{after.size < source.size && <b className="mp-saved">−{Math.round((1 - after.size / source.size) * 100)}%</b>}<span className="mp-was"> (원본 {size(source.size)})</span></figcaption>
                 </>
               ) : (
                 <figcaption>

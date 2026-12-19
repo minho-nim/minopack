@@ -370,22 +370,28 @@ function TextTool({
             {error ? (
               <p role="alert">{error}</p>
             ) : (
-              <p role="status">
-                {result
-                  ? "원문 " +
-                    result.before +
-                    "자 → " +
-                    result.after +
-                    "자 · 공백 제외 " +
-                    result.compact +
-                    "자 · " +
-                    counts.euckr.toLocaleString("ko") +
-                    "바이트(한글 2) · 단어 " +
-                    counts.words.toLocaleString("ko") +
-                    "개　" +
-                    notice
-                  : "글을 정리하고 있어요…"}
-              </p>
+              <>
+                {result && (
+                  <dl className="text-stats" aria-label="글자 수">
+                    {[
+                      ["공백 포함", counts.chars.toLocaleString("ko") + "자"],
+                      ["공백 제외", counts.compact.toLocaleString("ko") + "자"],
+                      ["바이트", counts.euckr.toLocaleString("ko")],
+                      ["단어", counts.words.toLocaleString("ko") + "개"],
+                    ].map(([label, value]) => (
+                      <div key={label}>
+                        <dt>{label}</dt>
+                        <dd>{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                <p role="status">
+                  {result
+                    ? "원문 " + result.before + "자 → 정리 후 " + result.after + "자 · 바이트는 한글 2바이트 기준　" + notice
+                    : "글을 정리하고 있어요…"}
+                </p>
+              </>
             )}
           </>
         ) : null
@@ -448,6 +454,7 @@ function QR({
   send: Send;
 }) {
   const [reading, setReading] = useState(!!initial?.files.length);
+  const [kind, setKind] = useState<"text" | "wifi">("text");
   const prefs = useDefaults("qr");
   const [pixels, size] = useState(Number(prefs.pixels ?? 1024)),
     [level, correct] = useState<"L" | "M" | "Q" | "H">(
@@ -591,6 +598,19 @@ function QR({
               value={text}
             />
           </div>
+          {!reading && (
+            <div className="mp-modes qr-kind" role="group" aria-label="QR 종류">
+              <button aria-pressed={kind === "text"} onClick={() => setKind("text")}>
+                링크·글자
+              </button>
+              <button aria-pressed={kind === "wifi"} onClick={() => setKind("wifi")}>
+                와이파이
+              </button>
+            </div>
+          )}
+          {!reading && kind === "wifi" ? (
+            <WifiFields fill={edit} />
+          ) : (
           <textarea
             aria-label="QR 코드 내용"
             spellCheck={false}
@@ -602,7 +622,7 @@ function QR({
             value={text}
             onChange={(e) => edit(e.target.value)}
           />
-          {!reading && <WifiFields fill={edit} />}
+          )}
         </>
       }
       preview={
@@ -650,17 +670,24 @@ function WifiFields({ fill }: { fill: (value: string) => void }) {
     [security, setSecurity] = useState("WPA"),
     [hidden, hide] = useState(false);
   const value = wifiText({ name, password, security, hidden });
+  // QRCode Monkey처럼 입력하는 대로 코드가 바로 바뀐다.
+  const typed = useRef(false);
+  useEffect(() => {
+    if (value) typed.current = true;
+    if (typed.current) fill(value);
+  }, [value]);
   return (
-    <details className="mp-extra qr-wifi">
-      <summary>와이파이 QR 만들기</summary>
+    <div className="qr-wifi">
       <div className="mp-options">
         <label>
           와이파이 이름
-          <input value={name} autoComplete="off" onChange={(e) => setName(e.target.value)} />
+          <input value={name} autoComplete="off" placeholder="예: 우리집_5G"
+            onChange={(e) => setName(e.target.value)} />
         </label>
         <label>
           비밀번호
           <input value={password} autoComplete="off" spellCheck={false}
+            disabled={security === "nopass"}
             onChange={(e) => setPassword(e.target.value)} />
         </label>
         <label>
@@ -676,11 +703,8 @@ function WifiFields({ fill }: { fill: (value: string) => void }) {
           숨긴 와이파이
         </label>
       </div>
-      <button type="button" disabled={!value} onClick={() => fill(value)}>
-        QR 내용에 넣기
-      </button>
       <small>휴대폰 카메라로 찍으면 바로 연결할 수 있어요. 입력한 내용은 이 기기 밖으로 나가지 않아요.</small>
-    </details>
+    </div>
   );
 }
 export default function Tools({
