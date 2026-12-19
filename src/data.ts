@@ -11,7 +11,9 @@ export const apps:AppInfo[]=[
 {id:'minfolder',name:'MinFolder',short:'파일 정리',category:'도구',description:'가로 폴더 지도에서 필요한 가지를 펼쳐 보고, 파일명 추천과 드래그로 파일을 정리해요.',uses:['폴더 구조를 한눈에 살펴볼 때','파일 이름과 위치를 정리할 때'],icon:'minfolder.png',color:'#966515',tint:'#fff7df',url:'https://minho-nim.github.io/MinLab/apps/minfolder/'},
 {id:'minova',name:'MINOVA',short:'스토리 카드 게임',category:'게임',description:'AI 행정 시스템의 정책을 검토하고, 시민의 권리와 공정성, 안전 사이에서 선택하는 스토리 게임이에요.',uses:['선택에 따라 이어지는 이야기를 즐길 때','정책과 공정성에 관한 질문을 만날 때'],icon:'minova.png',color:'#7660a6',tint:'#f2edfa',url:'https://minho-nim.github.io/MINOVA/'},
 {id:'minsnakey',name:'MinSnakey',short:'손그림 경주',category:'게임',description:'직접 그린 뱀으로 여러 코스를 달리고, 친구의 기록에 도전하는 손그림 경주 게임이에요.',uses:['내가 그린 뱀으로 경주하고 싶을 때','친구 기록에 도전하고 싶을 때'],icon:'minsnakey.png',color:'#b24b68',tint:'#fff0f4',url:'https://minho-nim.github.io/MinSnakey/'},
-{id:'minoom',name:'minoom',short:'3D 공간 꾸미기',category:'게임',description:'두 개의 방을 둘러보고, 가구를 배치하며 함께 사는 공간을 꾸미는 3D 온라인 하우스예요.',uses:['가구를 배치해 내 공간을 꾸밀 때','함께 사는 온라인 공간을 둘러볼 때'],symbol:'word',color:'#397c79',tint:'#eaf5f3',url:'https://minho-nim.github.io/minoom/'},...toolEditors.filter(a=>catalogTool(a)===a&&a.symbol!=="csv"&&a.symbol!=="json")];
+{id:'minoom',name:'minoom',short:'3D 공간 꾸미기',category:'게임',description:'두 개의 방을 둘러보고, 가구를 배치하며 함께 사는 공간을 꾸미는 3D 온라인 하우스예요.',uses:['가구를 배치해 내 공간을 꾸밀 때','함께 사는 온라인 공간을 둘러볼 때'],symbol:'word',color:'#397c79',tint:'#eaf5f3',url:'https://minho-nim.github.io/minoom/'},
+{id:'miniglass',name:'MINIGLASS',short:'시험실 관찰 게임',category:'게임',description:'조용한 시험실에서 수험생 28명을 살피고, 직접 확인한 근거로 판단하는 1인칭 감독 게임이에요. PC 브라우저에 맞춰져 있어요.',uses:['관찰과 추리로 푸는 게임을 하고 싶을 때','PC에서 한 판 집중해서 즐길 때'],symbol:'word',color:'#23889a',tint:'#e8f4f6',url:'https://minho-nim.github.io/MINIGLASS/'},
+{id:'b2048',name:'2048 당구',short:'숫자 공 퍼즐',category:'게임',description:'당구처럼 공을 쳐서 같은 숫자 공을 합치는 2048 퍼즐이에요. 기록은 이 브라우저에 저장돼요.',uses:['짧게 머리를 식히고 싶을 때','숫자를 합쳐 높은 점수에 도전할 때'],icon:'b2048.png',color:'#2c6bc4',tint:'#eaf1fb',url:'https://minho-nim.github.io/2048-puzzle-billiards/'},...toolEditors.filter(a=>catalogTool(a)===a&&a.symbol!=="csv"&&a.symbol!=="json")];
 
 function utilities():AppInfo[]{
   return [

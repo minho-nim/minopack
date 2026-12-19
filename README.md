@@ -7,7 +7,7 @@
 <p align="center"><b>한강이 보이는 작업실에서, 내 앱을 한 번에 연다.</b><br>흩어진 개인 앱과 게임을 모아 여는 런처 + 브라우저 안에서 끝나는 간편 도구</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/버전-0.9.13-2f6f8f?style=flat-square" alt="버전 0.9.13">
+  <img src="https://img.shields.io/badge/버전-0.9.14-2f6f8f?style=flat-square" alt="버전 0.9.14">
   <img src="https://img.shields.io/badge/로그인-없음-3b5a4a?style=flat-square" alt="로그인 없음">
   <img src="https://img.shields.io/badge/파일-서버로_안_보냄-41aeb8?style=flat-square" alt="파일을 서버로 보내지 않음">
   <img src="https://img.shields.io/badge/PWA-설치·오프라인-ff9997?style=flat-square" alt="PWA 설치와 오프라인 앱 셸">
@@ -54,6 +54,8 @@
 | <img src="public/icons/minova.png" width="32" alt=""> | [MINOVA](https://github.com/minho-nim/MINOVA) | 게임 | AI 행정 시스템의 정책을 검토하며 선택하는 스토리 카드 게임 |
 | <img src="public/icons/minsnakey.png" width="32" alt=""> | [MinSnakey](https://github.com/minho-nim/MinSnakey) | 게임 | 직접 그린 뱀으로 코스를 달리고 친구 기록에 도전하는 경주 게임 |
 | | [minoom](https://github.com/minho-nim/minoom) | 게임 | 두 방을 둘러보며 가구를 배치하는 3D 온라인 하우스 |
+| | [MINIGLASS](https://github.com/minho-nim/MINIGLASS) | 게임 | 시험실 수험생을 살피고 확인한 근거로 판단하는 1인칭 감독 게임(PC) |
+| <img src="public/icons/b2048.png" width="32" alt=""> | [2048 당구](https://github.com/minho-nim/2048-puzzle-billiards) | 게임 | 당구처럼 공을 쳐서 같은 숫자 공을 합치는 2048 퍼즐 |
 
 미노피아와 미니허브(미니어리·미니로그·미모티콘)는 일부러 넣지 않았습니다. 미니허브는 기록과 작업을 잇는 곳이고, 미노팩은 따로 떨어진 앱을 빠르게 여는 곳입니다.
 

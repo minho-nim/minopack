@@ -171,19 +171,19 @@
 .mp-tools .mp-settings .mp-file small {
   display: none;
 }
-.mp-tools .mp-settings .mp-file button {
+.mp-tools :is(.mp-settings, .mp-source) .mp-file button {
   flex-shrink: 0;
 }
-.mp-tools .mp-settings .mp-file > span:not(.mp-grip) {
+.mp-tools :is(.mp-settings, .mp-source) .mp-file > span:not(.mp-grip) {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.mp-tools .mp-settings .mp-range {
+.mp-tools :is(.mp-settings, .mp-source) .mp-range {
   color: var(--ink);
 }
-.mp-tools .mp-settings .mp-filelist .mp-range input {
+.mp-tools :is(.mp-settings, .mp-source) .mp-filelist .mp-range input {
   min-width: 0;
 }
 .mp-tools .mp-file .mp-turn span {

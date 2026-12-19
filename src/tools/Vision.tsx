@@ -217,6 +217,7 @@ export function Vision({ mode, initial, continuing, send }: Props) {
       active={!!file}
       fileTitle="사진 열기"
       settingsLater
+      phoneSheet
       settingsTitle={ocr ? "글자 인식" : "배경과 가장자리"}
       example={async () => open(await sample(ocr), true)}
       reset={() => open()}
@@ -268,6 +269,46 @@ export function Vision({ mode, initial, continuing, send }: Props) {
               <button aria-pressed={!original} onClick={() => compare(false)}>
                 배경 제거
               </button>
+            </div>
+          )}
+          {file && !ocr && mask && (
+            <div className="cutout-bg" role="group" aria-label="배경">
+              <strong>배경</strong>
+          <div className="color-row">
+            {[
+              ["투명", ""],
+              ["흰색", "#ffffff"],
+              ["검정", "#172630"],
+              ["하늘색", "#bcdff5"],
+            ].map(([name, value]) => (
+              <button
+                key={name}
+                disabled={!mask}
+                aria-label={name + " 배경"}
+                title={name}
+                aria-pressed={bg === value}
+                onClick={() => {
+                  background(value);
+                  compare(false);
+                }}
+              >
+                <span
+                  className="checker"
+                  style={value ? { background: value } : {}}
+                />
+              </button>
+            ))}
+            <input
+              aria-label="직접 고른 배경색"
+              disabled={!mask}
+              type="color"
+              value={bg || "#ffffff"}
+              onChange={(e) => {
+                background(e.target.value);
+                compare(false);
+              }}
+            />
+          </div>
             </div>
           )}
         </>
@@ -372,42 +413,6 @@ export function Vision({ mode, initial, continuing, send }: Props) {
         </>
       ) : (
         <>
-          <strong>배경색</strong>
-          <div className="color-row">
-            {[
-              ["투명", ""],
-              ["흰색", "#ffffff"],
-              ["검정", "#172630"],
-              ["하늘색", "#bcdff5"],
-            ].map(([name, value]) => (
-              <button
-                key={name}
-                disabled={!mask}
-                aria-label={name + " 배경"}
-                title={name}
-                aria-pressed={bg === value}
-                onClick={() => {
-                  background(value);
-                  compare(false);
-                }}
-              >
-                <span
-                  className="checker"
-                  style={value ? { background: value } : {}}
-                />
-              </button>
-            ))}
-            <input
-              aria-label="직접 고른 배경색"
-              disabled={!mask}
-              type="color"
-              value={bg || "#ffffff"}
-              onChange={(e) => {
-                background(e.target.value);
-                compare(false);
-              }}
-            />
-          </div>
           <label>
             <input
               type="checkbox"

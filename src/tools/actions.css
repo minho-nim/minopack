@@ -455,3 +455,116 @@
     padding: 0 2px;
   }
 }
+
+/* 폰: 설정은 작업 영역 밑에 길게 두지 않고 하단 '설정'으로 여는 시트에만 둔다 */
+@media (max-width: 760px) {
+  .mp-tools .mp-work[data-phone-sheet="true"][data-active="true"] .mp-settings:not([popover]) {
+    display: none;
+  }
+}
+.mp-tools .mp-compare figcaption .mp-was {
+  color: var(--muted, inherit);
+  opacity: 0.8;
+}
+.mp-tools .mp-source > .mp-filelist {
+  margin-bottom: 12px;
+  max-height: min(40vh, 360px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+/* 도구 홈: 눈 아이콘 대신 '예시' 글자 버튼 */
+.mp-tools .mp-row button.mp-example {
+  width: auto;
+  padding: 0 4px;
+}
+.mp-tools .mp-row button.mp-example span {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--muted);
+}
+.mp-tools .mp-row button.mp-example:hover {
+  background: none;
+}
+.mp-tools .mp-row button.mp-example:hover span {
+  background: var(--mat);
+  color: var(--ink);
+}
+/* QR: qr-code-generator.com·QRCode Monkey처럼 위에서 종류를 고르고 입력하면 바로 바뀜 */
+.mp-tools .qr-kind {
+  margin: 8px 0;
+}
+.mp-tools .qr-wifi {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+}
+.mp-tools .qr-wifi .mp-options {
+  display: grid;
+  gap: 8px;
+}
+.mp-tools .qr-wifi .mp-options label:not(.mp-check) {
+  display: grid;
+  gap: 4px;
+}
+.mp-tools .qr-wifi small {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted);
+}
+/* 압축 결과: TinyPNG·Squoosh처럼 줄어든 비율을 바로 보여 준다 */
+.mp-tools .mp-saved {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--action);
+  color: white;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 20px;
+}
+/* 배경 제거: remove.bg처럼 배경 고르기를 사진 바로 위에 */
+.mp-tools .cutout-bg {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.mp-tools .cutout-bg > strong {
+  font-size: 13px;
+  flex: none;
+}
+.mp-tools .cutout-bg .color-row {
+  margin: 0;
+}
+/* 텍스트 정리: 사람인·잡코리아 글자수 세기처럼 숫자를 칸으로 크게 */
+.mp-tools .text-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0 4px;
+}
+.mp-tools .text-stats > div {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+.mp-tools .text-stats dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.mp-tools .text-stats dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 480px) {
+  .mp-tools .text-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

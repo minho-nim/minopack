@@ -119,6 +119,8 @@ type Props = {
   children: ReactNode;
   list?: ReactNode;
   listInSettings?: boolean;
+  listFirst?: boolean;
+  phoneSheet?: boolean;
   example: () => Promise<void> | void;
   reset: () => void;
   active: boolean;
@@ -144,6 +146,8 @@ export function Workspace({
   children,
   list,
   listInSettings,
+  listFirst,
+  phoneSheet,
   example,
   reset,
   active,
@@ -292,6 +296,7 @@ export function Workspace({
       className="mp-work"
       data-file={!!fileTitle}
       data-settings-later={!!settingsLater}
+      data-phone-sheet={!!phoneSheet}
       data-active={active}
     >
       {!pendingEdit && (
@@ -355,6 +360,7 @@ export function Workspace({
           <fieldset disabled={loading}>{input}</fieldset>
         )}
         {toolbar}
+        {listFirst && list}
         {preview && (
           <div className="mp-preview">
             <div className="mp-bar">
@@ -392,7 +398,7 @@ export function Workspace({
         <exportSlot.Provider value={{ slot: destination, name, rename }}>
           {output}
         </exportSlot.Provider>
-        {!listInSettings && list}
+        {!listInSettings && !listFirst && list}
         <dialog
           className="mp-expanded"
           ref={dialog}
