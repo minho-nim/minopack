@@ -122,12 +122,13 @@ function AppIcon({ app, large = false }: { app: AppInfo; large?: boolean }) {
         </span>
       ) : (
         <span className="word-symbol">
-          {app.id === "nutrifit" ? "Nutri\nFit" : "min\noom"}
+          {wordTiles[app.id] ?? app.name}
         </span>
       )}
     </span>
   );
 }
+const wordTiles:Record<string,string>={nutrifit:"Nutri\nFit",minoom:"min\noom",miniglass:"MINI\nGLASS"};
 function UpdateNotice({worker}:{worker:ServiceWorker}) {
   return <div className="alert" role="status">
     <span>새 버전이 준비됐어요.</span>

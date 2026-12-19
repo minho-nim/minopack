@@ -17,7 +17,9 @@ const keywords = new Map([
   ["minfolder","민폴더 미노폴더 파일명 디렉터리 폴더 지도"],
   ["minova","미노바 딜레마 윤리 스토리"],
   ["minsnakey","민스네이키 미니스네이키 레이싱 뱀 그리기"],
-  ["minoom","미눔 미룸 인테리어 집 꾸미기 방 꾸미기"]
+  ["minoom","미눔 미룸 인테리어 집 꾸미기 방 꾸미기"],
+  ["miniglass","미니글래스 AI 안경 잡기 시험 감독 관찰 추리"],
+  ["b2048","2048 당구 퍼즐 빌리어드 숫자 공"]
 ]);
 
 // These describe the next step, never the user's activity inside an app.

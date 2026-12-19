@@ -656,7 +656,7 @@ export function Workbench({
       <>
         {!editing && (
           <div role="group" aria-label="사진 비교 방식" className="mp-switch">
-            {["원본", "결과", "나란히", "비교"].map((choice) => (
+            {["결과", "비교"].map((choice) => (
               <button
                 key={choice}
                 aria-pressed={view === choice}
@@ -731,7 +731,7 @@ export function Workbench({
               {after ? (
                 <>
                   <FileView file={after} />
-                  <figcaption>변환 후 · {size(after.size)}</figcaption>
+                  <figcaption>변환 후 · {size(after.size)}<span className="mp-was"> (원본 {size(source.size)})</span></figcaption>
                 </>
               ) : (
                 <figcaption>
@@ -1039,7 +1039,9 @@ export function Workbench({
         </>
       }
       preview={preview}
-      listInSettings={multi && !pic && !!files.length}
+      listInSettings={multi && !pic && files.length === 1}
+      listFirst={multi && !pic && files.length > 1}
+      phoneSheet
       list={
         <div className="mp-filelist">
           {mode === "photos" &&
@@ -1127,11 +1129,7 @@ export function Workbench({
                     className="mp-name"
                     aria-pressed={i === index}
                     onClick={() => {
-                      changeView(
-                        files.length > 1 && result?.bySource?.[i]
-                          ? "나란히"
-                          : "결과",
-                      );
+                      changeView("결과");
                       focus(i);
                     }}
                   >

@@ -28,6 +28,7 @@ import { Workbench } from "./Workbench";
 import { encode } from "./convert";
 import { fileJob } from "./fileJob";
 import { processText, type TextOptions } from "./textProcess";
+import { countText, wifiText } from "./textCount.mjs";
 import "./tools.css";
 import "./editor.css";
 import "./otherEditors.css";
@@ -181,6 +182,7 @@ function TextTool({
     () => (input ? [new File([input], "원문.txt")] : []),
     [input],
   );
+  const counts = useMemo(() => countText(output), [output]);
   const txt = useMemo(
     () =>
       new File([output], "정리한 글.txt", { type: "text/plain;charset=utf-8" }),
@@ -376,7 +378,11 @@ function TextTool({
                     result.after +
                     "자 · 공백 제외 " +
                     result.compact +
-                    "자　" +
+                    "자 · " +
+                    counts.euckr.toLocaleString("ko") +
+                    "바이트(한글 2) · 단어 " +
+                    counts.words.toLocaleString("ko") +
+                    "개　" +
                     notice
                   : "글을 정리하고 있어요…"}
               </p>
@@ -596,6 +602,7 @@ function QR({
             value={text}
             onChange={(e) => edit(e.target.value)}
           />
+          {!reading && <WifiFields fill={edit} />}
         </>
       }
       preview={
@@ -635,6 +642,45 @@ function QR({
       </details>
       <small>화면용은 PNG, 크게 인쇄할 때는 SVG를 추천해요.</small>
     </Workspace>
+  );
+}
+function WifiFields({ fill }: { fill: (value: string) => void }) {
+  const [name, setName] = useState(""),
+    [password, setPassword] = useState(""),
+    [security, setSecurity] = useState("WPA"),
+    [hidden, hide] = useState(false);
+  const value = wifiText({ name, password, security, hidden });
+  return (
+    <details className="mp-extra qr-wifi">
+      <summary>와이파이 QR 만들기</summary>
+      <div className="mp-options">
+        <label>
+          와이파이 이름
+          <input value={name} autoComplete="off" onChange={(e) => setName(e.target.value)} />
+        </label>
+        <label>
+          비밀번호
+          <input value={password} autoComplete="off" spellCheck={false}
+            onChange={(e) => setPassword(e.target.value)} />
+        </label>
+        <label>
+          보안 방식
+          <select value={security} onChange={(e) => setSecurity(e.target.value)}>
+            <option value="WPA">WPA·WPA2·WPA3 (보통)</option>
+            <option value="WEP">WEP</option>
+            <option value="nopass">비밀번호 없음</option>
+          </select>
+        </label>
+        <label className="mp-check">
+          <input type="checkbox" checked={hidden} onChange={(e) => hide(e.target.checked)} />
+          숨긴 와이파이
+        </label>
+      </div>
+      <button type="button" disabled={!value} onClick={() => fill(value)}>
+        QR 내용에 넣기
+      </button>
+      <small>휴대폰 카메라로 찍으면 바로 연결할 수 있어요. 입력한 내용은 이 기기 밖으로 나가지 않아요.</small>
+    </details>
   );
 }
 export default function Tools({

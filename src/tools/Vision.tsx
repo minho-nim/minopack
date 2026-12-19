@@ -217,6 +217,7 @@ export function Vision({ mode, initial, continuing, send }: Props) {
       active={!!file}
       fileTitle="사진 열기"
       settingsLater
+      phoneSheet
       settingsTitle={ocr ? "글자 인식" : "배경과 가장자리"}
       example={async () => open(await sample(ocr), true)}
       reset={() => open()}

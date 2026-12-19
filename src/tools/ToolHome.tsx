@@ -2,7 +2,7 @@ import { Cabinet } from "./Archive";
 import { shortcuts } from "./shortcuts";
 import { drafts, forget, useDesk } from "./drafts";
 import { useState, useRef, useEffect } from "react";
-import { Plus, Eye, Search, X, Star, History } from "lucide-react";
+import { Plus, Search, X, Star, History } from "lucide-react";
 import { apps } from "../data";
 import { matchesApp } from "../appSearch.mjs";
 import { ActionIcon, ToolIcon, toolsByMode } from "./ToolIcon";
@@ -225,14 +225,15 @@ export function ToolHome({
                       </a>
                       <ToolPin app={a} getKit={getKit} pin={pin} />
                       <button
-                        title="작업 화면 미리보기"
-                        aria-label={a.name + " 미리보기"}
+                        className="mp-example"
+                        title="작업 화면 예시 보기"
+                        aria-label={a.name + " 예시 화면 보기"}
                         onClick={() => {
                           show(a);
                           dialog.current?.showModal();
                         }}
                       >
-                        <Eye size={17} />
+                        <span>예시</span>
                       </button>
                     </div>
                   ))}

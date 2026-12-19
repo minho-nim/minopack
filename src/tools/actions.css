@@ -455,3 +455,82 @@
     padding: 0 2px;
   }
 }
+
+/* 폰: 설정은 작업 영역 밑에 길게 두지 않고 하단 '설정'으로 여는 시트에만 둔다 */
+@media (max-width: 760px) {
+  .mp-tools .mp-work[data-phone-sheet="true"][data-active="true"] .mp-settings:not([popover]) {
+    display: none;
+  }
+}
+.mp-tools .mp-compare figcaption .mp-was {
+  color: var(--muted, inherit);
+  opacity: 0.8;
+}
+.mp-tools .mp-source > .mp-filelist {
+  margin-bottom: 12px;
+  max-height: min(40vh, 360px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+/* 도구 홈: 눈 아이콘 대신 '예시' 글자 버튼 */
+.mp-tools .mp-row button.mp-example {
+  width: auto;
+  padding: 0 4px;
+}
+.mp-tools .mp-row button.mp-example span {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--muted);
+}
+.mp-tools .mp-row button.mp-example:hover {
+  background: none;
+}
+.mp-tools .mp-row button.mp-example:hover span {
+  background: var(--mat);
+  color: var(--ink);
+}
+/* QR: 와이파이 입력 (qr-code-generator.com·QRCode Monkey의 WiFi 유형과 같은 형식) */
+.mp-tools .qr-wifi {
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0 12px;
+}
+.mp-tools .qr-wifi summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mp-tools .qr-wifi[open] {
+  padding-bottom: 12px;
+}
+.mp-tools .qr-wifi .mp-options {
+  display: grid;
+  gap: 8px;
+}
+.mp-tools .qr-wifi .mp-options label:not(.mp-check) {
+  display: grid;
+  gap: 4px;
+}
+.mp-tools .qr-wifi > button {
+  margin-top: 12px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--action);
+  color: white;
+}
+.mp-tools .qr-wifi > button:disabled {
+  opacity: 0.5;
+}
+.mp-tools .qr-wifi small {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted);
+}
